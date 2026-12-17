@@ -25,6 +25,7 @@ const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", 
 		"common/mini/", "common/cursor/"]
 static var all_screens := false
 static var loaded := 0
+static var classic := false   # cartas clasicas (estilo anime) de cartas_clasicas
 
 
 static func setup(storage_dir: String) -> void:
@@ -41,11 +42,12 @@ static func setup(storage_dir: String) -> void:
 		root = storage_dir.path_join("hd")
 	if Paths.cmdline_value("hd") == "off":
 		enabled = false
+	enabled = enabled and PortOptions.get_value("quality", "hd") == "hd"
 	if not enabled or not DirAccess.dir_exists_absolute(root):
 		_title("HD: NO ENCONTRADO (%s)" % (root if enabled else "desactivado"))
 		root = ""
 		return
-	for folder in ["interfaz_hd", "cartas_hd", "cartas_texto"]:
+	for folder in ["interfaz_hd", "cartas_hd", "cartas_texto", "cartas_clasicas"]:
 		_scan(root.path_join(folder), folder)
 	cap = cap_for_screen()
 	print("HD: %s (%d archivos, hasta %dx)" % [root, _index.size(), int(cap)])
@@ -58,6 +60,16 @@ static func _title(text: String) -> void:
 
 
 ## Factor util segun la pantalla (igual que Joey HD): 1080p -> 2, 1440p -> 3, 4K -> 4.
+## Graficos HD u originales (MAS OPCIONES): se aplica desde la siguiente pantalla.
+static func set_enabled(value: bool) -> void:
+	enabled = value
+	_scanned = false
+	if not value:
+		root = ""
+		_scanned = true
+	Assets.flush_textures()
+
+
 static func cap_for_screen() -> float:
 	var forced := Paths.cmdline_value("hd-cap")
 	if forced != "":
@@ -95,6 +107,8 @@ static func source_for(rel: String) -> String:
 	if rel.begins_with("common/card/") or rel.begins_with("common/mini/"):
 		if file == "card_ura.png" and rel.begins_with("common/mini/"):
 			return _index.get("cartas_hd/card_ura.png", "")
+		if classic and _index.has("cartas_clasicas/" + file):
+			return _index["cartas_clasicas/" + file]
 		var lang := Assets.text_language()
 		var composed: String = _index.get("cartas_texto/%s/%s" % [lang, file], "")
 		if composed == "":

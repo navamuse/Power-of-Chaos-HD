@@ -59,6 +59,15 @@ func reindex() -> void:
 		_voice_packs = voices.get("games", {})
 
 
+## Joey HD: idioma de voces elegido en MAS OPCIONES ("" = el del texto).
+var voice_override := ""
+
+
+## Idiomas de voces instalados para un juego.
+func voice_languages(game: String) -> Array:
+	return _voice_packs.get(game, {}).get("languages", [])
+
+
 func voice_language(game: String) -> String:
 	var pack: Dictionary = _voice_packs.get(game, {})
 	var available: Array = pack.get("languages", [])
@@ -133,7 +142,7 @@ func resolve(rel_path: String) -> String:
 ## ingles; despues, los demas idiomas del paquete.
 func _resolve_voice(parts: PackedStringArray) -> String:
 	var pack: Dictionary = _voice_packs.get(parts[0], {})
-	var choices: Array = [lang, pack.get("default", ""), "e"]
+	var choices: Array = [voice_override, lang, pack.get("default", ""), "e"] if voice_override != "" else [lang, pack.get("default", ""), "e"]
 	choices.append_array(pack.get("languages", []))
 	for language in choices:
 		var voice := _lookup("%s/voice/%s/%s/%s" % [parts[0], language, parts[2], parts[3]])

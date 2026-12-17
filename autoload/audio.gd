@@ -59,14 +59,20 @@ func reload_native_tables() -> void:
 func _setup_players() -> void:
 	AudioServer.add_bus()
 	AudioServer.set_bus_name(AudioServer.bus_count - 1, LAUNCHER_MUSIC_BUS)
-	_music.bus = "Master"
+	for bus_name in ["Musica", "Efectos", "Voces"]:
+		if AudioServer.get_bus_index(bus_name) == -1:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+	_music.bus = "Musica"
 	_music.finished.connect(func() -> void:
 		if _music_loop: _music.play())
 	add_child(_music)
 	for i in SFX_CHANNELS:
 		var p := AudioStreamPlayer.new()
+		p.bus = "Efectos"
 		add_child(p)
 		_sfx.append(p)
+	_speech.bus = "Voces"
 	add_child(_speech)
 	_speech.finished.connect(_advance_speech)
 	_sfx.append(_speech)
@@ -123,6 +129,12 @@ func voice_disabled(rel_path: String) -> bool:
 	return LauncherSettings.fast_play and (path.begins_with("yugi/voice/internal/yugi_") or path.begins_with("joey/voice/internal/joey_") or _is_kaiba_speech(path))
 
 
+## Joey HD: voces de los duelistas (para el volumen de voces).
+func _is_voice(rel_path: String) -> bool:
+	var f := rel_path.get_file().to_lower()
+	return f.begins_with("joey_") or f.begins_with("yugi_") or f.begins_with("ka") and f.length() <= 8
+
+
 func play_sfx(rel_path: String) -> void:
 	if log_played: played_log.append(rel_path.get_file().to_lower())
 	if voice_disabled(rel_path): return
@@ -143,6 +155,7 @@ func play_sfx(rel_path: String) -> void:
 		if not p.playing:
 			_fades.erase(p)
 			p.set_meta("native_audio_class", _native_class(rel_path))
+			p.bus = "Voces" if _is_voice(rel_path) else "Efectos"
 			p.stream = _load(path)
 			p.volume_db = _db(rel_path)
 			p.play()

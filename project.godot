@@ -37,6 +37,7 @@ Game="*res://autoload/game.gd"
 PlatformInput="*res://autoload/platform_input.gd"
 Debug="*res://autoload/debug.gd"
 Lan="*res://autoload/lan.gd"
+PortOptions="*res://autoload/port_options.gd"
 CardTextBuilder="*res://autoload/card_text_builder.gd"
 
 [cloud_sync]

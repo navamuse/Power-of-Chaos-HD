@@ -1,0 +1,364 @@
+extends CanvasLayer
+## Joey HD: "MAS OPCIONES" (las opciones del port del proyecto Joey HD) sobre el port de Shinigamy19.
+## Boton arriba a la izquierda en el titulo; F10 lo abre en cualquier pantalla.
+## Se guarda en PoC Data/joey_hd.cfg. Las opciones de pantalla, FPS y velocidad usan LauncherSettings
+## del port (las mismas que su lanzador).
+
+const FILE := "joey_hd.cfg"
+const LANGS := ["spa", "eng", "fra", "ger", "ita"]
+const LANG_NAMES := {"spa": "Español", "eng": "English", "fra": "Français", "ger": "Deutsch", "ita": "Italiano"}
+const LETTER := {"spa": "s", "eng": "e", "fra": "f", "ger": "g", "ita": "i"}
+const VOICE_NAMES := {"s": "Español", "e": "English", "g": "Deutsch", "f": "Français", "i": "Italiano"}
+const RES_OPTS := ["1280x720", "1366x768", "1600x900", "1920x1080", "2560x1440", "3840x2160", "1024x768", "1280x960", "1600x1200"]
+const GOLD := Color(0.98, 0.84, 0.45)
+const GOLD_DIM := Color(0.85, 0.7, 0.4, 0.7)
+
+## Textos del menu de Joey HD (title_scene.gd), mas los nuevos.
+const TXT := {
+	"more": {"s": "MÁS OPCIONES", "e": "MORE OPTIONS", "f": "PLUS D'OPTIONS", "g": "WEITERE OPTIONEN", "i": "ALTRE OPZIONI"},
+	"title": {"s": "OPCIONES DEL PORT", "e": "PORT OPTIONS", "f": "OPTIONS DU PORT", "g": "PORT-OPTIONEN", "i": "OPZIONI DEL PORT"},
+	"tab_game": {"s": "JUEGO", "e": "GAME", "f": "JEU", "g": "SPIEL", "i": "GIOCO"},
+	"tab_video": {"s": "IMAGEN", "e": "VIDEO", "f": "IMAGE", "g": "BILD", "i": "IMMAGINE"},
+	"tab_sound": {"s": "SONIDO", "e": "SOUND", "f": "SON", "g": "TON", "i": "SUONO"},
+	"lang": {"s": "Idioma de textos", "e": "Text language", "f": "Langue des textes", "g": "Textsprache", "i": "Lingua dei testi"},
+	"voice": {"s": "Idioma de voces", "e": "Voice language", "f": "Langue des voix", "g": "Sprache der Stimmen", "i": "Lingua delle voci"},
+	"names": {"s": "Nombres de cartas", "e": "Card names", "f": "Noms des cartes", "g": "Kartennamen", "i": "Nomi delle carte"},
+	"names_eng": {"s": "Inglés", "e": "English", "f": "Anglais", "g": "Englisch", "i": "Inglese"},
+	"names_loc": {"s": "Español", "e": "Language", "f": "Français", "g": "Deutsch", "i": "Italiano"},
+	"speed": {"s": "Velocidad del duelo", "e": "Duel speed", "f": "Vitesse du duel", "g": "Duell-Tempo", "i": "Velocità del duello"},
+	"speed_1.0": {"s": "Normal", "e": "Normal", "f": "Normale", "g": "Normal", "i": "Normale"},
+	"speed_2.0": {"s": "Rápida", "e": "Fast", "f": "Rapide", "g": "Schnell", "i": "Veloce"},
+	"fast": {"s": "Juego rápido (sin voces en el duelo)", "e": "Fast play (no duel voices)", "f": "Jeu rapide (sans voix)", "g": "Schnelles Spiel (ohne Stimmen)", "i": "Gioco rapido (senza voci)"},
+	"winmode": {"s": "Modo de pantalla", "e": "Display mode", "f": "Mode d'affichage", "g": "Anzeigemodus", "i": "Modalità schermo"},
+	"winmode_window": {"s": "Ventana", "e": "Window", "f": "Fenêtre", "g": "Fenster", "i": "Finestra"},
+	"winmode_borderless": {"s": "Pantalla completa", "e": "Fullscreen", "f": "Plein écran", "g": "Vollbild", "i": "Schermo intero"},
+	"winmode_exclusive": {"s": "Completa exclusiva", "e": "Exclusive fullscreen", "f": "Plein écran exclusif", "g": "Exklusives Vollbild", "i": "Schermo intero esclusivo"},
+	"res": {"s": "Resolución (ventana)", "e": "Resolution (window)", "f": "Résolution (fenêtre)", "g": "Auflösung (Fenster)", "i": "Risoluzione (finestra)"},
+	"fps": {"s": "Límite de FPS", "e": "FPS limit", "f": "Limite d'IPS", "g": "FPS-Limit", "i": "Limite FPS"},
+	"monitor": {"s": "Del monitor (V-Sync)", "e": "Monitor (V-Sync)", "f": "Écran (V-Sync)", "g": "Monitor (V-Sync)", "i": "Monitor (V-Sync)"},
+	"aspect": {"s": "Imagen", "e": "Picture", "f": "Image", "g": "Bild", "i": "Immagine"},
+	"aspect_stretch": {"s": "Estirada", "e": "Stretched", "f": "Étirée", "g": "Gestreckt", "i": "Allungata"},
+	"aspect_original": {"s": "Original (4:3)", "e": "Original (4:3)", "f": "Originale (4:3)", "g": "Original (4:3)", "i": "Originale (4:3)"},
+	"aspect_overlay": {"s": "4:3 con fondo", "e": "4:3 with background", "f": "4:3 avec fond", "g": "4:3 mit Hintergrund", "i": "4:3 con sfondo"},
+	"fpsshow": {"s": "Mostrar FPS", "e": "Show FPS", "f": "Afficher les IPS", "g": "FPS anzeigen", "i": "Mostra FPS"},
+	"quality": {"s": "Gráficos", "e": "Graphics", "f": "Graphismes", "g": "Grafik", "i": "Grafica"},
+	"quality_hd": {"s": "HD", "e": "HD", "f": "HD", "g": "HD", "i": "HD"},
+	"quality_orig": {"s": "Originales", "e": "Original", "f": "Originaux", "g": "Original", "i": "Originali"},
+	"cards": {"s": "Cartas", "e": "Cards", "f": "Cartes", "g": "Karten", "i": "Carte"},
+	"cards_default": {"s": "Por defecto", "e": "Default", "f": "Par défaut", "g": "Standard", "i": "Predefinite"},
+	"cards_classic": {"s": "Clásicas", "e": "Classic", "f": "Classiques", "g": "Klassisch", "i": "Classiche"},
+	"vol_music": {"s": "Música", "e": "Music", "f": "Musique", "g": "Musik", "i": "Musica"},
+	"vol_sfx": {"s": "Efectos", "e": "Effects", "f": "Effets", "g": "Effekte", "i": "Effetti"},
+	"vol_voice": {"s": "Voces", "e": "Voices", "f": "Voix", "g": "Stimmen", "i": "Voci"},
+	"qualnote": {"s": "Gráficos, cartas e idioma se aplican desde la siguiente pantalla.", "e": "Graphics, cards and language apply from the next screen.", "f": "Graphismes, cartes et langue : à l'écran suivant.", "g": "Grafik, Karten und Sprache gelten ab dem nächsten Bildschirm.", "i": "Grafica, carte e lingua dalla schermata successiva."},
+	"back": {"s": "VOLVER", "e": "BACK", "f": "RETOUR", "g": "ZURÜCK", "i": "INDIETRO"},
+}
+
+var _config := ConfigFile.new()
+var _button: Button
+var _panel: PanelContainer
+var _fps_label: Label
+var _lang_changed := false
+var _paused: Node = null
+var _paused_mode := Node.PROCESS_MODE_INHERIT
+var _mouse_mode := Input.MOUSE_MODE_VISIBLE
+
+
+func _ready() -> void:
+	layer = 120
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_config.load(Paths.storage_dir.path_join(FILE))
+	CardDB.ENGLISH_NAMES = bool(get_value("names_eng", true))
+	HdLayer.classic = get_value("cards", "default") == "classic"
+	Assets.voice_override = str(get_value("voice", ""))
+	_build_button()
+	_build_fps()
+	_apply_volumes.call_deferred()
+
+
+func get_value(key: String, default: Variant) -> Variant:
+	return _config.get_value("opciones", key, default)
+
+
+func _save_opt(key: String, value: Variant) -> void:
+	_config.set_value("opciones", key, value)
+	_config.save(Paths.storage_dir.path_join(FILE))
+
+
+func _t(key: String) -> String:
+	var row: Dictionary = TXT.get(key, {})
+	return str(row.get(Assets.lang, row.get("e", key)))
+
+
+# --- boton y contador ---------------------------------------------------------------------
+
+func _build_button() -> void:
+	_button = Button.new()
+	_button.position = Vector2(10, 10)
+	_style(_button)
+	_button.pressed.connect(open)
+	_button.visible = false
+	add_child(_button)
+
+
+func _build_fps() -> void:
+	_fps_label = Label.new()
+	_fps_label.add_theme_color_override("font_color", Color.YELLOW)
+	_fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_fps_label.add_theme_constant_override("outline_size", 4)
+	_fps_label.add_theme_font_size_override("font_size", 18)
+	_fps_label.anchor_left = 1.0
+	_fps_label.anchor_right = 1.0
+	_fps_label.offset_left = -110
+	_fps_label.offset_top = 6
+	add_child(_fps_label)
+
+
+func _process(_delta: float) -> void:
+	var screen: Node = Game._screen
+	var on_title := screen != null and is_instance_valid(screen) and screen.get_script() != null \
+			and str(screen.get_script().resource_path).ends_with("ui/title/title_screen.gd")
+	_button.visible = on_title and (_panel == null or not _panel.visible)
+	_button.text = _t("more")
+	_fps_label.visible = bool(get_value("fpsshow", false))
+	if _fps_label.visible:
+		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F10:
+			if _panel != null and _panel.visible:
+				close()
+			else:
+				open()
+			get_viewport().set_input_as_handled()
+		elif event.keycode == KEY_ESCAPE and _panel != null and _panel.visible:
+			close()
+			get_viewport().set_input_as_handled()
+
+
+# --- panel --------------------------------------------------------------------------------
+
+func open() -> void:
+	if _panel != null:
+		_panel.queue_free()
+	_lang_changed = false
+	_panel = PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.08, 0.05, 0.03, 0.96)
+	box.border_color = GOLD_DIM
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(10)
+	box.set_content_margin_all(18)
+	_panel.add_theme_stylebox_override("panel", box)
+	_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_panel.custom_minimum_size = Vector2(640, 0)
+	add_child(_panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	_panel.add_child(column)
+	var title := Label.new()
+	title.text = _t("title")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_color", GOLD)
+	title.add_theme_font_size_override("font_size", 26)
+	column.add_child(title)
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(600, 330)
+	column.add_child(tabs)
+	tabs.add_child(_game_tab())
+	tabs.add_child(_video_tab())
+	tabs.add_child(_sound_tab())
+	var note := Label.new()
+	note.text = _t("qualnote")
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_color_override("font_color", GOLD_DIM)
+	note.add_theme_font_size_override("font_size", 14)
+	column.add_child(note)
+	var back := Button.new()
+	back.text = _t("back")
+	_style(back)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(close)
+	column.add_child(back)
+	# La pantalla de abajo queda en pausa: no recibe los clics del panel ni sigue el duelo.
+	var screen: Node = Game._screen
+	if screen != null and is_instance_valid(screen) and _paused == null:
+		_paused = screen
+		_paused_mode = screen.process_mode
+		screen.process_mode = Node.PROCESS_MODE_DISABLED
+	_mouse_mode = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_center.call_deferred()
+
+
+func _center() -> void:
+	if _panel == null:
+		return
+	_panel.reset_size()
+	_panel.position = (get_viewport().get_visible_rect().size - _panel.size) / 2.0
+
+
+func close() -> void:
+	if _panel == null:
+		return
+	_panel.queue_free()
+	_panel = null
+	if _paused != null and is_instance_valid(_paused):
+		_paused.process_mode = _paused_mode
+	_paused = null
+	Input.mouse_mode = _mouse_mode
+	if _lang_changed and Game.current_game != "":
+		Game.open_title(Game.current_game)   # el titulo se vuelve a dibujar en el idioma nuevo
+
+
+func _tab(name_key: String) -> VBoxContainer:
+	var tab := VBoxContainer.new()
+	tab.name = _t(name_key)
+	tab.add_theme_constant_override("separation", 10)
+	return tab
+
+
+func _row(tab: Container, key: String, control: Control) -> void:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = _t(key)
+	label.custom_minimum_size = Vector2(300, 0)
+	label.add_theme_color_override("font_color", GOLD)
+	label.add_theme_font_size_override("font_size", 18)
+	row.add_child(label)
+	control.custom_minimum_size = Vector2(260, 32)
+	row.add_child(control)
+	tab.add_child(row)
+
+
+func _choice(items: Array, labels: Array, current: Variant, on_pick: Callable) -> OptionButton:
+	var option := OptionButton.new()
+	for i in items.size():
+		option.add_item(str(labels[i]), i)
+	option.selected = maxi(0, items.find(current))
+	option.item_selected.connect(func(i: int) -> void: on_pick.call(items[i]))
+	return option
+
+
+func _game_tab() -> VBoxContainer:
+	var tab := _tab("tab_game")
+	var langs: Array = LANGS.duplicate()
+	_row(tab, "lang", _choice(langs, langs.map(func(l): return LANG_NAMES[l]), Assets.text_language(),
+		func(l: String) -> void:
+			Assets.remember_language(LETTER[l])
+			_lang_changed = true
+			CardTextBuilder.restart()))
+	var voices: Array = Assets.voice_languages("joey")
+	if voices.size() > 1:
+		var current: String = Assets.voice_override if Assets.voice_override != "" else Assets.voice_language("joey")
+		_row(tab, "voice", _choice(voices, voices.map(func(v): return VOICE_NAMES.get(v, v)), current,
+			func(v: String) -> void:
+				Assets.voice_override = v
+				_save_opt("voice", v)))
+	_row(tab, "names", _choice([true, false], [_t("names_eng"), _t("names_loc")], CardDB.ENGLISH_NAMES,
+		func(v: bool) -> void:
+			CardDB.ENGLISH_NAMES = v
+			_save_opt("names_eng", v)
+			Assets.flush_textures()
+			CardTextBuilder.restart()))
+	_row(tab, "speed", _choice([1.0, 2.0], [_t("speed_1.0"), _t("speed_2.0")], LauncherSettings.simulation_speed,
+		func(v: float) -> void:
+			LauncherSettings.simulation_speed = v
+			LauncherSettings.save_preferences()))
+	_row(tab, "fast", _choice([false, true], ["No", "Sí" if Assets.lang == "s" else "On"], LauncherSettings.fast_play,
+		func(v: bool) -> void:
+			LauncherSettings.fast_play = v
+			LauncherSettings.save_preferences()))
+	return tab
+
+
+func _video_tab() -> VBoxContainer:
+	var tab := _tab("tab_video")
+	var window := get_window()
+	var mode := "window"
+	if window.mode == Window.MODE_EXCLUSIVE_FULLSCREEN:
+		mode = "exclusive"
+	elif window.mode == Window.MODE_FULLSCREEN:
+		mode = "borderless"
+	_row(tab, "winmode", _choice(["window", "borderless", "exclusive"],
+		[_t("winmode_window"), _t("winmode_borderless"), _t("winmode_exclusive")], mode,
+		func(v: String) -> void:
+			var target: Window.Mode = {"window": Window.MODE_WINDOWED, "borderless": Window.MODE_FULLSCREEN,
+					"exclusive": Window.MODE_EXCLUSIVE_FULLSCREEN}[v]
+			LauncherSettings.set_display_mode(window, target)
+			var config := ConfigFile.new()
+			config.load(Paths.settings_path())
+			config.set_value("launcher", "fullscreen_mode", LauncherSettings.fullscreen_mode)
+			config.save(Paths.settings_path())))
+	_row(tab, "res", _choice(RES_OPTS, RES_OPTS, str(get_value("res", "")),
+		func(v: String) -> void:
+			_save_opt("res", v)
+			if window.mode in [Window.MODE_WINDOWED, Window.MODE_MAXIMIZED]:
+				var parts := v.split("x")
+				window.mode = Window.MODE_WINDOWED
+				window.size = Vector2i(int(parts[0]), int(parts[1]))
+				window.move_to_center()))
+	var rates: Array = LauncherSettings.FRAME_RATES.duplicate()
+	_row(tab, "fps", _choice(rates, rates.map(func(r): return _t("monitor") if r == 0 else str(r)), LauncherSettings.frame_rate,
+		func(v: int) -> void:
+			LauncherSettings.frame_rate = v
+			LauncherSettings.save_preferences()))
+	var aspects: Array = LauncherSettings.ASPECTS.duplicate()
+	_row(tab, "aspect", _choice(aspects, aspects.map(func(a): return _t("aspect_" + a)), LauncherSettings.aspect,
+		func(v: String) -> void:
+			LauncherSettings.aspect = v
+			LauncherSettings.save_preferences()))
+	_row(tab, "fpsshow", _choice([false, true], ["No", "Sí" if Assets.lang == "s" else "On"], bool(get_value("fpsshow", false)),
+		func(v: bool) -> void: _save_opt("fpsshow", v)))
+	_row(tab, "quality", _choice(["hd", "orig"], [_t("quality_hd"), _t("quality_orig")], str(get_value("quality", "hd")),
+		func(v: String) -> void:
+			_save_opt("quality", v)
+			HdLayer.set_enabled(v == "hd")))
+	_row(tab, "cards", _choice(["default", "classic"], [_t("cards_default"), _t("cards_classic")], str(get_value("cards", "default")),
+		func(v: String) -> void:
+			_save_opt("cards", v)
+			HdLayer.classic = v == "classic"
+			Assets.flush_textures()))
+	return tab
+
+
+func _sound_tab() -> VBoxContainer:
+	var tab := _tab("tab_sound")
+	for pair in [["vol_music", "Musica"], ["vol_sfx", "Efectos"], ["vol_voice", "Voces"]]:
+		var slider := HSlider.new()
+		slider.min_value = 0
+		slider.max_value = 100
+		slider.step = 5
+		slider.value = float(get_value(pair[0], 100))
+		var key: String = pair[0]
+		slider.value_changed.connect(func(v: float) -> void:
+			_save_opt(key, v)
+			_apply_volumes())
+		_row(tab, key, slider)
+	return tab
+
+
+func _apply_volumes() -> void:
+	for pair in [["vol_music", "Musica"], ["vol_sfx", "Efectos"], ["vol_voice", "Voces"]]:
+		var bus := AudioServer.get_bus_index(pair[1])
+		if bus == -1:
+			continue
+		var v := float(get_value(pair[0], 100)) / 100.0
+		AudioServer.set_bus_mute(bus, v <= 0.0)
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(v, 0.0001)))
+
+
+func _style(button: Button) -> void:
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(0.35, 0.2, 0.08, 0.95) if state != "hover" else Color(0.5, 0.3, 0.1, 0.95)
+		box.border_color = GOLD
+		box.set_border_width_all(2)
+		box.set_corner_radius_all(8)
+		box.set_content_margin_all(8)
+		button.add_theme_stylebox_override(state, box)
+	button.add_theme_color_override("font_color", GOLD)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_font_size_override("font_size", 18)

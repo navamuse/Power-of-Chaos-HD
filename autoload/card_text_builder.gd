@@ -45,6 +45,16 @@ func _start() -> void:
 	_run()
 
 
+func _nlang() -> String:
+	return "eng" if CardDB.ENGLISH_NAMES else _lang
+
+
+## Vuelve a revisar (cambio de idioma o de nombres): genera solo lo que falte.
+func restart() -> void:
+	if _ct != null and not running:
+		_run()
+
+
 func _run() -> void:
 	running = true
 	while true:
@@ -66,8 +76,8 @@ func _run() -> void:
 		for stem: String in queue:
 			if Assets.text_language() != _lang and Assets.text_language() in LANGS:
 				break   # cambio de idioma: se empieza con el nuevo
-			if await _ct.prepare(stem, _cards[stem], _lang, "eng"):
-				var image: Image = _ct.compose(stem, _cards[stem], _lang, "eng")
+			if await _ct.prepare(stem, _cards[stem], _lang, _nlang()):
+				var image: Image = _ct.compose(stem, _cards[stem], _lang, _nlang())
 				if image != null:
 					image.save_png(out.path_join(stem + ".png"))
 					Assets.forget_card(stem + ".png")

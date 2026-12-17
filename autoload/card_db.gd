@@ -65,7 +65,7 @@ func name_of(internal_id: int, lang := "") -> String:
 
 
 ## Joey HD: nombres y linea de tipo siempre en ingles; solo la descripcion cambia de idioma.
-const ENGLISH_NAMES := true
+var ENGLISH_NAMES := true
 
 
 func text(card: Dictionary, field: String, language := "") -> String:

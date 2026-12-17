@@ -4,7 +4,7 @@ extends RefCounted
 ## Se guardan en PoC Data/hd_cache/cartas_texto/<idioma>/<arte>.png.
 
 static func dir(lang: String) -> String:
-	return Paths.storage_dir.path_join("hd_cache/cartas_texto").path_join(lang)
+	return Paths.storage_dir.path_join("hd_cache/cartas_texto").path_join(lang + ("" if CardDB.ENGLISH_NAMES else "_nombres"))
 
 
 static func composed_path(lang: String, file: String) -> String:
