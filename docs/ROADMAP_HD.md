@@ -69,7 +69,7 @@ Leyenda: ✅ confirmado por ti · 🟡 activo y revisado por Claude, falta tu co
 | 9 | Duelo: efectos, cadenas, Exodia | `duel/effect`, `duel/chain`, `duel/exodia` | 264 | 🟡 activo, sin revisar una por una |
 | 10 | Duelo: nombres de fase, ayuda, cartas ganadas | `duel/phase_name`, `duel/help`, `duel/get` | 321 | 🟡 activo, sin revisar una por una |
 | 11 | Duelo: torneo (match) y fuentes de números | `duel/match`, `duel/font` | 56 | 🟡 activo, sin revisar una por una |
-| 12 | Editor de mazos (Construcción de Deck) | `deck_c` | 354 | 🟡 activado, falta que lo pruebes (vista principal revisada; ventanas de exportar/importar/aviso sin revisar) |
+| 12 | Editor de mazos (Construcción de Deck) | `deck_c` | 354 | 🟡 activado y revisado completo, falta que lo pruebes |
 | 13 | Tutorial | `tutorial` | 10 | ⬜ |
 | 14 | Duelo LAN | `lan_duel` | 43 | ⬜ |
 
@@ -96,3 +96,12 @@ En cada pantalla:
 - **Funciones de Joey HD que faltan:** reportar fallo (F12 no se puede: es del original; buscar otra tecla), saltar logos, V-Sync aparte, mando y teclado como puntero, teclas configurables. De riesgo alto (tocan el motor): trampas preguntar/solas/a mano y reacciones de Joey sí/no; menús al 70 %.
 - **Fondos en pantallas anchas:** con la opción «4:3 con fondo», los costados usan el arte del port; falta decidir si llevan fondo HD.
 - **Idioma de voces:** solo está la voz en español; falta convertir `voice_eng.dat` para elegir inglés.
+
+
+## Revisión automática (parche 11)
+Se compararon los gráficos HD con los originales tal como los dibuja Joey HD (proporción, contenido, verde visible):
+- 526 gráficos revisados: editor de mazos completo (354, con todas sus ventanas), LAN (43), tutorial (10) y los 60 marcados en revision_ui.
+- 524 bien. 2 se ven peor que el original y quedan con el original: `title/joey_op_c03` (anillo de otro color) y `lan_duel/no_user_e` (texto con bordes rotos).
+- Los 60 marcados de revision_ui ya se ven bien con la transparencia del original.
+- HD activado en todas las carpetas de la interfaz: title, janken, duel, bust_up, list, deck_c, lan_duel, tutorial, cursores y cartas.
+- Falta que lo pruebes en tu PC (nada se marca terminado hasta que lo confirmes).

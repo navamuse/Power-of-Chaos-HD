@@ -21,8 +21,11 @@ static var _scanned := false
 static var cap := 0.0
 static var enabled := true
 ## Pantallas con HD ya revisado (se van agregando de a una). hd.cfg: [hd] todo=true activa todo.
-const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", "joey/list/", "joey/deck_c/", "common/card/",
+const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", "joey/list/", "joey/deck_c/", "joey/lan_duel/", "joey/tutorial/",
+		"common/card/",
 		"common/mini/", "common/cursor/"]
+## Graficos cuya version HD se ve peor que el original (revision automatica): se deja el original.
+const KEEP_ORIGINAL := ["joey/title/joey_op_c03.png", "joey/lan_duel/no_user_e.png"]
 static var all_screens := false
 static var loaded := 0
 static var classic := false   # cartas clasicas (estilo anime) de cartas_clasicas
@@ -127,6 +130,8 @@ static func source_for(rel: String) -> String:
 		return ""
 	rel = rel.to_lower()
 	if not all_screens and not SCREENS.any(func(prefix: String) -> bool: return rel.begins_with(prefix)):
+		return ""
+	if rel in KEEP_ORIGINAL:
 		return ""
 	var file := rel.get_file()
 	if rel.begins_with("common/card/") or rel.begins_with("common/mini/"):
