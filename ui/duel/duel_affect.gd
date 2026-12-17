@@ -185,8 +185,8 @@ func _composed(icon: int) -> Texture2D:
 	var key := "%d/%d" % [icon, offset]
 	if _cache.has(key):
 		return _cache[key]
-	var mask := Assets.texture(path).get_image()
-	var loop := loop_tex.get_image()
+	var mask := Assets.image_of(Assets.texture(path))
+	var loop := Assets.image_of(loop_tex)
 	mask.decompress()
 	loop.decompress()
 	loop.convert(Image.FORMAT_RGBA8)

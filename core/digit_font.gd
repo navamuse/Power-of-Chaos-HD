@@ -26,7 +26,7 @@ func _init(digits_tex: Texture2D, symbols_tex: Texture2D = null, chars := "",
 ## Elige entre ancho/10 y ancho/11 el paso que deja menos tinta en las fronteras entre
 ## cifras (las cifras pueden tocarse, pero nunca mas en la frontera que dentro del glifo).
 static func detect_pitch(tex: Texture2D) -> float:
-	var img := tex.get_image()
+	var img := Assets.image_of(tex)
 	var w := img.get_width()
 	var h := img.get_height()
 	var bg := img.get_pixel(0, 0)

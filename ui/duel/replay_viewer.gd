@@ -1144,7 +1144,7 @@ func _draw_joey_excluded_pile(p: int, pile: Dictionary) -> void:
 	var hit_index := 3 + 3 * p
 	if not _joey_excluded_masks.has(p):
 		var base := Assets.texture("joey/duel/card/" + layout.resource(hit_index))
-		if base != null: _joey_excluded_masks[p] = base.get_image()
+		if base != null: _joey_excluded_masks[p] = Assets.image_of(base)
 		else: return
 	var mask: Image = _joey_excluded_masks[p]
 	var half := Vector2(mask.get_size()) / 2
@@ -1184,7 +1184,7 @@ func _card(card_id: int, center: Vector2, size: Vector2, face_up: bool, sideways
 		if flipped:
 			var key := tex.get_instance_id()
 			if not _oriented_hand_textures.has(key):
-				var image: Image = tex.get_image().duplicate()
+				var image: Image = Assets.image_of(tex).duplicate()
 				image.flip_x()
 				image.flip_y()
 				_oriented_hand_textures[key] = ImageTexture.create_from_image(image)
@@ -1217,7 +1217,7 @@ func _native_card(card_id: int, center: Vector2, size: Vector2, face_up: bool, s
 		#41f130 crea primero la orientacion0/180 y despues la cache a0x8000.
 		var key := "%s:%s" % [tex.get_instance_id(), flipped]
 		if not _native_hand_textures.has(key):
-			var image: Image = tex.get_image().duplicate()
+			var image: Image = Assets.image_of(tex).duplicate()
 			if game == "joey":
 				# Joey toma el pixel par (2x, 2y) del arte en su orientacion y gira despues la mano
 				# rival: asi coinciden las dos manos con las capturas del duelo completo

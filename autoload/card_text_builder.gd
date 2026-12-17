@@ -1,0 +1,81 @@
+extends Node
+## Joey HD: genera en segundo plano las cartas HD con el texto reescrito (CardText del proyecto
+## Joey HD: carta base sin texto + fuentes TCG). Nombres y linea de tipo en ingles, descripcion en
+## el idioma del juego (decisiones de Joey HD). Las guarda en PoC Data/hd_cache/cartas_texto/<idioma>.
+## Mientras una carta no esta lista se ve la de cartas_hd.
+
+const LANGS := ["eng", "spa", "fra", "ger", "ita"]
+const PAUSE := 0.15   # segundos entre cartas: no frena el juego
+
+var running := false
+var total := 0
+var done := 0
+var _ct: CardText
+var _cards := {}
+var _lang := ""
+
+
+func _ready() -> void:
+	_start.call_deferred()
+
+
+func _start() -> void:
+	if not HdLayer._scanned:
+		HdLayer.setup(Paths.storage_dir)
+	if HdLayer.root == "" or Paths.cmdline_value("card-text") == "off":
+		return
+	var base := HdLayer.root.path_join("cartas_base")
+	if not DirAccess.dir_exists_absolute(base):
+		print("HD: sin cartas_base, se usan las cartas de cartas_hd")
+		return
+	var parsed: Variant = null
+	for candidate in [HdLayer.root.path_join("cartas.json"), HdLayer.root.path_join("data/cartas.json")]:
+		if FileAccess.file_exists(candidate):
+			parsed = JSON.parse_string(FileAccess.get_file_as_string(candidate))
+			break
+	if not parsed is Array:
+		print("HD: sin cartas.json, se usan las cartas de cartas_hd")
+		return
+	CardText.english_quotes(parsed)
+	for card: Dictionary in parsed:
+		_cards[str(card.get("archivo", "")).to_lower()] = card
+	_ct = CardText.new()
+	add_child(_ct)
+	_ct.setup(base)
+	_run()
+
+
+func _run() -> void:
+	running = true
+	while true:
+		_lang = Assets.text_language()
+		if _lang not in LANGS:
+			_lang = "eng"
+		var out := CardTextCache.dir(_lang)
+		DirAccess.make_dir_recursive_absolute(out)
+		var queue: Array = []
+		for stem: String in _cards:
+			if _ct.available(stem) and not FileAccess.file_exists(out.path_join(stem + ".png")) \
+					and _cards[stem].get("clase", "") != "otro":
+				queue.append(stem)
+		total = queue.size()
+		done = 0
+		if queue.is_empty():
+			break
+		print("HD: generando %d cartas con texto (%s)" % [total, _lang])
+		for stem: String in queue:
+			if Assets.text_language() != _lang and Assets.text_language() in LANGS:
+				break   # cambio de idioma: se empieza con el nuevo
+			if await _ct.prepare(stem, _cards[stem], _lang, "eng"):
+				var image: Image = _ct.compose(stem, _cards[stem], _lang, "eng")
+				if image != null:
+					image.save_png(out.path_join(stem + ".png"))
+					Assets.forget_card(stem + ".png")
+			_ct.cache.clear()
+			_ct.order.clear()
+			done += 1
+			await get_tree().create_timer(PAUSE).timeout
+		if Assets.text_language() == _lang or Assets.text_language() not in LANGS:
+			break
+	running = false
+	print("HD: cartas con texto listas (%s)" % _lang)

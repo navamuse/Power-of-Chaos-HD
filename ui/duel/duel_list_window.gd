@@ -147,7 +147,7 @@ func setup(scene_node: Node, the_duel: Duel, game_id: String) -> void:
 		_window_tex = Assets.texture("%s/duel/list/%s" % [game, res[1 if has_scroll else 0]])
 	if _window_tex != null:
 		size = Vector2i(_window_tex.get_size())
-		_window_img = _window_tex.get_image()
+		_window_img = Assets.image_of(_window_tex)
 	for i in SLOTS:
 		slot_exists.append(duel.f4073f0(i) != 0)
 		slot_blink.append(0)

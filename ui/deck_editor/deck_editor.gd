@@ -1044,9 +1044,9 @@ func _draw_swap_composition(canvas: CanvasItem) -> void:
 				var cache_key := Vector2i(int(command.index), int(number.value))
 				if not _swap_surface_cache.has(cache_key):
 					# El original compone cifra y fondo ANTES de aplicar el alfa de superficie.
-					var image := texture.get_image()
+					var image := Assets.image_of(texture)
 					image.convert(Image.FORMAT_RGBA8)
-					var strip := _tex(_scripts["font"].resource(12)).get_image()
+					var strip := Assets.image_of(_tex(_scripts["font"].resource(12)))
 					strip.convert(Image.FORMAT_RGBA8)
 					image.blend_rect(strip, Rect2i((int(number.value)-1)*24, 0, 24, strip.get_height()), Vector2i(number.position-command.position))
 					_swap_surface_cache[cache_key] = ImageTexture.create_from_image(image)

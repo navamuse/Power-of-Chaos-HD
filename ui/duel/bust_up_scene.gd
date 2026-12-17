@@ -260,7 +260,7 @@ func _draw_part(tex: Texture2D, rect: Rect2, off: float) -> void:
 
 func _corner_color(tex: Texture2D) -> Color:
 	if _fill == null:
-		_fill = tex.get_image().get_pixel(0, 0) if tex != null else Color.BLACK
+		_fill = Assets.image_of(tex).get_pixel(0, 0) if tex != null else Color.BLACK
 	return _fill
 
 

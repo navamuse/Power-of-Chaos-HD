@@ -1,0 +1,162 @@
+class_name HdLayer
+extends RefCounted
+## Capa HD de Joey HD sobre el port de Shinigamy19.
+##
+## Cada grafico se sigue pidiendo con su ruta original (Assets.texture). Si existe una version
+## HD (Real-ESRGAN, del proyecto Joey HD) se carga esa, con la transparencia del original y con
+## el tamano LOGICO del original (set_size_override): el resto del port no nota la diferencia,
+## solo se ve con mas detalle porque la ventana se dibuja a su resolucion real.
+##
+## Carpeta HD (por orden): --hd=RUTA, [hd] dir= en PoC Data/hd.cfg, PoC Data/hd.
+##   interfaz_hd/j/...      graficos de Joey (misma ruta que j\ del Data.dat)
+##   interfaz_hd/cursor/... cursores
+##   cartas_hd/<arte>.png   cartas grandes; tambien se usan reducidas en el campo (decision de
+##                          Joey HD: no se usan las minis HD)
+##   cartas_texto/<idioma>/<arte>.png  cartas con el texto reescrito (las genera CardTextCache)
+## Los graficos con transparencia se procesan una vez y se guardan en <hd>/cache.
+
+static var root := ""
+static var _index := {}          # ruta relativa en minusculas -> ruta absoluta
+static var _scanned := false
+static var cap := 0.0
+static var enabled := true
+
+
+static func setup(storage_dir: String) -> void:
+	_scanned = true
+	_index.clear()
+	root = Paths.cmdline_value("hd")
+	if root == "":
+		var config := ConfigFile.new()
+		if config.load(storage_dir.path_join("hd.cfg")) == OK:
+			root = str(config.get_value("hd", "dir", ""))
+			enabled = bool(config.get_value("hd", "enabled", true))
+	if root == "":
+		root = storage_dir.path_join("hd")
+	if Paths.cmdline_value("hd") == "off":
+		enabled = false
+	if not enabled or not DirAccess.dir_exists_absolute(root):
+		root = ""
+		return
+	for folder in ["interfaz_hd", "cartas_hd", "cartas_texto"]:
+		_scan(root.path_join(folder), folder)
+	cap = cap_for_screen()
+	print("HD: %s (%d archivos, hasta %dx)" % [root, _index.size(), int(cap)])
+
+
+## Factor util segun la pantalla (igual que Joey HD): 1080p -> 2, 1440p -> 3, 4K -> 4.
+static func cap_for_screen() -> float:
+	var forced := Paths.cmdline_value("hd-cap")
+	if forced != "":
+		return clampf(forced.to_float(), 1.0, 8.0)
+	var s := DisplayServer.screen_get_size()
+	if s.x <= 0 or s.y <= 0:
+		return 2.0
+	return clampf(ceilf(minf(s.x / 800.0, s.y / 600.0)), 2.0, 4.0)
+
+
+static func _scan(abs_dir: String, rel_dir: String) -> void:
+	var dir := DirAccess.open(abs_dir)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var name := dir.get_next()
+	while name != "":
+		var abs_path := abs_dir.path_join(name)
+		var rel := rel_dir + "/" + name
+		if dir.current_is_dir():
+			_scan(abs_path, rel)
+		elif name.to_lower().ends_with(".png"):
+			_index[rel.to_lower()] = abs_path
+		name = dir.get_next()
+
+
+## Ruta HD de un recurso del port (relativa a la carpeta de datos, ya resuelta a .png).
+static func source_for(rel: String) -> String:
+	if root == "":
+		return ""
+	rel = rel.to_lower()
+	var file := rel.get_file()
+	if rel.begins_with("common/card/") or rel.begins_with("common/mini/"):
+		if file == "card_ura.png" and rel.begins_with("common/mini/"):
+			return _index.get("cartas_hd/card_ura.png", "")
+		var lang := Assets.text_language()
+		var composed: String = _index.get("cartas_texto/%s/%s" % [lang, file], "")
+		if composed == "":
+			composed = CardTextCache.composed_path(lang, file)
+		return composed if composed != "" else _index.get("cartas_hd/" + file, "")
+	if rel.begins_with("joey/"):
+		return _index.get("interfaz_hd/j/" + rel.trim_prefix("joey/"), "")
+	if rel.begins_with("common/cursor/"):
+		return _index.get("interfaz_hd/cursor/" + file, "")
+	return ""
+
+
+## Textura HD lista para usar, o null si no hay version HD de este recurso.
+static func texture(rel: String, base: Image) -> Texture2D:
+	if not _scanned:
+		setup(Paths.storage_dir)
+	var source := source_for(rel)
+	if source == "":
+		return null
+	var keyed := base.detect_alpha() != Image.ALPHA_NONE
+	var image: Image = null
+	var cached := Paths.storage_dir.path_join("hd_cache/graficos").path_join(rel.get_basename() + "@%d.png" % int(cap))
+	if keyed and FileAccess.file_exists(cached) \
+			and FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(source):
+		image = Image.load_from_file(cached)
+	if image == null:
+		image = Image.load_from_file(source)
+		if image == null:
+			return null
+		var target := Vector2i(base.get_size() * cap)
+		if image.get_width() > target.x or image.get_height() > target.y:
+			image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS)
+		if keyed:
+			_apply_alpha(image, base)
+			DirAccess.make_dir_recursive_absolute(cached.get_base_dir())
+			image.save_png(cached)
+	image.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(image)
+	tex.set_size_override(base.get_size())
+	# Los sitios que leen pixeles (mascaras, fuentes de numeros) leen el original.
+	tex.set_meta("base_image", base)
+	tex.set_meta("hd", true)
+	return tex
+
+
+## Transparencia del original llevada al tamano HD (bordes suaves) + quita el verde de la clave
+## que Real-ESRGAN mezclo en los bordes (misma regla que Joey HD: g >= 170 y g - max(r, b) > 110).
+static func _apply_alpha(image: Image, base: Image) -> void:
+	image.convert(Image.FORMAT_RGBA8)
+	var mask := base.duplicate() as Image
+	mask.convert(Image.FORMAT_RGBA8)
+	mask.resize(image.get_width(), image.get_height(), Image.INTERPOLATE_BILINEAR)
+	var d := image.get_data()
+	var m := mask.get_data()
+	var i := 0
+	var n := d.size()
+	while i < n:
+		var a: int = m[i + 3]
+		if a < 255:
+			var r: int = d[i]
+			var g: int = d[i + 1]
+			var b: int = d[i + 2]
+			if a < 8 or (g >= 170 and g - maxi(r, b) > 110):
+				a = 0
+		if a == 0:
+			d[i] = 0
+			d[i + 1] = 0
+			d[i + 2] = 0
+		d[i + 3] = a
+		i += 4
+	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, d)
+
+
+## Imagen para leer pixeles: la del original si la textura es HD.
+static func image_of(tex: Texture2D) -> Image:
+	if tex == null:
+		return null
+	if tex.has_meta("base_image"):
+		return tex.get_meta("base_image")
+	return tex.get_image()

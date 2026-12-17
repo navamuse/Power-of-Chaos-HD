@@ -225,7 +225,7 @@ func _button_tex(base: String, state: String) -> Texture2D:
 func _build_items() -> void:
 	if type in [8, 9]: return # No tienen botones ni mascaras de entrada.
 	var mask := _tex("ok_e_out" if game == "joey" else "ok_e01" if game == "kaiba" else "mask")
-	var mask_img: Image = mask.get_image() if mask != null else null
+	var mask_img: Image = Assets.image_of(mask) if mask != null else null
 	var bottom := _bottom()
 	match type:
 		4, 5:
@@ -243,7 +243,7 @@ func _build_items() -> void:
 			_add_button(60, "no", 0, mask_img)
 		2, 3:
 			var s1 := _tex("3taku_mask" if game == "joey" else "3taku_off" if game == "kaiba" else "sentaku_1")
-			var img: Image = s1.get_image() if s1 != null else null
+			var img: Image = Assets.image_of(s1) if s1 != null else null
 			var n := _lines.size()
 			for i in n:
 				var cy := bottom + (i - n) * OPTION_STEP + 11
@@ -261,7 +261,7 @@ func _build_items() -> void:
 				_items.append({"rect": Rect2(CENTER.x + (i * 2 - 1) * 50 - w / 2, cy - h / 2, w, h), "answer": i, "kind": "card"})
 		7:
 			var coin := Assets.texture("%s/duel/effect/coin_rotate.png" % game)
-			var img: Image = coin.get_image() if coin != null else null
+			var img: Image = Assets.image_of(coin) if coin != null else null
 			var cell := int(coin.get_size().x) / 14 if coin != null else 40
 			for i in 2:
 				var c := 13 if i == 1 else 6
@@ -283,7 +283,7 @@ func _add_button(dx: int, base: String, answer: int, mask_img: Image) -> void:
 		var tex := _button_tex(base, "b")
 		if tex:
 			dimensions = tex.get_size()
-			mask_img = tex.get_image()
+			mask_img = Assets.image_of(tex)
 	_items.append({"rect": Rect2(Vector2(CENTER.x + dx, cy) - dimensions / 2, dimensions), "answer": answer,
 			"kind": "button", "tex": [_button_tex(base, "n"), _button_tex(base, "b"), _button_tex(base, "d")], "mask": mask_img})
 
@@ -456,7 +456,7 @@ func _over_window(at: Vector2) -> bool:
 		var origin := Vector2(CENTER.x - texture.get_width() / 2, _top() - 36 if at.y < _bottom() else _bottom() - 22)
 		var pixel := Vector2i((at - origin).floor())
 		if pixel.x < 0 or pixel.y < 0 or pixel.x >= texture.get_width() or pixel.y >= texture.get_height(): return false
-		return texture.get_image().get_pixelv(pixel).a > 0
+		return Assets.image_of(texture).get_pixelv(pixel).a > 0
 	if game == "kaiba":
 		return Rect2(CENTER.x - _interior_width / 2, _top(), _interior_width, _height).has_point(at)
 	var name := "yoko_u" if at.y < _top() + 13 else "yoko_d"
@@ -469,7 +469,7 @@ func _over_window(at: Vector2) -> bool:
 	var origin := Vector2(CENTER.x - texture.get_width() / 2, _top() + 13 - texture.get_height() if name == "yoko_u" else _bottom())
 	var pixel := Vector2i((at - origin).floor())
 	if pixel.x < 0 or pixel.y < 0 or pixel.x >= texture.get_width() or pixel.y >= texture.get_height(): return false
-	return texture.get_image().get_pixelv(pixel).a > 0
+	return Assets.image_of(texture).get_pixelv(pixel).a > 0
 
 
 func _input(event: InputEvent) -> void:

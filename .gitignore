@@ -12,3 +12,7 @@ build_info.json
 
 # Credenciales locales (nunca se publican).
 .env
+
+# Joey HD: fuentes con copyright (solo locales)
+fonts/Yu-Gi-Oh!*
+fonts/Stone Serif*

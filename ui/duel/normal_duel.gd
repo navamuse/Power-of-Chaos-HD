@@ -105,7 +105,7 @@ func _ready() -> void:
 	_ph_p = _duel.options & 1
 	# Hoja con la que se comprueba el raton: pha_s_dr en Yugi, ph_b_dr (indice 0) en Kaiba.
 	var mask_tex := Assets.texture("kaiba/duel/phase/ph_b_dr.png" if game == "kaiba" else "%s/duel/phase/pha_s_dr.png" % game)
-	_phase_mask = mask_tex.get_image() if mask_tex != null else null
+	_phase_mask = Assets.image_of(mask_tex) if mask_tex != null else null
 	_duel.input_right_held_query = func() -> bool: return PlatformInput.mouse_pressed(MOUSE_BUTTON_RIGHT)
 	_setup_presentation(true)
 	if not checkpoint_to_resume.is_empty():

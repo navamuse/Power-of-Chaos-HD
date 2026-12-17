@@ -23,19 +23,22 @@ func _get(property: StringName) -> Variant:
 
 
 func supported() -> bool:
-	return impl.supported()
+	return false
 
 
 func check_once() -> void:
-	impl.check_once()
+	# Joey HD: sin actualizaciones automaticas desde las releases de Shinigamy19.
+	pass
 
 
 func check() -> void:
-	impl.check()
+	# Joey HD: sin actualizaciones automaticas desde las releases de Shinigamy19.
+	pass
 
 
 func download() -> void:
-	impl.download()
+	# Joey HD: sin actualizaciones automaticas desde las releases de Shinigamy19.
+	pass
 
 
 func cancel() -> void:

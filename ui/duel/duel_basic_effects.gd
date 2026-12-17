@@ -51,7 +51,7 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 		d["hide"] = [d["center"]]
 		var texture: Texture2D = CardDB.card_texture(d.get("card", 0), true) if flags & 2 else Assets.texture("common/mini/card_ura.png")
 		if texture:
-			var image := texture.get_image().duplicate() as Image
+			var image := Assets.image_of(texture).duplicate() as Image
 			var quarter_turns := (flags & 1) + p * 2
 			for turn in quarter_turns: image.rotate_90(CLOCKWISE)
 			d["special_texture"] = ImageTexture.create_from_image(image)
@@ -161,7 +161,7 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 		d["hide"] = [d["center"]]
 		var texture: Texture2D = CardDB.card_texture(d["card"], not hand) if flags & 2 else Assets.texture("common/card/card_ura.png" if hand else "common/mini/card_ura.png")
 		if texture:
-			var image := texture.get_image().duplicate() as Image
+			var image := Assets.image_of(texture).duplicate() as Image
 			if hand: image.resize(int(Geometry.HAND_SIZE.x), int(Geometry.HAND_SIZE.y), Image.INTERPOLATE_NEAREST)
 			for turn in (flags & 1) + p * 2: image.rotate_90(CLOCKWISE)
 			d["break_texture"] = ImageTexture.create_from_image(image)

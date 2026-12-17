@@ -64,9 +64,15 @@ func name_of(internal_id: int, lang := "") -> String:
 	return text(card, "names", lang) if card else "?"
 
 
+## Joey HD: nombres y linea de tipo siempre en ingles; solo la descripcion cambia de idioma.
+const ENGLISH_NAMES := true
+
+
 func text(card: Dictionary, field: String, language := "") -> String:
 	if language == "":
 		language = Assets.text_language()
+	if ENGLISH_NAMES and field == "names":
+		language = "eng"
 	var improved := CardTranslations.text(card, field, language)
 	if improved != "":
 		return improved
@@ -125,9 +131,10 @@ func type_name(type_id: int) -> String:
 
 
 func _dialog_label(index: int, fallback: String) -> String:
-	if not _type_labels.has(Assets.lang):
-		_type_labels[Assets.lang] = Assets.dialog_texts()
-	var labels: Variant = _type_labels[Assets.lang]
+	var key: String = "e" if ENGLISH_NAMES else Assets.lang
+	if not _type_labels.has(key):
+		_type_labels[key] = Assets.read_json("common/db/dlg_eng.json") if ENGLISH_NAMES else Assets.dialog_texts()
+	var labels: Variant = _type_labels[key]
 	if labels is Array and index < labels.size():
 		return str(labels[index])
 	return fallback

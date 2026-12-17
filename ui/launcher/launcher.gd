@@ -953,7 +953,7 @@ func _fit_logo() -> void:
 func _smooth(texture: Texture2D) -> Texture2D:
 	if texture == null:
 		return null
-	var image := texture.get_image()
+	var image := Assets.image_of(texture)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 

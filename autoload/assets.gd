@@ -182,6 +182,11 @@ func texture(rel_path: String) -> Texture2D:
 			return null
 		# Detecta en C++ si el recurso usa color clave binario (alfa 0/255) para aplicar
 		# reconstrucción vectorial de bordes solo donde corresponde (nunca en alfa suave 8-bit).
+		# Joey HD: version de alta resolucion con el tamano logico del original.
+		var hd := HdLayer.texture(_relative(path), image)
+		if hd != null:
+			_textures[path] = hd
+			return hd
 		var is_keyed := image.detect_alpha() == Image.ALPHA_BIT
 		# Equivale a la opcion de importacion fix_alpha_border: evita que el color clave que
 		# queda bajo los pixeles transparentes "sangre" al escalar con filtrado.
@@ -191,6 +196,31 @@ func texture(rel_path: String) -> Texture2D:
 			tex.set_meta("keyed_alpha", true)
 		_textures[path] = tex
 	return _textures[path]
+
+
+## Ruta relativa a la carpeta de datos (en minusculas, como el indice).
+func _relative(abs_path: String) -> String:
+	var root := Paths.data_dir.replace("\\", "/").rstrip("/") + "/"
+	var p := abs_path.replace("\\", "/")
+	return (p.substr(root.length()) if p.begins_with(root) else p.get_file()).to_lower()
+
+
+## Imagen para leer pixeles de una textura (la original si la textura es HD).
+func image_of(tex: Texture2D) -> Image:
+	return HdLayer.image_of(tex)
+
+
+## Olvida la textura de una carta (grande y mini) para que la proxima vez se cargue la version nueva.
+func forget_card(file: String) -> void:
+	for key: String in _textures.keys():
+		var k := key.replace("\\", "/").to_lower()
+		if k.ends_with("/common/card/" + file) or k.ends_with("/common/mini/" + file):
+			_textures.erase(key)
+
+
+## Vacia la cache de texturas (por ejemplo al terminar de generar cartas con texto).
+func flush_textures() -> void:
+	_textures.clear()
 
 
 func layout(rel_txt_path: String) -> Layout:

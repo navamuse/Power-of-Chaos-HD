@@ -6,7 +6,7 @@ static func capture(viewport: Viewport) -> Texture2D:
 	if DisplayServer.get_name() == "headless": return null
 	var texture := viewport.get_texture()
 	if texture == null: return null
-	var image := texture.get_image()
+	var image := Assets.image_of(texture)
 	if image == null or image.is_empty(): return null
 	# La textura del viewport no incluye las barras de la ventana. Aplicar
 	# get_final_transform sumaba ese margen y recortaba parte de la escena,

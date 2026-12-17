@@ -357,7 +357,7 @@ func _next() -> void:
 func _dimmed(tex: Texture2D) -> Texture2D:
 	if tex == null:
 		return null
-	var image := tex.get_image()
+	var image := Assets.image_of(tex)
 	image.convert(Image.FORMAT_RGBA8)
 	var data := image.get_data()
 	for i in range(0, data.size(), 4):
