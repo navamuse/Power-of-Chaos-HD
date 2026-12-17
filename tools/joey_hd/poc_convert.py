@@ -260,6 +260,10 @@ def main() -> int:
     (out / "common" / "duel").mkdir(parents=True, exist_ok=True)
     (out / "common" / "duel" / "joey_image.bin").write_bytes(memory_image(Path(a.exe)))
 
+    # Clave verde de Joey HD (las caras de Joey usan varios verdes: (0,255,6), (0,255,12), (11,246,0)...)
+    import subprocess
+    subprocess.run([sys.executable, str(Path(__file__).with_name("fix_green.py")), str(out)], check=False)
+
     print("voces...")
     voice_root = next(vraw.iterdir())  # joey/
     for lang_dir in voice_root.iterdir():

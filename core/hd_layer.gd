@@ -93,7 +93,7 @@ static func source_for(rel: String) -> String:
 
 
 ## Textura HD lista para usar, o null si no hay version HD de este recurso.
-static func texture(rel: String, base: Image) -> Texture2D:
+static func texture(rel: String, base: Image, base_path := "") -> Texture2D:
 	if not _scanned:
 		setup(Paths.storage_dir)
 	var source := source_for(rel)
@@ -102,8 +102,10 @@ static func texture(rel: String, base: Image) -> Texture2D:
 	var keyed := base.detect_alpha() != Image.ALPHA_NONE
 	var image: Image = null
 	var cached := Paths.storage_dir.path_join("hd_cache/graficos").path_join(rel.get_basename() + "@%d.png" % int(cap))
+	# La cache vale si es mas nueva que la imagen HD y que la base (un parche de la base la rehace).
 	if keyed and FileAccess.file_exists(cached) \
-			and FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(source):
+			and FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(source) \
+			and (base_path == "" or FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(base_path)):
 		image = Image.load_from_file(cached)
 	if image == null:
 		image = Image.load_from_file(source)

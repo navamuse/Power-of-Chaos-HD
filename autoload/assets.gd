@@ -183,7 +183,7 @@ func texture(rel_path: String) -> Texture2D:
 		# Detecta en C++ si el recurso usa color clave binario (alfa 0/255) para aplicar
 		# reconstrucción vectorial de bordes solo donde corresponde (nunca en alfa suave 8-bit).
 		# Joey HD: version de alta resolucion con el tamano logico del original.
-		var hd := HdLayer.texture(_relative(path), image)
+		var hd := HdLayer.texture(_relative(path), image, path)
 		if hd != null:
 			_textures[path] = hd
 			return hd
