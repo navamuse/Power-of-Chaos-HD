@@ -34,3 +34,19 @@ Opciones de línea de comandos: `--hd=off` (sin HD), `--hd=RUTA`, `--hd-cap=N` (
 Port original: Copyright (c) 2026 Shinigamy19, licencia MIT (ver `LICENSE`). Joey HD: gráficos HD y texto de cartas.
 No se distribuye nada de los juegos originales: ni imágenes, ni voces, ni texto, ni ejecutables, ni las fuentes de Yu-Gi-Oh!.
 Yu-Gi-Oh! y Power of Chaos son marcas de sus respectivos propietarios.
+
+## Launcher (instalador para jugadores)
+
+`tools/launcher/` es el launcher de Joey HD (el de siempre), adaptado a esta versión:
+
+1. comprobar · 2 tablas (`cartas.json`) · 3 fuentes · 4 cartas HD · 5 clásicas · 6 interfaz HD (Real-ESRGAN) · 7 glosario · 8 voz y ajustes
+2. **9 datos del juego (nuevo):** convierte `Data.dat`, `Voice.dat` (español y/o inglés) y `joey_pc.exe` a `PoC Data/resources` con `poc_convert.py` y el extractor `pocextract` del port de Shinigamy19, y deja `PoC Data/hd.cfg` apuntando a la carpeta de instalación. El idioma de texto elegido queda como idioma del juego.
+
+Armar el paquete (en Windows, con las plantillas de exportación de Godot 4.7 instaladas):
+
+```
+py tools\empaquetar.py --godot "C:\ruta\Godot_v4.7.2-stable_win64.exe"
+tools\launcher\CONSTRUIR_EXE.bat
+```
+
+`empaquetar.py` exporta el juego con el preset «Windows Desktop» (`JoeyPassionHD.exe` + `.pck`) y comprueba que el `.pck` no lleve fuentes de Yu-Gi-Oh!, `cartas.json` ni datos del juego.

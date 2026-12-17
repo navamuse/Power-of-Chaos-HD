@@ -1,0 +1,1350 @@
+#!/usr/bin/env python3
+"""
+Launcher de Joey HD (Yu-Gi-Oh! Power of Chaos: Joey the Passion en HD sobre el port de Shinigamy19, MIT).
+Toma LA COPIA DEL JUEGO DEL USUARIO (Data.dat, Voice.dat, Region.dat y joey_pc.exe) y prepara todo lo que el port
+necesita, sin distribuir nada de Konami. Trabaja por etapas; cada etapa se puede repetir y se salta si ya esta hecha.
+
+  1 comprobar  verifica los archivos del juego (magia KCEJYUGI, tamanos, hash) y los guarda en importado.json
+  2 tablas     extrae las tablas (bin#) y genera cartas.json (nombres, textos en 6 idiomas, ATK/DEF, tipos...)
+  3 fuentes    deja las fuentes de las cartas en <salida>/fuentes
+  4 cartas_hd  escala las 777 cartas con Real-ESRGAN y rehace el texto -> cartas_hd / cartas_base
+  5 clasicas   cartas en formato anime -> cartas_clasicas
+  6 interfaz   escala ~2.500 imagenes de la interfaz -> interfaz_hd
+
+Uso:  python launcher.py --juego "E:\\Joey The Passion" --salida "E:\\Joey The Passion\\poc_datos" [--etapas 1,2,3]
+Sin argumentos abre una ventana (necesita tkinter).
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+
+FROZEN = bool(getattr(sys, "frozen", False))   # .exe de PyInstaller: no hay Python aparte; cada etapa se ejecuta con el propio .exe
+AQUI = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
+if FROZEN and len(sys.argv) > 2 and sys.argv[1] == "--run-script":
+    # el launcher se llama a si mismo para ejecutar una etapa (equivale a "python script.py args")
+    import runpy
+    _sc = sys.argv[2]
+    sys.argv = [_sc] + sys.argv[3:]
+    sys.path.insert(0, os.path.dirname(_sc))
+    runpy.run_path(_sc, run_name="__main__")
+    sys.exit(0)
+PYCMD = [sys.executable, "--run-script"] if FROZEN else [sys.executable]
+MAGIA = b"KCEJYUGI"
+
+
+def oculta(t):
+    """Quita del texto mostrado la carpeta personal del usuario (C:\\Users\\nombre -> ~) para que ni la pantalla, ni el log,
+    ni un error pegado en un reporte dejen ver su usuario o su carpeta. Solo cambia lo que se muestra, no las rutas reales."""
+    s = str(t)
+    h = os.path.expanduser("~")
+    for v in {h, h.replace("\\", "/"), os.environ.get("USERPROFILE", ""), os.environ.get("HOME", "")}:
+        if v and len(v) > 3:
+            i = s.lower().find(v.lower())
+            while i >= 0:
+                s = s[:i] + "~" + s[i + len(v):]
+                i = s.lower().find(v.lower())
+    return s
+FUENTES = ["Inter-Bold.otf", "Stone Serif Semibold.ttf", "Yu-Gi-Oh! ITC Stone Serif LT Italic.ttf",
+           "Yu-Gi-Oh! ITC Stone Serif Small Caps Bold.ttf", "Yu-Gi-Oh! Matrix Book.ttf",
+           "Yu-Gi-Oh! Matrix Regular Small Caps 1.ttf", "Yu-Gi-Oh! Matrix Regular Small Caps 2.ttf"]
+ETAPAS = {1: "comprobar", 2: "tablas", 3: "fuentes", 4: "cartas_hd", 5: "clasicas", 6: "interfaz", 7: "glosario", 8: "voz",
+          9: "port"}
+
+
+def buscar(carpeta, nombre):
+    """Busca un archivo sin importar mayusculas/minusculas."""
+    if not os.path.isdir(carpeta):
+        return ""
+    for f in os.listdir(carpeta):
+        if f.lower() == nombre.lower():
+            return os.path.join(carpeta, f)
+    return ""
+
+
+def sha(path, limite=64 << 20):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        h.update(f.read(limite))
+    return h.hexdigest()[:16]
+
+
+def etapa_comprobar(c):
+    info = {}
+    for nm in ["Data.dat", "Voice.dat", "Region.dat", "joey_pc.exe"]:
+        p = buscar(c["juego"], nm)
+        if not p:
+            if nm == "Data.dat":
+                raise RuntimeError("No encuentro Data.dat en " + c["juego"])
+            c["log"]("  aviso: falta " + nm)
+            continue
+        info[nm] = {"ruta": p, "bytes": os.path.getsize(p), "sha256_inicio": sha(p)}
+    with open(info["Data.dat"]["ruta"], "rb") as f:
+        if f.read(8) != MAGIA:
+            raise RuntimeError("Data.dat no tiene la cabecera KCEJYUGI: no es el archivo del juego.")
+    c["datos"]["archivos"] = info
+    c["log"]("  Data.dat correcto (%d MB)" % (info["Data.dat"]["bytes"] >> 20))
+
+
+class Cancelado(Exception):
+    pass
+
+
+CANCELAR = threading.Event()   # la ventana lo activa con el boton Cancelar
+_FR = lambda f: None            # progreso dentro de la etapa actual (0..1); lo fija ejecutar()
+
+
+def _contar(carpeta):
+    return sum(len(fs) for _, _, fs in os.walk(carpeta))
+
+
+def _run(args, env=None, contar=None):
+    """subprocess.run con captura, cancelable y con progreso opcional.
+    contar=(carpeta, total): fraccion = archivos en carpeta / total."""
+    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, creationflags=(0x08000000 if sys.platform=="win32" else 0))
+    while True:
+        try:
+            out, err = proc.communicate(timeout=1.0)
+            break
+        except subprocess.TimeoutExpired:
+            if CANCELAR.is_set():
+                if sys.platform == "win32":   # mata tambien a realesrgan-ncnn-vulkan.exe
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, creationflags=(0x08000000 if sys.platform=="win32" else 0))
+                else:
+                    proc.kill()
+                proc.communicate()
+                raise Cancelado()
+            if contar and contar[1]:
+                try:
+                    _FR(min(1.0, _contar(contar[0]) / float(contar[1])))
+                except Exception:
+                    pass
+    return subprocess.CompletedProcess(args, proc.returncode, out, err)
+
+
+def py(*args, contar=None):
+    r = _run(PYCMD + list(args), contar=contar)
+    if r.returncode != 0:
+        raise RuntimeError((r.stdout + r.stderr).strip()[-600:])
+    return r.stdout
+
+
+def etapa_tablas(c):
+    dat = c["datos"]["archivos"]["Data.dat"]["ruta"]
+    tmp = os.path.join(c["salida"], "_tmp_tablas")
+    os.makedirs(tmp, exist_ok=True)
+    py(os.path.join(AQUI, "joey_extract.py"), dat, tmp, "--only", "bin#")
+    py(os.path.join(AQUI, "joey_extract.py"), dat, tmp, "--only", "card")   # trae card\\list_card.txt (nombre del BMP de cada carta)
+    carpeta = os.path.join(tmp, "bin#")
+    if not os.path.isdir(carpeta):
+        carpeta = tmp
+    lista = ""
+    for raiz, _, fs in os.walk(tmp):
+        for f in fs:
+            if f.lower() == "list_card.txt":
+                lista = os.path.join(raiz, f)
+    destino = os.path.join(c["salida"], "cartas.json")
+    args = [os.path.join(AQUI, "joey_cartas_json.py"), carpeta, destino] + ([lista] if lista else [])
+    py(*args)
+    cartas = json.load(open(destino, encoding="utf-8"))
+    # erratas del propio Data.dat que corregimos a mano (el original trae basura dentro del texto)
+    for cd in cartas:
+        for lg, t in cd["descripcion"].items():
+            if "+E16" in t:
+                cd["descripcion"][lg] = t.replace("+E16", "")
+    json.dump(cartas, open(destino, "w", encoding="utf-8"), ensure_ascii=False)
+    n = len(cartas)
+    c["log"]("  cartas.json: %d cartas" % n)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+# Respaldo libre: si falta una tipografia con licencia (las de Yu-Gi-Oh!, que no se distribuyen), se baja Crimson Text
+# (SIL Open Font License 1.1, Sebastian Kosch) y se guarda con el nombre que espera el resto. Se ve parecida, no igual.
+LIBRES = {
+    "Stone Serif Semibold.ttf": "CrimsonText-SemiBold.ttf",
+    "Yu-Gi-Oh! ITC Stone Serif LT Italic.ttf": "CrimsonText-Italic.ttf",
+    "Yu-Gi-Oh! ITC Stone Serif Small Caps Bold.ttf": "CrimsonText-Bold.ttf",
+    "Yu-Gi-Oh! Matrix Regular Small Caps 1.ttf": "CrimsonText-Bold.ttf",
+    "Yu-Gi-Oh! Matrix Regular Small Caps 2.ttf": "CrimsonText-Bold.ttf",
+    "Yu-Gi-Oh! Matrix Book.ttf": "CrimsonText-Regular.ttf",
+}
+LIBRES_URLS = ["https://raw.githubusercontent.com/google/fonts/main/ofl/crimsontext/%s",
+               "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/crimsontext/%s"]
+LIBRES_AVISO = ("Fuentes de respaldo: Crimson Text, (c) Sebastian Kosch, SIL Open Font License 1.1 "
+                "(https://openfontlicense.org). Se usan solo porque faltaban las tipografias originales de las cartas.\n")
+
+
+def _bajar_fuente(nombre, destino):
+    """Baja un .ttf libre probando cada espejo; comprueba que parezca una fuente. Devuelve True si quedo bien."""
+    import urllib.request
+    for plantilla in LIBRES_URLS:
+        try:
+            with urllib.request.urlopen(plantilla % nombre, timeout=30) as r:
+                datos = r.read()
+            if len(datos) > 20000 and datos[:4] in (b"\x00\x01\x00\x00", b"true", b"OTTO"):
+                with open(destino, "wb") as f:
+                    f.write(datos)
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def etapa_fuentes(c, bajar=None):
+    bajar = bajar or _bajar_fuente
+    dest = os.path.join(c["salida"], "fuentes")
+    os.makedirs(dest, exist_ok=True)
+    sustituidas = []
+    sin_resolver = []
+    previas = []
+    try:
+        previas = open(os.path.join(dest, "FUENTES_LIBRES.txt"), encoding="utf-8").read().split("Sustituidas: ")[1].strip().split(", ")
+    except (OSError, IndexError):
+        pass
+    for f in FUENTES:
+        if os.path.isfile(os.path.join(dest, f)) and f not in previas and not any(
+                os.path.isfile(os.path.join(o, f)) for o in (c.get("fuentes", ""), os.path.join(AQUI, "fuentes")) if o):
+            continue   # ya hay una original instalada de antes: no la piso con una libre
+        for origen in (c.get("fuentes", ""), os.path.join(AQUI, "fuentes")):
+            p = os.path.join(origen, f) if origen else ""
+            if p and os.path.isfile(p):
+                shutil.copyfile(p, os.path.join(dest, f))
+                break
+        else:
+            libre = LIBRES.get(f)
+            if libre and c.get("descargar", True):
+                cache = os.path.join(c["salida"], "herramientas", "fuentes_libres")
+                os.makedirs(cache, exist_ok=True)
+                local = os.path.join(cache, libre)
+                if os.path.isfile(local) or bajar(libre, local):
+                    shutil.copyfile(local, os.path.join(dest, f))
+                    sustituidas.append(f)
+                    continue
+            sin_resolver.append(f)
+    if sin_resolver:
+        raise RuntimeError("Faltan las fuentes de las cartas (tipografias de Yu-Gi-Oh!, no se distribuyen) y no pude bajar las libres de respaldo: "
+                           + ", ".join(sin_resolver) + ". Copialas en la carpeta 'fuentes' que esta junto al launcher, o revisa tu conexion.")
+    c["datos"]["fuentes_libres"] = sustituidas
+    if sustituidas:
+        open(os.path.join(dest, "FUENTES_LIBRES.txt"), "w", encoding="utf-8").write(
+            LIBRES_AVISO + "Sustituidas: " + ", ".join(sustituidas) + "\n")
+        c["log"]("  %d fuentes originales no estaban: uso Crimson Text (libre) en su lugar; las cartas se ven parecidas, no iguales" % len(sustituidas))
+    c["log"]("  %d fuentes listas" % len(FUENTES))
+
+
+RE_BASE = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-%s.zip"
+RE_SO = {"win32": "windows", "linux": "ubuntu", "darwin": "macos"}   # solo "windows" esta comprobado en la pagina de releases
+PAQUETES = {"PIL": "pillow", "numpy": "numpy", "cv2": "opencv-python", "pefile": "pefile"}
+
+
+def asegurar_paquetes(log):
+    """Instala con pip lo que falte para las etapas de imagen (pillow, numpy, opencv-python)."""
+    if FROZEN:
+        return   # Pillow, NumPy y OpenCV ya vienen dentro del .exe
+    falta = []
+    for mod, pip in PAQUETES.items():
+        r = subprocess.run([sys.executable, "-c", "import " + mod], capture_output=True, creationflags=(0x08000000 if sys.platform=="win32" else 0))
+        if r.returncode != 0:
+            falta.append(pip)
+    if falta:
+        log("  instalando paquetes de Python: " + ", ".join(falta))
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--user"] + falta, capture_output=True, text=True, creationflags=(0x08000000 if sys.platform=="win32" else 0))
+        if r.returncode != 0:
+            raise RuntimeError("pip no pudo instalar " + ", ".join(falta) + ": " + r.stderr.strip()[-300:])
+
+
+def escritorio():
+    """Carpeta Escritorio del usuario (en Windows respeta OneDrive/ubicacion movida)."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            buf = ctypes.c_wchar_p()
+            g = (ctypes.c_ubyte * 16)(*bytes.fromhex("3acc bfb4 2cdb 4c42 b029 7fe99a87c641".replace(" ", "")))
+            if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(g), 0, None, ctypes.byref(buf)) == 0 and buf.value \
+                    and os.path.isdir(buf.value):
+                return buf.value
+        except Exception:
+            pass
+    d = os.path.join(os.path.expanduser("~"), "Desktop")
+    return d if os.path.isdir(d) else os.path.expanduser("~")
+
+
+def en_onedrive(p):
+    """True si la carpeta esta dentro de OneDrive (se sincronizaria con la nube: miles de imagenes, varios GB)."""
+    q = os.path.abspath(str(p)).lower().replace("/", "\\")
+    for v in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
+        base = os.environ.get(v, "")
+        if base and (q == base.lower().replace("/", "\\") or q.startswith(base.lower().replace("/", "\\").rstrip("\\") + "\\")):
+            return True
+    return "\\onedrive" in q
+
+
+def carpeta_por_defecto():
+    """Fuera de OneDrive: en Windows C:\\JOEY HD (o la carpeta local de datos si no se puede crear); en otros sistemas, el escritorio."""
+    if sys.platform == "win32":
+        for base in (os.environ.get("SystemDrive", "C:") + "\\", os.environ.get("LOCALAPPDATA", "")):
+            if not base:
+                continue
+            d = os.path.join(base, "JOEY HD")
+            try:
+                os.makedirs(d, exist_ok=True)
+                if not en_onedrive(d):
+                    return d
+            except OSError:
+                continue
+    return os.path.join(escritorio(), "JOEY HD")
+
+
+def _exe_re():
+    return "realesrgan-ncnn-vulkan" + (".exe" if sys.platform == "win32" else "")
+
+
+def re_valido(exe):
+    """El exe sirve si tiene al lado la carpeta models con el modelo que usamos (x4plus-anime)."""
+    d = os.path.dirname(exe)
+    return os.path.isfile(exe) and os.path.isfile(os.path.join(d, "models", "realesrgan-x4plus-anime.param"))
+
+
+def buscar_realesrgan(extra=(), profundidad=5, parar=None):
+    """Busca un Real-ESRGAN ya instalado: carpetas dadas, esta carpeta, escritorio/descargas/documentos, PATH y
+    raices de los discos (poco profundo). Devuelve la ruta del exe o ''."""
+    nm = _exe_re()
+    w = shutil.which(nm)
+    if w and re_valido(w):
+        return w
+    home = os.path.expanduser("~")
+    raices = list(extra) + [AQUI, os.path.dirname(AQUI), escritorio(), os.path.join(home, "Downloads"),
+                            os.path.join(home, "Documents"), os.path.join(home, "Descargas"), home]
+    if sys.platform == "win32":
+        import string
+        raices += ["%s:\\" % l for l in string.ascii_uppercase if os.path.isdir("%s:\\" % l)]
+    vistos = set()
+    for r in raices:
+        if not r or r in vistos or not os.path.isdir(r):
+            continue
+        vistos.add(r)
+        base = r.rstrip("\\/").count(os.sep)
+        prof = profundidad if len(r) > 4 else 3   # raiz de disco: menos profundo
+        for raiz, dirs, fs in os.walk(r):
+            if parar and parar():
+                return ""
+            if raiz.rstrip("\\/").count(os.sep) - base >= prof:
+                dirs[:] = []
+            dirs[:] = [d for d in dirs if d.lower() not in ("windows", "$recycle.bin", "system volume information",
+                                                          "program files", "program files (x86)", "appdata", "node_modules", ".git")]
+            if nm in fs and re_valido(os.path.join(raiz, nm)):
+                return os.path.join(raiz, nm)
+    return ""
+
+
+def asegurar_realesrgan(c):
+    """Devuelve la ruta de realesrgan-ncnn-vulkan; la descarga (release oficial de GitHub) si no esta."""
+    dest = os.path.join(c["salida"], "herramientas", "realesrgan")
+    exe_nm = "realesrgan-ncnn-vulkan" + (".exe" if sys.platform == "win32" else "")
+
+    def buscar_exe():
+        for raiz, _, fs in os.walk(dest):
+            if exe_nm in fs:
+                return os.path.join(raiz, exe_nm)
+        return ""
+    ya = buscar_exe() if os.path.isdir(dest) else ""
+    if ya:
+        return ya
+    c["log"]("  buscando un Real-ESRGAN ya instalado en este equipo...")
+    ya = buscar_realesrgan(parar=CANCELAR.is_set)
+    if ya:
+        c["log"]("  uso el que ya tienes: " + ya)
+        c["datos"].setdefault("descargas", {})["realesrgan"] = {"local": ya}
+        return ya
+    so = RE_SO.get(sys.platform)
+    if not so:
+        raise RuntimeError("Sistema no soportado para descargar Real-ESRGAN")
+    import urllib.request
+    import zipfile
+    url = RE_BASE % so
+    os.makedirs(dest, exist_ok=True)
+    zp = os.path.join(dest, "realesrgan.zip")
+    c["log"]("  descargando Real-ESRGAN (~50 MB) de " + url)
+    urllib.request.urlretrieve(url, zp)
+    h = hashlib.sha256(open(zp, "rb").read()).hexdigest()
+    c["datos"].setdefault("descargas", {})["realesrgan"] = {"url": url, "sha256": h}
+    with zipfile.ZipFile(zp) as z:
+        z.extractall(dest)
+    os.remove(zp)
+    exe = buscar_exe()
+    if not exe:
+        raise RuntimeError("El zip de Real-ESRGAN no trae " + exe_nm)
+    if sys.platform != "win32":
+        os.chmod(exe, 0o755)
+    c["log"]("  Real-ESRGAN listo (sha256 " + h[:16] + "...)")
+    return exe
+
+
+def etapa_cartas_hd(c):
+    asegurar_paquetes(c["log"])
+    if not c.get("realesrgan") and c.get("descargar", True):
+        try:
+            c["realesrgan"] = asegurar_realesrgan(c)
+        except Exception as e:
+            c["log"]("  no pude descargar Real-ESRGAN (%s); sigo con escalado normal" % e)
+    """Extrae las 777 cartas, las escala (Real-ESRGAN si se da --realesrgan; si no, escalado normal) -> cartas_hd,
+    y rehace cada una SIN texto -> cartas_base (el juego dibuja el texto en el idioma elegido)."""
+    dat = c["datos"]["archivos"]["Data.dat"]["ruta"]
+    tmp = os.path.join(c["salida"], "_tmp_card")
+    os.makedirs(tmp, exist_ok=True)
+    py(os.path.join(AQUI, "joey_extract.py"), dat, tmp, "--only", "card")
+    bmps = tmp
+    for raiz, _, fs in os.walk(tmp):
+        if any(f.lower().endswith(".bmp") for f in fs):
+            bmps = raiz
+            break
+    hd = os.path.join(c["salida"], "cartas_hd")
+    base = os.path.join(c["salida"], "cartas_base")
+    args = [os.path.join(AQUI, "joey_upscale.py"), bmps, hd]
+    if c.get("realesrgan"):
+        args += ["--exe", c["realesrgan"]]
+    else:
+        args += ["--sin-ia"]
+        c["log"]("  aviso: sin Real-ESRGAN las cartas salen con escalado normal (mas borrosas)")
+    if c.get("limite"):
+        args += ["--limit", str(c["limite"])]
+    if c.get("reparar"):
+        args += ["--saltar"]
+    c["log"]("  escalando cartas...")
+    try:
+        py(*args, contar=(hd, c.get("limite") or 777))
+    except RuntimeError as e:
+        if "--sin-ia" in args:
+            raise
+        c["log"]("  Real-ESRGAN fallo (¿sin GPU con Vulkan?): %s" % str(e).splitlines()[-1])
+        c["log"]("  repito con escalado normal")
+        i = args.index("--exe")
+        py(*(args[:i] + ["--sin-ia"] + args[i + 2:]), contar=(hd, c.get("limite") or 777))
+    env = dict(os.environ, JOEY_FONTS=os.path.join(c["salida"], "fuentes"))
+    for grupo in (() if (c.get("reparar") and not c.get("plan", {}).get("base")) else ("normal", "efecto", "magia", "trampa")):
+        c["log"]("  texto/base: " + grupo)
+        r = _run(PYCMD + [os.path.join(AQUI, "joey_cartas_lote.py"), "--hd", hd, "--orig", bmps,
+                  "--out", base, "--grupo", grupo, "--idioma", "eng", "--sin-texto",
+                  "--json", os.path.join(c["salida"], "cartas.json")], env=env)
+        if r.returncode != 0:
+            raise RuntimeError((r.stdout + r.stderr).strip()[-600:])
+    n = len([f for f in os.listdir(base) if f.endswith(".png") and f != "hoja.png"])
+    c["log"]("  cartas_hd: %d | cartas_base: %d" % (len(os.listdir(hd)), n))
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def etapa_clasicas(c):
+    """Cartas en formato del anime, armadas con piezas de cartas_hd (que sale de la etapa 4). Paleta oscura; --claro la cambia."""
+    asegurar_paquetes(c["log"])
+    hd = os.path.join(c["salida"], "cartas_hd")
+    if not os.path.isdir(hd) or not [f for f in os.listdir(hd) if f.endswith(".png")]:
+        raise RuntimeError("Faltan las cartas HD: corre antes la etapa 4")
+    out = os.path.join(c["salida"], "cartas_clasicas")
+    env = dict(os.environ, JOEY_JSON=os.path.join(c["salida"], "cartas.json"), JOEY_FONTS=os.path.join(c["salida"], "fuentes"))
+    args = PYCMD + [os.path.join(AQUI, "generar_clasicas.py"), hd, out] + (["--claro"] if c.get("claro") else [])
+    r = _run(args, env=env)
+    if r.returncode != 0:
+        raise RuntimeError((r.stdout + r.stderr).strip()[-600:])
+    c["log"]("  " + r.stdout.strip().splitlines()[-1])
+
+
+def etapa_glosario(c):
+    """Hojas PNG con todas las cartas HD (id + nombre). Con --referencia compara con otra carpeta cartas_hd
+    (la tuya) y marca en rojo las distintas; diferencias.txt lista cuales."""
+    asegurar_paquetes(c["log"])
+    hd = os.path.join(c["salida"], "cartas_hd")
+    if not os.path.isdir(hd):
+        raise RuntimeError("Faltan las cartas HD: corre antes la etapa 4")
+    args = PYCMD + [os.path.join(AQUI, "joey_glosario.py"), hd, os.path.join(c["salida"], "glosario"),
+            "--json", os.path.join(c["salida"], "cartas.json")]
+    if c.get("referencia"):
+        args += ["--ref", c["referencia"]]
+    r = _run(args)
+    if r.returncode != 0:
+        raise RuntimeError((r.stdout + r.stderr).strip()[-600:])
+    c["log"]("  " + r.stdout.strip().splitlines()[-1])
+
+
+VOCES = {89353958: "es", 145041724: "en"}   # Voice.dat de la version espanola (89 MB) e inglesa (145 MB)
+IDIOMAS_TEXTO = {"Español": "spa", "English": "eng", "Français": "fra", "Deutsch": "ger", "Italiano": "ita", "日本語": "jpn"}
+
+
+def idioma_voz(ruta):
+    """'es' / 'en' si el archivo es un Voice.dat conocido; None si no (solo se admiten espanol e ingles)."""
+    try:
+        with open(ruta, "rb") as f:
+            if f.read(8) != MAGIA:
+                return None
+        return VOCES.get(os.path.getsize(ruta))
+    except OSError:
+        return None
+
+
+GAME_EXE = "JoeyPassionHD" + (".exe" if sys.platform == "win32" else ".x86_64")   # Joey HD: el juego nuevo conserva el nombre
+
+
+def copiar_juego(c):
+    """El paquete trae el juego exportado (JoeyPassionHD.exe/.pck) en la subcarpeta 'juego' junto al launcher:
+    se copia a la carpeta de instalacion, donde el juego encuentra cartas.json, fuentes, voces e imagenes HD."""
+    origen = os.path.join(AQUI, "juego")
+    if not os.path.isdir(origen):
+        c["log"]("  (no hay carpeta 'juego' junto al launcher: solo se preparan los datos)")
+        return
+    n = 0
+    for raiz, _, fs in os.walk(origen):
+        for f in fs:
+            src = os.path.join(raiz, f)
+            dst = os.path.join(c["salida"], os.path.relpath(src, origen))
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            if not (os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src)):
+                shutil.copyfile(src, dst)
+                n += 1
+    c["log"]("  juego copiado a la carpeta de instalacion (%d archivos)" % n)
+
+
+def etapa_voz(c):
+    """Copia el Voice.dat elegido (espanol o ingles) a <salida>/voces y guarda el idioma de texto por defecto en
+    poc_config.json (lo lee el port)."""
+    cfgp = os.path.join(c["salida"], "poc_config.json")
+    cfg = json.load(open(cfgp, encoding="utf-8")) if os.path.exists(cfgp) else {}
+    cfg["idioma_texto"] = c.get("idioma_texto") or cfg.get("idioma_texto", "spa")
+    cfg["data_dat"] = c["datos"]["archivos"]["Data.dat"]["ruta"]   # el juego la usa para no pedir rutas
+    copiar_juego(c)
+    vs = c.get("voice") or []
+    if isinstance(vs, str):
+        vs = [vs]
+    for v in [x for x in vs if x]:
+        lg = idioma_voz(v)
+        if not lg:
+            raise RuntimeError("Voice.dat no reconocido: solo se admite el de la version espanola (89 MB) o la inglesa (145 MB)")
+        # Joey HD: las voces se convierten dentro de PoC Data (etapa port); no se copia el Voice.dat.
+        cfg.setdefault("voces", {})[lg] = v
+        c["log"]("  voz %s lista" % lg)
+    json.dump(cfg, open(cfgp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    c["log"]("  texto por defecto: " + cfg["idioma_texto"])
+
+
+def etapa_interfaz(c):
+    """Escala todas las imagenes de j\\, cursor\\ y mini\\ (~2.500) -> interfaz_hd, repara las danadas y rehace del
+    original las 10 que la IA estropea (fix_manual.py)."""
+    asegurar_paquetes(c["log"])
+    dat = c["datos"]["archivos"]["Data.dat"]["ruta"]
+    out = os.path.join(c["salida"], "interfaz_hd")
+    if not c.get("realesrgan") and c.get("descargar", True):
+        try:
+            c["realesrgan"] = asegurar_realesrgan(c)
+        except Exception as e:
+            c["log"]("  no pude descargar Real-ESRGAN (%s); sigo con escalado normal" % e)
+    base = [os.path.join(AQUI, "joey_upscale_ui.py"), dat, out]
+    if c.get("limite"):
+        base += ["--limit", str(c["limite"])]
+    modo = ["--exe", c["realesrgan"]] if c.get("realesrgan") else ["--sin-ia"]
+    c["log"]("  escalando la interfaz (puede tardar mucho con IA)...")
+    try:
+        py(*(base + modo), contar=(out, c.get("limite") or 2500))
+        if "--exe" in modo:
+            c["log"]("  reparando las que salieron danadas")
+            py(*(base + modo + ["--reparar"]))
+    except RuntimeError as e:
+        if "--sin-ia" in modo:
+            raise
+        c["log"]("  Real-ESRGAN fallo (%s); repito con escalado normal" % str(e).splitlines()[-1])
+        py(*(base + ["--sin-ia"]), contar=(out, c.get("limite") or 2500))
+    py(os.path.join(AQUI, "fix_manual.py"), dat, out)
+    n = sum(len(fs) for _, _, fs in os.walk(out))
+    c["log"]("  interfaz_hd: %d imagenes" % n)
+
+
+def etapa_port(c):
+    """Joey HD: convierte la copia del juego al formato que lee el port de Shinigamy19 (PoC Data/resources:
+    tablas, graficos, layouts, mazos, voces y la imagen de memoria del motor sacada de joey_pc.exe) y deja
+    PoC Data/hd.cfg apuntando a esta misma carpeta, donde estan interfaz_hd, cartas_hd, cartas_base y fuentes."""
+    asegurar_paquetes(c["log"])
+    arch = c["datos"]["archivos"]
+    if "joey_pc.exe" not in arch:
+        raise RuntimeError("Falta joey_pc.exe en la carpeta del juego: el motor del port necesita leerlo")
+    poc = os.path.join(c["salida"], "PoC Data")
+    res = os.path.join(poc, "resources")
+    if os.path.exists(os.path.join(res, "inventory.json")) and not c.get("reparar"):
+        c["log"]("  PoC Data ya convertido")
+    else:
+        args = [os.path.join(AQUI, "poc_convert.py"), "--data", arch["Data.dat"]["ruta"], "--exe", arch["joey_pc.exe"]["ruta"],
+                "--out", res, "--pocextract", AQUI, "--work", os.path.join(poc, "temp", "conversion")]
+        vs = c.get("voice") or []
+        for v in ([vs] if isinstance(vs, str) else vs):
+            if v:
+                args += ["--voice", v]
+        if not any(a == "--voice" for a in args) and "Voice.dat" in arch:
+            args += ["--voice", arch["Voice.dat"]["ruta"]]
+        c["log"]("  convirtiendo el juego para el port (unos minutos)...")
+        py(*args, contar=(res, 3600))
+        shutil.rmtree(os.path.join(poc, "temp", "conversion"), ignore_errors=True)
+        try:
+            os.rmdir(os.path.join(poc, "temp"))
+        except OSError:
+            pass
+    with open(os.path.join(poc, "hd.cfg"), "w", encoding="utf-8") as f:
+        f.write('[hd]\n\ndir="%s"\nenabled=true\n' % c["salida"].replace("\\", "/"))
+    # Idioma del juego = idioma de texto elegido en el launcher (el port lo lee de content.cfg).
+    letra = {"spa": "s", "eng": "e", "fra": "f", "ger": "g", "ita": "i", "jpn": "j"}.get(c.get("idioma_texto") or "spa", "s")
+    cfg = os.path.join(poc, "content.cfg")
+    lineas = open(cfg, encoding="utf-8").read().splitlines() if os.path.exists(cfg) else []
+    lineas = [l for l in lineas if not l.startswith("language=")]
+    if "[preferences]" not in lineas:
+        lineas += ["", "[preferences]"]
+    lineas.insert(lineas.index("[preferences]") + 1, 'language="%s"' % letra)
+    open(cfg, "w", encoding="utf-8").write("\n".join(lineas).strip() + "\n")
+    c["log"]("  PoC Data listo; graficos HD en la carpeta de instalacion")
+
+
+def etapa_pendiente(nombre):
+    def f(c):
+        c["log"]("  (etapa pendiente: " + nombre + ")")
+    return f
+
+
+FUNCS = {1: etapa_comprobar, 2: etapa_tablas, 3: etapa_fuentes,
+         4: etapa_cartas_hd, 5: etapa_clasicas, 6: etapa_interfaz, 7: etapa_glosario, 8: etapa_voz, 9: etapa_port}
+
+
+PESOS = {1: 1, 2: 2, 3: 1, 4: 40, 5: 5, 6: 45, 7: 2, 8: 2, 9: 4}   # peso de cada etapa en la barra de progreso
+
+
+ESPERADAS = {"cartas_hd": 777, "cartas_base": 775, "cartas_clasicas": 775, "interfaz_hd": 2547}
+
+
+def _png_valido(f):
+    from PIL import Image   # si falta Pillow, que falle fuerte: nunca borrar por no poder verificar
+    try:
+        with Image.open(f) as im:
+            im.verify()
+        return os.path.getsize(f) > 0
+    except Exception:
+        return False
+
+
+def verificar_instalacion(c, borrar=True):
+    """Revisa las carpetas generadas: borra los PNG danados (vacios o cortados) y dice que etapas hay que rehacer.
+    Devuelve (etapas, informe). La interfaz se rehace siempre: solo escala lo que falta y es rapido si esta completa."""
+    from collections import OrderedDict
+    salida = c["salida"]
+    informe = OrderedDict()
+    for carpeta in ("cartas_hd", "cartas_base", "cartas_clasicas", "interfaz_hd"):
+        d = os.path.join(salida, carpeta)
+        buenos = malos = 0
+        if os.path.isdir(d):
+            for raiz, _, fs in os.walk(d):
+                for f in fs:
+                    if not f.lower().endswith(".png") or f == "hoja.png":
+                        continue
+                    p = os.path.join(raiz, f)
+                    if _png_valido(p):
+                        buenos += 1
+                    else:
+                        malos += 1
+                        if borrar:
+                            try:
+                                os.remove(p)
+                            except OSError:
+                                pass
+        informe[carpeta] = (buenos, malos)
+        c["log"]("  %s: %d bien, %d danadas%s" % (carpeta, buenos, malos, " (borradas)" if borrar else ""))
+    hd, base, clas = (informe[k][0] for k in ("cartas_hd", "cartas_base", "cartas_clasicas"))
+    falta_hd = hd < ESPERADAS["cartas_hd"]
+    falta_base = base < ESPERADAS["cartas_base"] or falta_hd
+    falta_clas = clas < ESPERADAS["cartas_clasicas"] or falta_hd
+    etapas = {4} if (falta_hd or falta_base) else set()
+    if falta_clas:
+        etapas.add(5)
+    etapas.add(6)
+    if falta_hd or falta_base or falta_clas:
+        etapas.add(7)
+    c["plan"] = {"hd": falta_hd, "base": falta_base}
+    # los archivos del juego, las voces y la configuracion tambien se revisan (etapa 8)
+    for f in ("JoeyPassionHD.exe", "JoeyPassionHD.pck", "cartas.json", "poc_config.json"):
+        if not os.path.isfile(os.path.join(salida, f)):
+            c["log"]("  falta %s: se vuelve a crear" % f)
+            if f == "cartas.json":
+                etapas.add(2)
+    c["log"]("  se revisara/rehara: " + (", ".join(ETAPAS[n] for n in sorted(etapas)) or "nada") + (" (la interfaz solo escala lo que falte)" if 6 in etapas else ""))
+    return etapas, informe
+
+
+def revision_final(c, etapas):
+    """Despues de instalar: cuenta y valida lo generado (sin borrar nada). Devuelve la lista de problemas, vacia si todo esta bien."""
+    c["log"]("[revision final]")
+    _et, inf = verificar_instalacion(c, borrar=False)
+    pedidas = {"cartas_hd": 4 in etapas, "cartas_base": 4 in etapas, "cartas_clasicas": 5 in etapas, "interfaz_hd": 6 in etapas}
+    problemas = []
+    for k, (bien, mal) in inf.items():
+        if not pedidas.get(k):
+            continue
+        if mal:
+            problemas.append("%s: %d imagenes danadas" % (k, mal))
+        if bien < ESPERADAS[k]:
+            problemas.append("%s: faltan %d de %d" % (k, ESPERADAS[k] - bien, ESPERADAS[k]))
+    for f in ("JoeyPassionHD.exe", "JoeyPassionHD.pck", "cartas.json", "poc_config.json"):
+        if not os.path.isfile(os.path.join(c["salida"], f)):
+            problemas.append("falta " + f)
+    if problemas:
+        c["log"]("  AVISO: " + "; ".join(problemas))
+        c["log"]("  Usa 'Verificar y reparar' para regenerar lo que falta.")
+    else:
+        c["log"]("  Todo en orden: cartas, clasicas e interfaz completas y sin imagenes danadas.")
+    return problemas
+
+
+def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite=0, descargar=True, claro=False,
+             referencia="", progreso=None, voice="", idioma_texto="spa", reparar=False):
+    """progreso(fraccion 0..1, texto) se llama mientras trabaja; CANCELAR.set() detiene (kill del proceso hijo)."""
+    global _FR
+    CANCELAR.clear()
+    progreso = progreso or (lambda f, t="": None)
+    os.makedirs(salida, exist_ok=True)
+    manif = os.path.join(salida, "importado.json")
+    datos = json.load(open(manif, encoding="utf-8")) if os.path.exists(manif) else {}
+    datos.setdefault("etapas", {})
+    c = {"juego": juego, "salida": salida, "fuentes": fuentes, "datos": datos, "log": log,
+         "realesrgan": realesrgan, "limite": limite, "descargar": descargar, "claro": claro, "referencia": referencia,
+         "voice": voice, "idioma_texto": idioma_texto, "reparar": reparar}
+    if reparar:
+        log("[verificando]")
+        progreso(0.0, "verificando")
+        try:
+            etapas, _inf = verificar_instalacion(c)
+        except Exception as e:
+            log("  ERROR: %s" % e)
+            progreso(0.0, "err:comprobar|" + str(e)[-300:])
+            return False
+    # la etapa 1 siempre corre: las demas necesitan saber donde esta Data.dat
+    etapas = set(etapas)
+    if (5 in etapas or 7 in etapas) and not os.path.isdir(os.path.join(salida, "cartas_hd")):
+        etapas.add(4)
+    if etapas & {4, 5, 7}:   # las cartas necesitan cartas.json y las fuentes
+        if not os.path.exists(os.path.join(salida, "cartas.json")):
+            etapas.add(2)
+        if not os.path.isdir(os.path.join(salida, "fuentes")):
+            etapas.add(3)
+    etapas.add(8)   # voz y ajustes: siempre (rapido)
+    etapas.add(9)   # Joey HD: datos del port (se salta si ya estan convertidos)
+    orden = sorted(etapas | {1})
+    total = float(sum(PESOS[n] for n in orden))
+    hecho = 0.0
+    for n in orden:
+        log("[%d] %s" % (n, ETAPAS[n]))
+        progreso(hecho / total, ETAPAS[n])
+        _FR = lambda f, n=n, h=hecho: progreso((h + PESOS[n] * f) / total, ETAPAS[n])
+        t0 = time.time()
+        try:
+            FUNCS[n](c)
+            datos["etapas"][ETAPAS[n]] = {"ok": True, "segundos": round(time.time() - t0, 1)}
+            progreso((hecho + PESOS[n]) / total, "ok:" + ETAPAS[n])
+        except Cancelado:
+            log("  Cancelado. Lo ya hecho se conserva; al volver a iniciar continua.")
+            json.dump(datos, open(manif, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            return False
+        except Exception as e:
+            datos["etapas"][ETAPAS[n]] = {"ok": False, "error": str(e)}
+            log("  ERROR: %s" % e)
+            progreso(hecho / total, "err:" + ETAPAS[n] + "|" + str(e)[-300:])
+            json.dump(datos, open(manif, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            return False
+        hecho += PESOS[n]
+        if CANCELAR.is_set():
+            log("  Cancelado.")
+            json.dump(datos, open(manif, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            return False
+    problemas = []
+    if not limite and not reparar and set(orden) & {4, 5, 6}:
+        try:
+            problemas = revision_final(c, set(orden))
+        except Exception as e:
+            log("  (no pude hacer la revision final: %s)" % e)
+    datos["revision_final"] = problemas or "ok"
+    json.dump(datos, open(manif, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    if problemas:
+        progreso(1.0, "aviso:" + "; ".join(problemas)[:400])
+    progreso(1.0, "listo")
+    log("Listo. Resumen en " + manif)
+    return True
+
+
+# ---------------------------------------------------------------- ventana
+TXT = {
+    "es": {
+        "idioma": "Idioma del launcher", "sub": "Prepara el port en HD a partir de TUS archivos del juego. Tarda un rato y se hace una sola vez.",
+        "p1": "Herramientas", "p2": "Tus archivos del juego", "p3": "Qué crear", "p4": "Instalar en",
+        "re": "Real-ESRGAN (escalado con IA)", "py": "Python: Pillow · NumPy · OpenCV",
+        "ok": "instalado", "falta": "no instalado", "buscando": "buscando...", "instalando": "instalando...",
+        "b_inst": "Instalar", "ex": "Examinar...", "cambiar": "Cambiar...",
+        "data": "Data.dat", "voice": "Voice.dat", "voice_nota": "(solo versión español o inglés)", "voice2": "Voice.dat adicional (opcional)", "b_voces": "Solo agregar voces", "b_rep": "Verificar y reparar", "aviso": "Terminó, pero la revisión final encontró problemas. Pulsa \"Verificar y reparar\" para arreglarlos.", "rep_nada": "No hay una instalación en esa carpeta para verificar", "voz_igual": "Los dos Voice.dat son del mismo idioma: elige uno español y otro inglés", "falta_voz": "Elige al menos un Voice.dat", "texto": "Texto por defecto",
+        "c_cartas": "Cartas HD y cartas base", "c_cartas_s": "777 cartas escaladas con IA",
+        "c_clas": "Cartas clásicas", "c_clas_s": "formato del anime",
+        "c_ui": "Interfaz HD", "c_ui_s": "~2.500 imágenes · unos 30–40 min",
+        "c_glos": "Glosario de verificación", "c_glos_s": "hojas PNG para comparar",
+        "paleta": "Paleta de las cartas clásicas", "oscura": "Oscura", "clara": "Clara",
+        "desc": "Descargar e instalar lo que falte al iniciar (sin Real-ESRGAN las cartas salen con escalado normal)",
+        "prev": "Esta carpeta ya tiene una instalación anterior: se continúa o se actualiza; solo se vuelve a pedir lo que falte.",
+        "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
+        "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
+        "falta_data": "Elige el Data.dat de tu juego", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
+        "voz_ok": "reconocido: ", "ver_log": "Ver registro ▸", "ocultar_log": "Ocultar registro ▾",
+        "et": {1: "Comprobar", 2: "Tablas", 3: "Fuentes", 4: "Cartas HD", 5: "Clásicas", 6: "Interfaz", 7: "Glosario", 8: "Voz y ajustes", 9: "Datos del juego"}},
+    "en": {
+        "idioma": "Launcher language", "sub": "Builds the HD port from YOUR own game files. This takes a while and runs once.",
+        "p1": "Tools", "p2": "Your game files", "p3": "What to build", "p4": "Install to",
+        "re": "Real-ESRGAN (AI upscaling)", "py": "Python: Pillow · NumPy · OpenCV",
+        "ok": "installed", "falta": "not installed", "buscando": "searching...", "instalando": "installing...",
+        "b_inst": "Install", "ex": "Browse...", "cambiar": "Change...",
+        "data": "Data.dat", "voice": "Voice.dat", "voice_nota": "(Spanish or English version only)", "voice2": "Extra Voice.dat (optional)", "b_voces": "Only add voices", "b_rep": "Verify and repair", "aviso": "Finished, but the final check found problems. Press \"Verify and repair\" to fix them.", "rep_nada": "There is no installation in that folder to verify", "voz_igual": "Both Voice.dat files are the same language: pick one Spanish and one English", "falta_voz": "Pick at least one Voice.dat", "texto": "Default text",
+        "c_cartas": "HD cards and base cards", "c_cartas_s": "777 cards upscaled with AI",
+        "c_clas": "Classic cards", "c_clas_s": "anime style",
+        "c_ui": "HD interface", "c_ui_s": "~2,500 images · about 30–40 min",
+        "c_glos": "Verification glossary", "c_glos_s": "PNG sheets to compare",
+        "paleta": "Classic cards palette", "oscura": "Dark", "clara": "Light",
+        "desc": "Download and install what is missing on start (without Real-ESRGAN, cards use plain scaling)",
+        "prev": "This folder holds an earlier installation: it continues or updates; only what is missing is asked for again.",
+        "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
+        "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
+        "falta_data": "Pick your game's Data.dat", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
+        "voz_ok": "recognised: ", "ver_log": "Show log ▸", "ocultar_log": "Hide log ▾",
+        "et": {1: "Check", 2: "Tables", 3: "Fonts", 4: "HD cards", 5: "Classic", 6: "Interface", 7: "Glossary", 8: "Voice & settings", 9: "Game data"}},
+}
+IDIOMAS = {"Español": "es", "English": "en"}
+# paleta (verde de Joey, acero suave y naranja del logo)
+C = {"bg": "#07130e", "p": "#0e2219", "p2": "#153327", "g": "#2fbf7a", "o": "#f39a1f", "t": "#e9f2ec", "m": "#8fb0a0",
+     "ok": "#4fd68b", "bad": "#ee6a52", "line": "#2b5a46", "campo": "#06100b", "hd1": "#eaf5ee", "hd2": "#d3e9dc",
+     "verde_osc": "#0a4a2e", "rojo": "#b3261e"}
+
+
+def ventana():
+    import queue
+    import tkinter as tk
+    from tkinter import filedialog, ttk
+    w = tk.Tk()
+    sw, sh = w.winfo_screenwidth(), w.winfo_screenheight()
+    w.geometry("%dx%d+%d+%d" % (min(860, sw - 40), min(800, sh - 80), max(0, (sw - 860) // 2), 10)); w.minsize(700, 560)
+    w.configure(bg=C["bg"])
+    try:
+        _ic = os.path.join(AQUI, "icono.png")
+        if os.path.exists(_ic):
+            _icono = tk.PhotoImage(file=_ic); w.iconphoto(True, _icono); w._icono = _icono
+    except Exception:
+        pass
+    estilo = ttk.Style(w)
+    try:
+        estilo.theme_use("clam")
+    except Exception:
+        pass
+    estilo.configure("V.Horizontal.TProgressbar", troughcolor=C["campo"], background=C["g"], bordercolor=C["line"],
+                     lightcolor=C["g"], darkcolor=C["g"])
+    estilo.configure("V.TCombobox", fieldbackground=C["campo"], background=C["p2"], foreground=C["t"],
+                     arrowcolor=C["o"], bordercolor=C["line"], lightcolor=C["line"], darkcolor=C["line"])
+    estilo.map("V.TCombobox", fieldbackground=[("readonly", C["campo"])], foreground=[("readonly", C["t"])],
+               selectbackground=[("readonly", C["campo"])], selectforeground=[("readonly", C["t"])])
+    cfg = os.path.join(AQUI, "launcher_ventana.json")
+    try:
+        ult = json.load(open(cfg, encoding="utf-8"))
+    except Exception:
+        ult = {}
+    lang = tk.StringVar(value=ult.get("idioma", "Español"))
+    data = tk.StringVar(value=ult.get("data", ""))
+    voz = tk.StringVar(value=ult.get("voz", ""))
+    voz2 = tk.StringVar(value=ult.get("voz2", ""))
+    texto = tk.StringVar(value=ult.get("texto", "Español"))
+    salida = tk.StringVar(value=ult.get("salida") or carpeta_por_defecto())
+    paleta = tk.StringVar(value=ult.get("paleta", "oscura"))
+    exe_hallado = {"ruta": ult.get("exe", "") if re_valido(ult.get("exe", "x")) else ""}
+    descargar = tk.BooleanVar(value=ult.get("descargar", True))
+    if not data.get():   # lo habitual: el launcher esta en una subcarpeta de la carpeta del juego
+        d = buscar(os.path.dirname(AQUI), "Data.dat")
+        if d:
+            data.set(d)
+    if not voz.get():
+        for nm in ("Voice.dat", "voice_eng.dat"):
+            v = buscar(os.path.dirname(AQUI), nm)
+            if v and idioma_voz(v):
+                voz.set(v); break
+    marcas = {4: tk.BooleanVar(value=True), 5: tk.BooleanVar(value=True), 6: tk.BooleanVar(value=True),
+              7: tk.BooleanVar(value=True)}
+    cola = queue.Queue()
+    estado = {"buscando": False, "actual": 0, "hechas": set(), "log": False, "solo": False, "rep": False}
+    t = lambda k: TXT[IDIOMAS[lang.get()]][k]
+
+    # ---------- cabecera suave con Joey
+    cab = tk.Canvas(w, height=84, highlightthickness=0, bg=C["hd1"])
+    cab.pack(fill="x")
+    def degradado(_e=None):
+        cab.delete("fondo")
+        ancho = max(cab.winfo_width(), 10)
+        for i in range(84):
+            f = i / 83.0
+            col = "#%02x%02x%02x" % tuple(int(int(C["hd1"][j:j + 2], 16) * (1 - f) + int(C["hd2"][j:j + 2], 16) * f) for j in (1, 3, 5))
+            cab.create_line(0, i, ancho, i, fill=col, tags="fondo")
+        cab.create_rectangle(0, 80, ancho, 84, fill=C["verde_osc"], outline="", tags="fondo")
+        cab.tag_lower("fondo")
+        if "sel" in globals_cab:
+            cab.coords(globals_cab["sel"], ancho - 18, 24)
+    globals_cab = {}
+    x_txt = 20
+    foto = os.path.join(AQUI, "joey.png")
+    if os.path.exists(foto):
+        try:
+            img = tk.PhotoImage(file=foto)
+            cab.create_image(16, 8, anchor="nw", image=img); cab.img = img
+            x_txt = 16 + img.width() + 14
+        except Exception:
+            pass
+    cab.create_text(x_txt, 18, anchor="w", text="YU-GI-OH! POWER OF CHAOS", fill=C["rojo"], font=("Segoe UI", 8, "bold"))
+    cab.create_text(x_txt, 46, anchor="w", text="JOEY THE PASSION", fill=C["verde_osc"], font=("Georgia", 22, "bold"), tags="tit")
+    bb = cab.bbox("tit")
+    cab.create_text(bb[2] + 8, 46, anchor="w", text="HD", fill=C["o"], font=("Georgia", 22, "bold"))
+    lb_idioma = tk.Label(cab, bg=C["hd1"], fg="#3a5a4c", font=("Segoe UI", 9))
+    sel = ttk.Combobox(cab, textvariable=lang, values=list(IDIOMAS), state="readonly", width=10)
+    globals_cab["sel"] = cab.create_window(0, 24, anchor="ne", window=sel)
+    globals_cab["lb"] = cab.create_window(0, 24, anchor="ne", window=lb_idioma)
+    def pos_idioma(_e=None):
+        degradado()
+        ancho = cab.winfo_width()
+        cab.coords(globals_cab["sel"], ancho - 16, 14)
+        cab.coords(globals_cab["lb"], ancho - 16 - sel.winfo_reqwidth() - 8, 16)
+    cab.bind("<Configure>", pos_idioma)
+
+    # ---------- barra de accion fija abajo (siempre visible)
+    pie = tk.Frame(w, bg=C["bg"], padx=22); pie.pack(side="bottom", fill="x", pady=(4, 12))
+    zona = tk.Frame(w, bg=C["bg"]); zona.pack(fill="both", expand=True)
+    lienzo = tk.Canvas(zona, bg=C["bg"], highlightthickness=0)
+    barra_v = tk.Scrollbar(zona, orient="vertical", command=lienzo.yview)
+    lienzo.configure(yscrollcommand=barra_v.set)
+    barra_v.pack(side="right", fill="y"); lienzo.pack(side="left", fill="both", expand=True)
+    cuerpo = tk.Frame(lienzo, bg=C["bg"], padx=22)
+    cuerpo_id = lienzo.create_window((0, 0), window=cuerpo, anchor="nw")
+    def ajustar_zona(_e=None):
+        lienzo.configure(scrollregion=lienzo.bbox("all"))
+        lienzo.itemconfigure(cuerpo_id, width=max(lienzo.winfo_width(), 100))
+    cuerpo.bind("<Configure>", ajustar_zona); lienzo.bind("<Configure>", ajustar_zona)
+    def rueda(e):
+        lienzo.yview_scroll(-1 if getattr(e, "delta", 0) > 0 or getattr(e, "num", 0) == 4 else 1, "units")
+    w.bind_all("<MouseWheel>", rueda); w.bind_all("<Button-4>", rueda); w.bind_all("<Button-5>", rueda)
+    sub = tk.Label(cuerpo, bg=C["bg"], fg=C["m"], anchor="w", justify="left", wraplength=800); sub.pack(fill="x", pady=(10, 6))
+
+    def panel(num_key, num):
+        fila = tk.Frame(cuerpo, bg=C["bg"]); fila.pack(fill="x", pady=5)
+        tk.Frame(fila, bg=C["g"], width=4).pack(side="left", fill="y")
+        cont = tk.Frame(fila, bg=C["p"], padx=14, pady=10); cont.pack(side="left", fill="x", expand=True)
+        cab_p = tk.Frame(cont, bg=C["p"]); cab_p.pack(fill="x", pady=(0, 6))
+        n = tk.Canvas(cab_p, width=22, height=22, bg=C["p"], highlightthickness=0); n.pack(side="left")
+        n.create_oval(1, 1, 21, 21, fill=C["o"], outline=""); n.create_text(11, 11, text=str(num), fill="#2b1202", font=("Segoe UI", 9, "bold"))
+        tit = tk.Label(cab_p, bg=C["p"], fg=C["g"], font=("Segoe UI", 9, "bold")); tit.pack(side="left", padx=8)
+        inner = tk.Frame(cont, bg=C["p"]); inner.pack(fill="x")   # aqui dentro cada panel usa pack O grid, nunca ambos
+        return inner, tit
+    def boton(parent, texto="", cmd=None, **kw):
+        return tk.Button(parent, text=texto, command=cmd, bg=C["p"], fg=C["o"], activebackground=C["p2"], activeforeground=C["o"],
+                         relief="flat", highlightthickness=1, highlightbackground=C["o"], bd=0, padx=10, pady=3,
+                         font=("Segoe UI", 9), cursor="hand2", **kw)
+    def entrada(parent, var):
+        return tk.Entry(parent, textvariable=var, bg=C["campo"], fg=C["t"], insertbackground=C["t"], relief="flat",
+                        highlightthickness=1, highlightbackground=C["line"], highlightcolor=C["g"], font=("Segoe UI", 9))
+
+    # 1 herramientas: dos fichas
+    p1, t1 = panel("p1", 1)
+    fichas = tk.Frame(p1, bg=C["p"]); fichas.pack(fill="x")
+    fichas.columnconfigure(0, weight=1, uniform="f"); fichas.columnconfigure(1, weight=1, uniform="f")
+    def ficha(col):
+        f = tk.Frame(fichas, bg=C["p2"], padx=10, pady=8); f.grid(row=0, column=col, sticky="we", padx=(0 if col == 0 else 6, 0))
+        nombre = tk.Label(f, bg=C["p2"], fg=C["t"], anchor="w", font=("Segoe UI", 9, "bold")); nombre.pack(fill="x")
+        fila = tk.Frame(f, bg=C["p2"]); fila.pack(fill="x", pady=(2, 0))
+        b = boton(fila, "")
+        st = tk.Label(fila, bg=C["p2"], fg=C["m"], anchor="w", justify="left", wraplength=300, font=("Segoe UI", 9)); st.pack(side="left", fill="x", expand=True)
+        return nombre, b, st
+    n_re, b_re, st_re = ficha(0)
+    n_py, b_py, st_py = ficha(1)
+
+    # 2 archivos
+    p2, t2 = panel("p2", 2)
+    p2.columnconfigure(1, weight=1)
+    def examinar(v, arch):
+        d = filedialog.askopenfilename() if arch else filedialog.askdirectory()
+        if d:
+            v.set(d)
+    lb_data = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w"); lb_data.grid(row=0, column=0, sticky="w", pady=4, padx=(0, 10))
+    entrada(p2, data).grid(row=0, column=1, sticky="we", ipady=3)
+    bx_data = boton(p2, "", lambda: examinar(data, True)); bx_data.grid(row=0, column=2, padx=(8, 0))
+    lb_voz = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w"); lb_voz.grid(row=1, column=0, sticky="w", pady=4, padx=(0, 10))
+    entrada(p2, voz).grid(row=1, column=1, sticky="we", ipady=3)
+    bx_voz = boton(p2, "", lambda: examinar(voz, True)); bx_voz.grid(row=1, column=2, padx=(8, 0))
+    info_voz = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w", font=("Segoe UI", 8)); info_voz.grid(row=2, column=1, sticky="w")
+    lb_voz2 = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w"); lb_voz2.grid(row=3, column=0, sticky="w", pady=4, padx=(0, 10))
+    entrada(p2, voz2).grid(row=3, column=1, sticky="we", ipady=3)
+    bx_voz2 = boton(p2, "", lambda: examinar(voz2, True)); bx_voz2.grid(row=3, column=2, padx=(8, 0))
+    info_voz2 = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w", font=("Segoe UI", 8)); info_voz2.grid(row=4, column=1, sticky="w")
+    lb_txt = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w"); lb_txt.grid(row=5, column=0, sticky="w", pady=4, padx=(0, 10))
+    ttk.Combobox(p2, textvariable=texto, values=list(IDIOMAS_TEXTO), state="readonly", width=18, style="V.TCombobox").grid(row=5, column=1, sticky="w")
+
+    # 3 que crear: tarjetas activables
+    p3, t3 = panel("p3", 3)
+    rej = tk.Frame(p3, bg=C["p"]); rej.pack(fill="x")
+    rej.columnconfigure(0, weight=1, uniform="c"); rej.columnconfigure(1, weight=1, uniform="c")
+    tarjetas = {}
+    def tarjeta(n, k, fila, col):
+        borde = tk.Frame(rej, bg=C["g"], padx=2, pady=2); borde.grid(row=fila, column=col, sticky="we", padx=(0, 8) if col == 0 else 0, pady=4)
+        cj = tk.Frame(borde, bg=C["p2"], padx=10, pady=7, cursor="hand2"); cj.pack(fill="x")
+        tick = tk.Label(cj, bg=C["p2"], fg=C["o"], font=("Segoe UI", 11, "bold")); tick.pack(side="right")
+        tt = tk.Label(cj, bg=C["p2"], fg=C["t"], anchor="w", font=("Segoe UI", 9, "bold")); tt.pack(fill="x")
+        ss = tk.Label(cj, bg=C["p2"], fg=C["m"], anchor="w", font=("Segoe UI", 8)); ss.pack(fill="x")
+        def refrescar(*_):
+            on = marcas[n].get()
+            borde.config(bg=C["g"] if on else C["line"]); tick.config(text="✓" if on else "")
+            tt.config(fg=C["t"] if on else C["m"])
+        def alternar(_e=None):
+            marcas[n].set(not marcas[n].get()); refrescar()
+        for wd in (cj, tick, tt, ss):
+            wd.bind("<Button-1>", alternar)
+        refrescar()
+        tarjetas[n] = (tt, ss, k)
+    for n, k, f_, c_ in ((4, "c_cartas", 0, 0), (5, "c_clas", 0, 1), (6, "c_ui", 1, 0), (7, "c_glos", 1, 1)):
+        tarjeta(n, k, f_, c_)
+    fp = tk.Frame(p3, bg=C["p"]); fp.pack(fill="x", pady=(6, 0))
+    lb_pal = tk.Label(fp, bg=C["p"], fg=C["m"]); lb_pal.pack(side="left")
+    cb_pal = ttk.Combobox(fp, state="readonly", width=10, style="V.TCombobox"); cb_pal.pack(side="left", padx=8)
+    def pal_cambia(_e=None):
+        paleta.set("clara" if cb_pal.current() == 1 else "oscura")
+    cb_pal.bind("<<ComboboxSelected>>", pal_cambia)
+
+    # 4 instalar en + opciones
+    p4, t4 = panel("p4", 4)
+    p4.columnconfigure(0, weight=1)
+    entrada(p4, salida).grid(row=0, column=0, sticky="we", ipady=3)
+    bx_sal = boton(p4, "", lambda: examinar(salida, False)); bx_sal.grid(row=0, column=1, padx=(8, 0))
+    c_desc = tk.Checkbutton(p4, variable=descargar, bg=C["p"], fg=C["t"], selectcolor=C["campo"], activebackground=C["p"],
+                            activeforeground=C["t"], anchor="w", justify="left", wraplength=700, font=("Segoe UI", 9))
+    c_desc.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+    prev = tk.Label(p4, bg=C["p"], fg=C["m"], anchor="w", justify="left", wraplength=720, font=("Segoe UI", 8)); prev.grid(row=2, column=0, columnspan=2, sticky="w")
+
+    # ---------- pie: accion, progreso, etapas, registro
+    nota = tk.Label(pie, bg=C["bg"], fg=C["m"], anchor="w", justify="left", wraplength=800, font=("Segoe UI", 8)); nota.pack(fill="x", pady=(0, 6))
+    fa = tk.Frame(pie, bg=C["bg"]); fa.pack(fill="x")
+    b_inicio = tk.Button(fa, bg=C["o"], fg="#2b1202", activebackground="#ffb73d", activeforeground="#2b1202", relief="flat",
+                         font=("Georgia", 13, "bold"), cursor="hand2", pady=8, bd=0)
+    b_inicio.pack(side="left", fill="x", expand=True)
+    b_jugar = tk.Button(fa, bg=C["g"], fg="#04180f", activebackground="#4fd68b", activeforeground="#04180f", relief="flat",
+                        font=("Georgia", 13, "bold"), cursor="hand2", pady=8, padx=22, bd=0)
+    b_borrar = tk.Button(fa, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
+                         highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
+    b_voces = tk.Button(fa, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
+                        highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
+    b_voces.pack(side="left", padx=(10, 0))
+    b_rep = tk.Button(fa, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
+                      highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
+    b_rep.pack(side="left", padx=(10, 0))
+    b_cancel = tk.Button(fa, state="disabled", bg=C["p"], fg=C["m"], relief="flat", highlightthickness=1,
+                         highlightbackground=C["line"], padx=18, pady=8, bd=0, font=("Segoe UI", 10))
+    b_cancel.pack(side="left", padx=(10, 0))
+    barra = ttk.Progressbar(pie, maximum=1000, style="V.Horizontal.TProgressbar"); barra.pack(fill="x", pady=(10, 4))
+    lista = tk.Frame(pie, bg=C["bg"]); lista.pack(fill="x")
+    chips = {}
+    etq = tk.Label(pie, bg=C["bg"], fg=C["m"], anchor="w", font=("Segoe UI", 9)); etq.pack(fill="x")
+    b_log = tk.Label(pie, bg=C["bg"], fg=C["o"], anchor="w", cursor="hand2", font=("Segoe UI", 9)); b_log.pack(fill="x")
+    caja = tk.Text(pie, height=6, state="disabled", font=("Consolas", 9), bg=C["campo"], fg=C["t"], relief="flat", highlightthickness=1,
+                   highlightbackground=C["line"])
+
+    def etapas_elegidas():
+        if estado["solo"]:
+            return [1, 8, 9]
+        if estado["rep"]:
+            return [1, 4, 5, 6, 7, 8, 9]
+        return [1, 2, 3] + [n for n, v in marcas.items() if v.get()] + [8, 9]
+    def pintar_etapas():
+        for wd in lista.winfo_children():
+            wd.destroy()
+        for n in sorted(etapas_elegidas()):
+            if n == 1:
+                continue
+            marca = "✓" if n in estado["hechas"] else ("✗" if n == estado.get("fallo") else ("●" if n == estado["actual"] else "○"))
+            col = C["ok"] if n in estado["hechas"] else (C["bad"] if n == estado.get("fallo") else (C["o"] if n == estado["actual"] else C["m"]))
+            tk.Label(lista, text="%s %s" % (marca, t("et")[n]), bg=C["bg"], fg=col, font=("Segoe UI", 9)).pack(side="left", padx=(0, 14))
+    def alternar_log(_e=None):
+        estado["log"] = not estado["log"]
+        if estado["log"]:
+            caja.pack(fill="x", pady=(4, 0))
+        else:
+            caja.pack_forget()
+        b_log.config(text=t("ocultar_log") if estado["log"] else t("ver_log"))
+    b_log.bind("<Button-1>", alternar_log)
+
+    def carpeta_salida():
+        return salida.get() or carpeta_por_defecto()
+    def actualizar_jugar():
+        hay = os.path.exists(os.path.join(carpeta_salida(), GAME_EXE)) and os.path.exists(os.path.join(carpeta_salida(), "poc_config.json"))
+        if hay and not b_jugar.winfo_ismapped():
+            b_jugar.pack(side="left", padx=(10, 0), before=b_cancel)
+        elif not hay and b_jugar.winfo_ismapped():
+            b_jugar.pack_forget()
+        mb = _mb_herr()
+        if hay and mb > 0 and str(b_cancel.cget("state")) != "normal":
+            b_borrar.config(text=t("b_borrar") % mb)
+            if not b_borrar.winfo_ismapped():
+                b_borrar.pack(side="left", padx=(10, 0), before=b_cancel)
+        elif b_borrar.winfo_ismapped():
+            b_borrar.pack_forget()
+    def _carpeta_herr():
+        return os.path.join(carpeta_salida(), "herramientas")
+    def _mb_herr():
+        tot = 0
+        for raiz, _, fs in os.walk(_carpeta_herr()):
+            for f in fs:
+                try:
+                    tot += os.path.getsize(os.path.join(raiz, f))
+                except OSError:
+                    pass
+        return tot >> 20
+    def borrar_herramientas():
+        from tkinter import messagebox
+        mb = _mb_herr()
+        if mb <= 0 or not messagebox.askyesno("Launcher", t("borrar_q") % mb):
+            return
+        shutil.rmtree(_carpeta_herr(), ignore_errors=True)   # solo <salida>/herramientas; nunca el juego, los datos ni un Real-ESRGAN propio del usuario
+        if str(exe_hallado["ruta"] or "").startswith(_carpeta_herr()):
+            exe_hallado["ruta"] = ""
+        log(t("borrado") % mb)
+        estado_herr(); actualizar_jugar()
+    def jugar():
+        exe_j = os.path.join(carpeta_salida(), GAME_EXE)
+        try:
+            subprocess.Popen([exe_j], cwd=carpeta_salida())
+        except Exception as e:
+            log("ERROR al abrir el juego: %s" % e)
+    def mostrar(b, st, falta):
+        if falta and not b.winfo_ismapped():
+            b.pack(side="left", before=st, padx=(0, 8))
+        elif not falta and b.winfo_ismapped():
+            b.pack_forget()
+    def punto(st, ok, texto):
+        st.config(text=("● " if ok is not None else "") + texto, fg={True: C["ok"], False: C["bad"], None: C["o"]}[ok])
+    def estado_herr():
+        exe = "realesrgan-ncnn-vulkan" + (".exe" if sys.platform == "win32" else "")
+        local = os.path.join(carpeta_salida(), "herramientas", "realesrgan", exe)
+        re_ok = os.path.exists(local) or bool(exe_hallado["ruta"])
+        if re_ok:
+            punto(st_re, True, t("ok"))   # sin ruta: no se muestra donde esta en el PC
+        elif not estado["buscando"]:
+            punto(st_re, False, t("falta"))
+        mostrar(b_re, st_re, not re_ok and not estado["buscando"])
+        punto(st_py, None, t("buscando")); mostrar(b_py, st_py, False)
+        def hilo():
+            ok = FROZEN or all(subprocess.run([sys.executable, "-c", "import " + m], capture_output=True, creationflags=(0x08000000 if sys.platform=="win32" else 0)).returncode == 0
+                     for m in ("PIL", "numpy", "cv2"))
+            cola.put(("py", ok))
+        threading.Thread(target=hilo, daemon=True).start()
+    def textos(*_):
+        l = IDIOMAS[lang.get()]
+        w.title("Yu-Gi-Oh! Power of Chaos: Joey the Passion HD")
+        lb_idioma.config(text=t("idioma")); sub.config(text=t("sub"))
+        for tw, k in ((t1, "p1"), (t2, "p2"), (t3, "p3"), (t4, "p4")):
+            tw.config(text=t(k).upper())
+        n_re.config(text=t("re")); n_py.config(text=t("py")); b_re.config(text=t("b_inst")); b_py.config(text=t("b_inst"))
+        lb_data.config(text=t("data")); lb_voz.config(text=t("voice") + " " + t("voice_nota")); lb_txt.config(text=t("texto"))
+        bx_data.config(text=t("ex")); bx_voz.config(text=t("ex")); bx_sal.config(text=t("cambiar"))
+        for n, (tt, ss, k) in tarjetas.items():
+            tt.config(text=t(k)); ss.config(text=t(k + "_s"))
+        lb_pal.config(text=t("paleta")); cb_pal.config(values=[t("oscura"), t("clara")]); cb_pal.current(1 if paleta.get() == "clara" else 0)
+        c_desc.config(text=t("desc")); nota.config(text=t("nota"))
+        b_inicio.config(text=t("inicio")); b_voces.config(text=t("b_voces")); b_rep.config(text=t("b_rep")); lb_voz2.config(text=t("voice2")); bx_voz2.config(text=t("ex")); b_cancel.config(text=t("cancelar")); b_jugar.config(text=t("jugar"))
+        b_log.config(text=t("ocultar_log") if estado["log"] else t("ver_log"))
+        pintar_etapas(); revisar()
+    def revisar(*_):
+        s = carpeta_salida()
+        prev.config(text=t("prev") if os.path.exists(os.path.join(s, "importado.json")) else "")
+        actualizar_jugar()
+        v = voz.get()
+        if not v:
+            info_voz.config(text="")
+        else:
+            lg = idioma_voz(v)
+            info_voz.config(text=("● " + t("voz_ok") + {"es": "Español", "en": "English"}[lg]) if lg else "● " + t("voz_mala"),
+                            fg=C["ok"] if lg else C["bad"])
+        v2 = voz2.get()
+        if not v2:
+            info_voz2.config(text="")
+        else:
+            lg2 = idioma_voz(v2)
+            info_voz2.config(text=("● " + t("voz_ok") + {"es": "Español", "en": "English"}[lg2]) if lg2 else "● " + t("voz_mala"),
+                             fg=C["ok"] if lg2 else C["bad"])
+    def log(s):
+        cola.put(("log", oculta(s)))
+    def prog(f, txt=""):
+        cola.put(("prog", f, oculta(txt)))
+    def bombeo():
+        try:
+            while True:
+                m = cola.get_nowait()
+                if m[0] == "log":
+                    caja.config(state="normal"); caja.insert("end", m[1] + "\n"); caja.see("end"); caja.config(state="disabled")
+                elif m[0] == "prog":
+                    barra["value"] = int(m[1] * 1000); etq.config(text="%d %%" % int(m[1] * 100))
+                    ids = {v: k for k, v in ETAPAS.items()}
+                    if m[2].startswith("aviso:"):
+                        try:
+                            from tkinter import messagebox
+                            messagebox.showwarning("Launcher", t("aviso") + "\n\n" + m[2][6:])
+                        except Exception:
+                            pass
+                        continue
+                    if m[2].startswith("ok:") or m[2].startswith("err:"):
+                        malo = m[2].startswith("err:")
+                        nm, _, det = m[2].split(":", 1)[1].partition("|")
+                        n_ = ids.get(nm)
+                        if n_ and not malo:
+                            estado["hechas"].add(n_); pintar_etapas()
+                            linea = "✓ %s — %s" % (t("et")[n_], t("et_ok"))
+                            caja.config(state="normal"); caja.insert("end", linea + "\n"); caja.see("end"); caja.config(state="disabled")
+                            etq.config(text="%d %%   ·   %s" % (int(m[1] * 100), linea))
+                        elif n_:
+                            estado["fallo"] = n_; estado["actual"] = 0; pintar_etapas()
+                            linea = "✗ %s — %s: %s" % (t("et")[n_], t("et_mal"), det)
+                            caja.config(state="normal"); caja.insert("end", linea + "\n"); caja.see("end"); caja.config(state="disabled")
+                            try:
+                                from tkinter import messagebox
+                                messagebox.showerror("Launcher", oculta(linea))
+                            except Exception:
+                                pass
+                        continue
+                    nom = ids.get(m[2])
+                    if nom and nom != estado["actual"]:
+                        if estado["actual"]:
+                            estado["hechas"].add(estado["actual"])
+                        estado["actual"] = nom; pintar_etapas()
+                elif m[0] == "fin":
+                    b_inicio.config(state="normal"); b_voces.config(state="normal"); b_rep.config(state="normal"); b_cancel.config(state="disabled")
+                    if m[1]:
+                        estado["hechas"] |= set(etapas_elegidas()); estado["actual"] = 0; pintar_etapas()
+                    etq.config(text=t("listo") if m[1] else t("error")); estado_herr(); actualizar_jugar()
+                elif m[0] == "herr":
+                    estado_herr()
+                elif m[0] == "py":
+                    ok = m[1]
+                    punto(st_py, ok, t("ok") if ok else t("falta")); mostrar(b_py, st_py, not ok)
+                elif m[0] == "hallado":
+                    estado["buscando"] = False
+                    exe_hallado["ruta"] = m[1]
+                    estado_herr()
+        except queue.Empty:
+            pass
+        w.after(150, bombeo)
+    def instalar(que):
+        os.makedirs(carpeta_salida(), exist_ok=True)
+        punto(st_re if que == "re" else st_py, None, t("instalando"))
+        (b_re if que == "re" else b_py).pack_forget()
+        def hilo():
+            try:
+                if que == "py":
+                    asegurar_paquetes(log)
+                else:
+                    asegurar_realesrgan({"salida": carpeta_salida(), "log": log, "datos": {}})
+            except Exception as e:
+                log("ERROR: %s" % e)
+            cola.put(("herr",))
+        threading.Thread(target=hilo, daemon=True).start()
+    def buscar_local():
+        estado["buscando"] = True
+        punto(st_re, None, t("buscando")); mostrar(b_re, st_re, False)
+        def hilo():
+            cola.put(("hallado", buscar_realesrgan(extra=[carpeta_salida()])))
+        threading.Thread(target=hilo, daemon=True).start()
+    def trabajo(args, kw):
+        try:
+            ok = ejecutar(*args, **kw)
+        except Exception as e:
+            log("ERROR: %s" % e); ok = False
+        cola.put(("fin", ok))
+    def iniciar(solo=False, rep=False):
+        if not data.get() or os.path.basename(data.get()).lower() != "data.dat" or not os.path.exists(data.get()):
+            etq.config(text=t("falta_data")); return
+        vs = [x for x in (voz.get(), voz2.get()) if x]
+        if any(not idioma_voz(x) for x in vs):
+            etq.config(text=t("voz_mala")); return
+        if len(vs) == 2 and idioma_voz(vs[0]) == idioma_voz(vs[1]):
+            etq.config(text=t("voz_igual")); return
+        if solo and not vs:
+            etq.config(text=t("falta_voz")); return
+        estado["solo"] = bool(solo); estado["rep"] = bool(rep)
+        s = carpeta_salida(); salida.set(s)
+        if en_onedrive(s):
+            from tkinter import messagebox
+            if not messagebox.askyesno("Launcher", t("onedrive_q")):
+                return
+        if rep and not os.path.isfile(os.path.join(s, "importado.json")):
+            etq.config(text=t("rep_nada")); estado["rep"] = False; return
+        os.makedirs(s, exist_ok=True)
+        etapas = [1] if (solo or rep) else [1, 2, 3] + [n for n, v in marcas.items() if v.get()]
+        try:
+            json.dump({"idioma": lang.get(), "data": data.get(), "voz": voz.get(), "voz2": voz2.get(), "texto": texto.get(), "salida": s,
+                       "descargar": descargar.get(), "paleta": paleta.get(), "exe": exe_hallado["ruta"]},
+                      open(cfg, "w", encoding="utf-8"))
+        except Exception:
+            pass
+        estado["hechas"] = set(); estado["actual"] = 0; estado["fallo"] = None; pintar_etapas()
+        b_inicio.config(state="disabled"); b_voces.config(state="disabled"); b_rep.config(state="disabled"); b_cancel.config(state="normal")
+        kw = dict(log=log, realesrgan=exe_hallado["ruta"], descargar=descargar.get(), claro=(paleta.get() == "clara"),
+                  progreso=prog, voice=vs, idioma_texto=IDIOMAS_TEXTO[texto.get()], reparar=bool(rep))
+        threading.Thread(target=trabajo, args=((os.path.dirname(data.get()), s, etapas), kw), daemon=True).start()
+    def cancelar():
+        CANCELAR.set(); b_cancel.config(state="disabled"); etq.config(text=t("cancelando"))
+    b_inicio.config(command=iniciar); b_voces.config(command=lambda: iniciar(True)); b_rep.config(command=lambda: iniciar(False, True)); b_cancel.config(command=cancelar); b_jugar.config(command=jugar); b_borrar.config(command=borrar_herramientas)
+    b_re.config(command=lambda: instalar("re")); b_py.config(command=lambda: instalar("py"))
+    lang.trace_add("write", textos)
+    for v in (salida, voz, voz2, data):
+        v.trace_add("write", revisar)
+    for v in marcas.values():
+        v.trace_add("write", lambda *_: pintar_etapas())
+    _ya = bool(exe_hallado["ruta"]) or os.path.isdir(os.path.join(carpeta_salida(), "herramientas", "realesrgan"))
+    estado["buscando"] = not _ya   # al abrir: detecta Real-ESRGAN solo (como Python)
+    textos(); estado_herr(); bombeo()
+    if not _ya:
+        w.after(300, buscar_local)
+    w.mainloop()
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--juego")
+    ap.add_argument("--salida")
+    ap.add_argument("--etapas", default="1,2,3")
+    ap.add_argument("--fuentes", default="")
+    ap.add_argument("--realesrgan", default="", help="ruta a realesrgan-ncnn-vulkan(.exe); sin ella, escalado normal")
+    ap.add_argument("--no-descargar", action="store_true", help="no bajar Real-ESRGAN ni instalar paquetes por tu cuenta")
+    ap.add_argument("--referencia", default="", help="carpeta cartas_hd de referencia para el glosario (marca las distintas)")
+    ap.add_argument("--voice", default="", help="Voice.dat (version espanola o inglesa)")
+    ap.add_argument("--idioma-texto", default="spa", help="spa, eng, fra, ger, ita o jpn")
+    ap.add_argument("--claro", action="store_true", help="cartas clasicas con la paleta clara")
+    ap.add_argument("--limite", type=int, default=0, help="solo las primeras N cartas (para probar)")
+    a = ap.parse_args()
+    if not a.juego:
+        try:
+            ventana()
+        except Exception:
+            import traceback
+            txt = traceback.format_exc()
+            try:
+                open(os.path.join(AQUI, "launcher_error.txt"), "w", encoding="utf-8").write(oculta(txt))
+            except Exception:
+                pass
+            try:
+                import tkinter as _tk
+                from tkinter import messagebox
+                _r = _tk.Tk(); _r.withdraw()
+                messagebox.showerror("Launcher", "No pude abrir la ventana. El detalle quedo en launcher_error.txt\n\n" + txt[-600:])
+            except Exception:
+                pass
+            sys.exit(1)
+    else:
+        ok = ejecutar(a.juego, a.salida or os.path.join(a.juego, "poc_datos"),
+                      [int(x) for x in a.etapas.split(",") if x], a.fuentes,
+                      realesrgan=a.realesrgan, limite=a.limite, descargar=not a.no_descargar, claro=a.claro, referencia=a.referencia,
+                      voice=a.voice, idioma_texto=a.idioma_texto)
+        sys.exit(0 if ok else 1)
