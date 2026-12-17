@@ -60,6 +60,31 @@ static func _title(text: String) -> void:
 
 
 ## Factor util segun la pantalla (igual que Joey HD): 1080p -> 2, 1440p -> 3, 4K -> 4.
+## Archivos HD encontrados (para mostrarlo en MAS OPCIONES).
+static func count() -> int:
+	return _index.size()
+
+
+## Carpeta HD configurada (aunque no exista).
+static func configured_dir() -> String:
+	var config := ConfigFile.new()
+	if config.load(Paths.storage_dir.path_join("hd.cfg")) == OK:
+		return str(config.get_value("hd", "dir", ""))
+	return ""
+
+
+## Cambia la carpeta HD (MAS OPCIONES): la guarda en hd.cfg y vuelve a buscar los archivos.
+static func change_dir(dir: String) -> void:
+	var path := Paths.storage_dir.path_join("hd.cfg")
+	var config := ConfigFile.new()
+	config.load(path)
+	config.set_value("hd", "dir", dir.replace("\\", "/"))
+	config.save(path)
+	_scanned = false
+	setup(Paths.storage_dir)
+	Assets.flush_textures()
+
+
 ## Graficos HD u originales (MAS OPCIONES): se aplica desde la siguiente pantalla.
 static func set_enabled(value: bool) -> void:
 	enabled = value

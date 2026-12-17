@@ -49,10 +49,18 @@ func _nlang() -> String:
 	return "eng" if CardDB.ENGLISH_NAMES else _lang
 
 
-## Vuelve a revisar (cambio de idioma o de nombres): genera solo lo que falte.
+## Vuelve a revisar (cambio de idioma, de nombres o de carpeta HD): genera solo lo que falte.
 func restart() -> void:
-	if _ct != null and not running:
+	if running:
+		return
+	if _ct != null and _ct.base_dir == HdLayer.root.path_join("cartas_base"):
 		_run()
+		return
+	if _ct != null:
+		_ct.queue_free()
+		_ct = null
+	_cards.clear()
+	_start()
 
 
 func _run() -> void:

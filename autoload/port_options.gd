@@ -51,6 +51,11 @@ const TXT := {
 	"vol_sfx": {"s": "Efectos", "e": "Effects", "f": "Effets", "g": "Effekte", "i": "Effetti"},
 	"vol_voice": {"s": "Voces", "e": "Voices", "f": "Voix", "g": "Stimmen", "i": "Voci"},
 	"qualnote": {"s": "Gráficos, cartas e idioma se aplican desde la siguiente pantalla.", "e": "Graphics, cards and language apply from the next screen.", "f": "Graphismes, cartes et langue : à l'écran suivant.", "g": "Grafik, Karten und Sprache gelten ab dem nächsten Bildschirm.", "i": "Grafica, carte e lingua dalla schermata successiva."},
+	"hddir": {"s": "Carpeta HD", "e": "HD folder", "f": "Dossier HD", "g": "HD-Ordner", "i": "Cartella HD"},
+	"hdpick": {"s": "Elegir carpeta…", "e": "Choose folder…", "f": "Choisir un dossier…", "g": "Ordner wählen…", "i": "Scegli cartella…"},
+	"hdfound": {"s": "%d archivos HD", "e": "%d HD files", "f": "%d fichiers HD", "g": "%d HD-Dateien", "i": "%d file HD"},
+	"hdnone": {"s": "No encontrada", "e": "Not found", "f": "Introuvable", "g": "Nicht gefunden", "i": "Non trovata"},
+	"hdhelp": {"s": "La carpeta que tiene interfaz_hd, cartas_hd, cartas_base y cartas.json.", "e": "The folder with interfaz_hd, cartas_hd, cartas_base and cartas.json.", "f": "Le dossier avec interfaz_hd, cartas_hd, cartas_base et cartas.json.", "g": "Der Ordner mit interfaz_hd, cartas_hd, cartas_base und cartas.json.", "i": "La cartella con interfaz_hd, cartas_hd, cartas_base e cartas.json."},
 	"back": {"s": "VOLVER", "e": "BACK", "f": "RETOUR", "g": "ZURÜCK", "i": "INDIETRO"},
 }
 
@@ -316,12 +321,51 @@ func _video_tab() -> VBoxContainer:
 		func(v: String) -> void:
 			_save_opt("quality", v)
 			HdLayer.set_enabled(v == "hd")))
+	_hd_rows(tab)
 	_row(tab, "cards", _choice(["default", "classic"], [_t("cards_default"), _t("cards_classic")], str(get_value("cards", "default")),
 		func(v: String) -> void:
 			_save_opt("cards", v)
 			HdLayer.classic = v == "classic"
 			Assets.flush_textures()))
 	return tab
+
+
+## Carpeta HD: muestra la actual y cuantos archivos encontro; el boton abre el selector de carpetas.
+func _hd_rows(tab: VBoxContainer) -> void:
+	if not HdLayer._scanned:
+		HdLayer.setup(Paths.storage_dir)
+	var pick := Button.new()
+	pick.text = _t("hdpick")
+	_style(pick)
+	pick.add_theme_font_size_override("font_size", 15)
+	_row(tab, "hddir", pick)
+	var status := Label.new()
+	status.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	status.add_theme_font_size_override("font_size", 13)
+	tab.add_child(status)
+	var refresh := func() -> void:
+		var dir := HdLayer.configured_dir()
+		var found := HdLayer.root != "" and HdLayer.count() > 0
+		status.text = "%s\n%s" % [dir if dir != "" else "—", (_t("hdfound") % HdLayer.count()) if found else _t("hdnone") + ". " + _t("hdhelp")]
+		status.add_theme_color_override("font_color", Color(0.6, 1, 0.6) if found else Color(1, 0.55, 0.45))
+	refresh.call()
+	pick.pressed.connect(func() -> void:
+		var dialog := FileDialog.new()
+		dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+		dialog.access = FileDialog.ACCESS_FILESYSTEM
+		dialog.use_native_dialog = true
+		dialog.title = _t("hddir")
+		var current := HdLayer.configured_dir()
+		if current != "" and DirAccess.dir_exists_absolute(current):
+			dialog.current_dir = current
+		dialog.dir_selected.connect(func(dir: String) -> void:
+			HdLayer.change_dir(dir)
+			CardTextBuilder.restart()
+			refresh.call()
+			dialog.queue_free())
+		dialog.canceled.connect(dialog.queue_free)
+		add_child(dialog)
+		dialog.popup_centered(Vector2i(800, 500)))
 
 
 func _sound_tab() -> VBoxContainer:
