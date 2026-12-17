@@ -570,15 +570,20 @@ def etapa_port(c):
         raise RuntimeError("Falta joey_pc.exe en la carpeta del juego: el motor del port necesita leerlo")
     poc = os.path.join(c["salida"], "PoC Data")
     res = os.path.join(poc, "resources")
-    if os.path.exists(os.path.join(res, "inventory.json")) and not c.get("reparar"):
-        c["log"]("  PoC Data ya convertido")
+    vs = c.get("voice") or []
+    vs = [v for v in ([vs] if isinstance(vs, str) else vs) if v]
+    pedidas = {{"es": "s", "en": "e"}.get(idioma_voz(v)) for v in vs} - {None}
+    try:
+        hay = set(json.load(open(os.path.join(res, "voice_manifest.json"), encoding="utf-8"))["games"]["joey"]["languages"])
+    except Exception:
+        hay = set()
+    if os.path.exists(os.path.join(res, "inventory.json")) and not c.get("reparar") and pedidas <= hay:
+        c["log"]("  PoC Data ya convertido (voces: %s)" % ", ".join(sorted(hay)))
     else:
         args = [os.path.join(AQUI, "poc_convert.py"), "--data", arch["Data.dat"]["ruta"], "--exe", arch["joey_pc.exe"]["ruta"],
                 "--out", res, "--pocextract", AQUI, "--work", os.path.join(poc, "temp", "conversion")]
-        vs = c.get("voice") or []
-        for v in ([vs] if isinstance(vs, str) else vs):
-            if v:
-                args += ["--voice", v]
+        for v in vs:
+            args += ["--voice", v]
         if not any(a == "--voice" for a in args) and "Voice.dat" in arch:
             args += ["--voice", arch["Voice.dat"]["ruta"]]
         c["log"]("  convirtiendo el juego para el port (unos minutos)...")
