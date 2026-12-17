@@ -81,6 +81,10 @@ func _ready() -> void:
 	_apply_volumes.call_deferred()
 
 
+func _exit_tree() -> void:
+	HdLayer.shutdown()
+
+
 func get_value(key: String, default: Variant) -> Variant:
 	return _config.get_value("opciones", key, default)
 

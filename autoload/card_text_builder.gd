@@ -5,7 +5,7 @@ extends Node
 ## Mientras una carta no esta lista se ve la de cartas_hd.
 
 const LANGS := ["eng", "spa", "fra", "ger", "ita"]
-const PAUSE := 0.15   # segundos entre cartas: no frena el juego
+const PAUSE := 0.5    # segundos entre cartas: no frena el juego
 
 var running := false
 var total := 0
@@ -87,7 +87,12 @@ func _run() -> void:
 			if await _ct.prepare(stem, _cards[stem], _lang, _nlang()):
 				var image: Image = _ct.compose(stem, _cards[stem], _lang, _nlang())
 				if image != null:
-					image.save_png(out.path_join(stem + ".png"))
+					# Guardar el PNG (lento) en un hilo de fondo; despues se avisa a Assets.
+					var target := out.path_join(stem + ".png")
+					var task := WorkerThreadPool.add_task(func() -> void: image.save_png(target))
+					while not WorkerThreadPool.is_task_completed(task):
+						await get_tree().process_frame
+					WorkerThreadPool.wait_for_task_completion(task)
 					Assets.forget_card(stem + ".png")
 			_ct.cache.clear()
 			_ct.order.clear()

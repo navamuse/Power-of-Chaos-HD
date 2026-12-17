@@ -146,7 +146,10 @@ static func source_for(rel: String) -> String:
 	return ""
 
 
-## Textura HD lista para usar, o null si no hay version HD de este recurso.
+## Textura para un recurso con version HD, o null si no la tiene. Devuelve al instante una
+## textura con el grafico ORIGINAL; la version HD se prepara en hilos de fondo (cargar, reducir,
+## transparencia) y reemplaza la imagen de esa misma textura cuando esta lista. Todo lo procesado
+## queda en PoC Data/hd_cache, asi la proxima vez solo se lee.
 static func texture(rel: String, base: Image, base_path := "") -> Texture2D:
 	if not _scanned:
 		setup(Paths.storage_dir)
@@ -154,9 +157,71 @@ static func texture(rel: String, base: Image, base_path := "") -> Texture2D:
 	if source == "":
 		return null
 	var keyed := base.detect_alpha() != Image.ALPHA_NONE
-	var image: Image = null
+	var shown := base.duplicate() as Image
+	if keyed:
+		shown.fix_alpha_edges()
+	var tex := ImageTexture.create_from_image(shown)
+	# Los sitios que leen pixeles (mascaras, fuentes de numeros) leen el original.
+	tex.set_meta("base_image", base)
+	tex.set_meta("hd", true)
 	var cached := Paths.storage_dir.path_join("hd_cache/graficos").path_join(rel.get_basename() + "@%d.png" % int(cap))
-	# La cache vale si es mas nueva que la imagen HD y que la base (un parche de la base la rehace).
+	_enqueue({"tex": tex, "source": source, "base": base, "base_path": base_path, "keyed": keyed,
+			"cached": cached, "size": base.get_size()})
+	return tex
+
+
+# --- hilos de fondo ----------------------------------------------------------------------------
+const WORKERS := 2
+static var _queue: Array = []
+static var _mutex := Mutex.new()
+static var _semaphore := Semaphore.new()
+static var _threads: Array[Thread] = []
+static var _stop := false
+
+
+## Al cerrar el juego: termina los hilos de fondo.
+static func shutdown() -> void:
+	_stop = true
+	for i in _threads.size():
+		_semaphore.post()
+	for thread in _threads:
+		thread.wait_to_finish()
+	_threads.clear()
+
+
+static func _enqueue(job: Dictionary) -> void:
+	if _threads.is_empty():
+		for i in WORKERS:
+			var thread := Thread.new()
+			thread.start(_worker, Thread.PRIORITY_LOW)
+			_threads.append(thread)
+	_mutex.lock()
+	_queue.append(job)
+	_mutex.unlock()
+	_semaphore.post()
+
+
+static func _worker() -> void:
+	while true:
+		_semaphore.wait()
+		if _stop:
+			return
+		_mutex.lock()
+		var job: Dictionary = _queue.pop_front() if not _queue.is_empty() else {}
+		_mutex.unlock()
+		if job.is_empty():
+			continue
+		var image := _prepare(job)
+		if image != null:
+			_finish.call_deferred(job["tex"], image, job["size"])
+
+
+static func _prepare(job: Dictionary) -> Image:
+	var cached: String = job["cached"]
+	var source: String = job["source"]
+	var base_path: String = job["base_path"]
+	var keyed: bool = job["keyed"]
+	var image: Image = null
 	if keyed and FileAccess.file_exists(cached) \
 			and FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(source) \
 			and (base_path == "" or FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(base_path)):
@@ -165,20 +230,23 @@ static func texture(rel: String, base: Image, base_path := "") -> Texture2D:
 		image = Image.load_from_file(source)
 		if image == null:
 			return null
-		var target := Vector2i(base.get_size() * cap)
+		var target := Vector2i(Vector2(job["size"]) * cap)
 		if image.get_width() > target.x or image.get_height() > target.y:
 			image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS)
 		if keyed:
-			_apply_alpha(image, base)
+			_apply_alpha(image, job["base"])
 			DirAccess.make_dir_recursive_absolute(cached.get_base_dir())
 			image.save_png(cached)
 	image.generate_mipmaps()
-	var tex := ImageTexture.create_from_image(image)
-	tex.set_size_override(base.get_size())
-	# Los sitios que leen pixeles (mascaras, fuentes de numeros) leen el original.
-	tex.set_meta("base_image", base)
-	tex.set_meta("hd", true)
-	return tex
+	return image
+
+
+static func _finish(tex: ImageTexture, image: Image, size: Vector2i) -> void:
+	if not is_instance_valid(tex):
+		return
+	tex.set_image(image)
+	tex.set_size_override(size)
+	loaded += 1
 
 
 ## Transparencia del original llevada al tamano HD (bordes suaves) + quita el verde de la clave
