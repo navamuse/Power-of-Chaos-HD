@@ -24,3 +24,23 @@ for f in glob.glob(res + '/joey/**/*.png', recursive=True) + glob.glob(res + '/c
         os.makedirs(os.path.dirname(os.path.join(out, rel)), exist_ok=True)
         shutil.copyfile(f, os.path.join(out, rel))
 print(len(changed)); print('\n'.join(changed[:200]))
+
+# Claves especiales de Joey HD (ui_assets.gd _custom_key): color del pixel (0,0) o un color fijo.
+CUSTOM = {"joey/list/page_font.png": None, "joey/list/get_font.png": None, "joey/list/get_symbol.png": None,
+          "joey/deck_c/wakug_s_1.png": (212, 39, 255), "joey/duel/list/grave_box_jibu.png": (255, 255, 255),
+          "joey/duel/effect/vija_skel.png": (0, 0, 255), "joey/duel/dialog/level.png": (0, 0, 255),
+          "joey/duel/dialog/level2.png": (0, 0, 255)}
+for rel, kc in CUSTOM.items():
+    f = os.path.join(res, rel)
+    if not os.path.exists(f):
+        continue
+    a = np.array(Image.open(f).convert('RGBA'))
+    if kc is None:
+        kc = tuple(int(v) for v in a[0, 0, :3])
+    d = np.abs(a[..., :3].astype(int) - np.array(kc)).max(axis=-1)
+    a[(d <= 20)] = [0, 0, 0, 0]
+    Image.fromarray(a, 'RGBA').save(f)
+    print('clave especial:', rel, kc)
+    if out:
+        os.makedirs(os.path.dirname(os.path.join(out, rel)), exist_ok=True)
+        shutil.copyfile(f, os.path.join(out, rel))

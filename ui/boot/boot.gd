@@ -32,6 +32,9 @@ func _ready() -> void:
 		Game.open_normal_duel(start if start in Game.GAMES else "yugi")
 	elif start in Game.GAMES:
 		Game.open_title(start)
+	elif Paths.has_game("joey") and start != "launcher":
+		# Joey HD: arranca directo en el titulo de Joey, como el original (--start=launcher abre el lanzador).
+		Game.open_title("joey")
 	else:
 		Game.open_launcher()
 	queue_free()

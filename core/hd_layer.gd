@@ -20,6 +20,11 @@ static var _index := {}          # ruta relativa en minusculas -> ruta absoluta
 static var _scanned := false
 static var cap := 0.0
 static var enabled := true
+## Pantallas con HD ya revisado (se van agregando de a una). hd.cfg: [hd] todo=true activa todo.
+const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", "joey/list/", "common/card/",
+		"common/mini/", "common/cursor/"]
+static var all_screens := false
+static var loaded := 0
 
 
 static func setup(storage_dir: String) -> void:
@@ -31,17 +36,25 @@ static func setup(storage_dir: String) -> void:
 		if config.load(storage_dir.path_join("hd.cfg")) == OK:
 			root = str(config.get_value("hd", "dir", ""))
 			enabled = bool(config.get_value("hd", "enabled", true))
+			all_screens = bool(config.get_value("hd", "todo", false))
 	if root == "":
 		root = storage_dir.path_join("hd")
 	if Paths.cmdline_value("hd") == "off":
 		enabled = false
 	if not enabled or not DirAccess.dir_exists_absolute(root):
+		_title("HD: NO ENCONTRADO (%s)" % (root if enabled else "desactivado"))
 		root = ""
 		return
 	for folder in ["interfaz_hd", "cartas_hd", "cartas_texto"]:
 		_scan(root.path_join(folder), folder)
 	cap = cap_for_screen()
 	print("HD: %s (%d archivos, hasta %dx)" % [root, _index.size(), int(cap)])
+	_title("HD: %d archivos" % _index.size() if _index.size() > 0 else "HD: carpeta sin interfaz_hd ni cartas_hd (%s)" % root)
+
+
+static func _title(text: String) -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_title("Joey HD  |  " + text)
 
 
 ## Factor util segun la pantalla (igual que Joey HD): 1080p -> 2, 1440p -> 3, 4K -> 4.
@@ -76,6 +89,8 @@ static func source_for(rel: String) -> String:
 	if root == "":
 		return ""
 	rel = rel.to_lower()
+	if not all_screens and not SCREENS.any(func(prefix: String) -> bool: return rel.begins_with(prefix)):
+		return ""
 	var file := rel.get_file()
 	if rel.begins_with("common/card/") or rel.begins_with("common/mini/"):
 		if file == "card_ura.png" and rel.begins_with("common/mini/"):
