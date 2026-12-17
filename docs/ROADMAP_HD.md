@@ -10,9 +10,47 @@ Actualizado: 16-12-2026.
 - `hd.cfg` → `todo=true` activa todas las pantallas de una vez (para probar).
 - La versión HD se prepara en hilos de fondo y queda guardada en `PoC Data/hd_cache`.
 
-## Cobertura de gráficos HD
+## Inventario de la carpeta de trabajo
 
-Todos los gráficos de Joey tienen versión HD: **1689 de 1689** (carpeta `j` del Data.dat), más las 778 cartas y los cursores.
+Carpeta HD: `la carpeta del usuario` (escaneada el 16-12-2026).
+
+| Carpeta | Archivos | Uso en Joey HD |
+|---|---|---|
+| `interfaz_hd\j` | 1709 | Interfaz HD. Cubre los 1689 gráficos de Joey que usa el port (100 %). |
+| `interfaz_hd\cursor` | 61 | Cursores HD (100 %). |
+| `interfaz_hd\mini` | 777 | Minis HD. **No se usan**: en el campo va la carta HD grande reducida (decisión de Joey HD). |
+| `cartas_hd` | 778 | Cartas HD con el texto original reescalado. Se ven mientras se generan las de texto TCG. |
+| `cartas_base` + `colores_nombre.json` | 778 | Cartas HD sin texto: base de las cartas con texto TCG. |
+| `cartas.json` | 1 | Nombres y textos de las cartas para el texto TCG. |
+| `cartas_clasicas` | 776 | Cartas clásicas (estilo anime). Opción «Cartas: Clásicas» en MÁS OPCIONES. |
+| `launcher\fuentes` | 7 | Fuentes TCG (las mismas que lleva el proyecto). |
+| `interfaz_hd\sin_ia.txt` | — | 5 gráficos que no se hicieron con Real-ESRGAN: `doro_bg#`, `select_2`, `font_big`, `font_k_kousyu`, `font_k_star`. |
+| `revision_ui` | — | Revisión automática de la interfaz HD (ver abajo). |
+| `interfaz_hd_respaldo_antes_del_fix` | — | Respaldo previo a las correcciones. No se usa. |
+| `launcher\juego` | 2 | Build anterior de tu port (`JoeyPassionHD.exe/.pck`). No se usa. |
+
+## Revisión automática de la interfaz HD (`revision_ui`)
+
+Revisó **2547 gráficos**: **2487 bien** y **60 marcados** (35 por transparencia, 25 por verde).
+
+| Pantalla | Verde | Transparencia | Gráficos marcados |
+|---|---|---|---|
+| Cursores | 5 | 0 | `cursor_?_fusion` (los 5 idiomas) |
+| Título | 1 | 0 | `joey_op_c03` |
+| Lista de Cartas | 1 | 0 | `f_cardlistmoji3` |
+| Caras de Joey | 0 | 1 | `kati_kage` |
+| Duelo: campos | 6 | 0 | `fie_mori_*` (5), `fie_sougen_fe` |
+| Duelo: efectos | 6 | 0 | `jyoga_ryusi1`–`6` |
+| Duelo: cartas | 0 | 5 | `pas_eff_suna`, `yaji_ue1/2`, `yaji_sita1/2` |
+| Duelo: iconos de lista | 0 | 11 | `list_summon`, `list_grave`, `list_hand`, `list_deck`… |
+| Duelo: vidas / torneo | 1 | 1 | `match_waku1`, `match_draw_g` |
+| Editor de mazos | 4 | 9 | `cancel_*_2_*`, `font_k_*`, `font_small`, `select_1/2`, `kabegami\bar*` |
+| Duelo LAN | 0 | 8 | `wait_conect_*`, `no_user_*` |
+| Minis (no se usan) | 1 | 0 | `psv029` |
+
+Notas:
+- En Joey HD la transparencia sale de la imagen **original** (llevada a tamaño HD), no del PNG HD. Varios de los marcados por transparencia probablemente ya se ven bien; hay que comprobarlo.
+- Los campos de bosque y pradera (`fie_mori`, `fie_sougen`) tienen verde de verdad en el dibujo: pueden ser falsos positivos.
 
 ## Estado por pantalla
 
@@ -37,6 +75,7 @@ Leyenda: ✅ confirmado por ti · 🟡 activo y revisado por Claude, falta tu co
 
 ## Orden de trabajo
 
+0. **Revisar de nuevo, de forma automática, los 60 gráficos marcados**, pero como los dibuja Joey HD (con la transparencia del original). Corregir solo los que sigan mal.
 1. **Editor de mazos** (`deck_c`, 354 gráficos): fondos `kabegami`, filtros por idioma, iconos, ventanas de exportar/importar/sobrescribir/aviso, intercambio de cartas. Es la pantalla más grande que queda.
 2. **Revisar una por una las partes del duelo ya activas** (filas 8–11): diálogos, ventanas de lista, efectos de cartas, cadenas, Exodia, nombres de fase, ayuda, cartas ganadas y torneo. Revisar con capturas en un duelo real (escenarios del port: `--scenario=`).
 3. **Tutorial** (`tutorial`, 10 gráficos).
