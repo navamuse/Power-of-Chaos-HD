@@ -69,14 +69,14 @@ Leyenda: ✅ confirmado por ti · 🟡 activo y revisado por Claude, falta tu co
 | 9 | Duelo: efectos, cadenas, Exodia | `duel/effect`, `duel/chain`, `duel/exodia` | 264 | 🟡 activo, sin revisar una por una |
 | 10 | Duelo: nombres de fase, ayuda, cartas ganadas | `duel/phase_name`, `duel/help`, `duel/get` | 321 | 🟡 activo, sin revisar una por una |
 | 11 | Duelo: torneo (match) y fuentes de números | `duel/match`, `duel/font` | 56 | 🟡 activo, sin revisar una por una |
-| 12 | Editor de mazos (Construcción de Deck) | `deck_c` | 354 | ⬜ siguiente |
+| 12 | Editor de mazos (Construcción de Deck) | `deck_c` | 354 | 🟡 activado, falta que lo pruebes (vista principal revisada; ventanas de exportar/importar/aviso sin revisar) |
 | 13 | Tutorial | `tutorial` | 10 | ⬜ |
 | 14 | Duelo LAN | `lan_duel` | 43 | ⬜ |
 
 ## Orden de trabajo
 
 0. **Revisar de nuevo, de forma automática, los 60 gráficos marcados**, pero como los dibuja Joey HD (con la transparencia del original). Corregir solo los que sigan mal.
-1. **Editor de mazos** (`deck_c`, 354 gráficos): fondos `kabegami`, filtros por idioma, iconos, ventanas de exportar/importar/sobrescribir/aviso, intercambio de cartas. Es la pantalla más grande que queda.
+1. **Editor de mazos** (`deck_c`, 354 gráficos) — HD activado en el parche 10; revisada la vista principal (39 gráficos), faltan las ventanas emergentes: fondos `kabegami`, filtros por idioma, iconos, ventanas de exportar/importar/sobrescribir/aviso, intercambio de cartas. Es la pantalla más grande que queda.
 2. **Revisar una por una las partes del duelo ya activas** (filas 8–11): diálogos, ventanas de lista, efectos de cartas, cadenas, Exodia, nombres de fase, ayuda, cartas ganadas y torneo. Revisar con capturas en un duelo real (escenarios del port: `--scenario=`).
 3. **Tutorial** (`tutorial`, 10 gráficos).
 4. **Duelo LAN** (`lan_duel`, 43 gráficos).

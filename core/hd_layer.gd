@@ -21,7 +21,7 @@ static var _scanned := false
 static var cap := 0.0
 static var enabled := true
 ## Pantallas con HD ya revisado (se van agregando de a una). hd.cfg: [hd] todo=true activa todo.
-const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", "joey/list/", "common/card/",
+const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", "joey/list/", "joey/deck_c/", "common/card/",
 		"common/mini/", "common/cursor/"]
 static var all_screens := false
 static var loaded := 0
@@ -154,6 +154,8 @@ static func texture(rel: String, base: Image, base_path := "") -> Texture2D:
 	if not _scanned:
 		setup(Paths.storage_dir)
 	var source := source_for(rel)
+	if Paths.cmdline_value("hd-log") == "true":
+		print("HD-LOG %s %s" % [rel, "hd" if source != "" else "-"])
 	if source == "":
 		return null
 	var keyed := base.detect_alpha() != Image.ALPHA_NONE
