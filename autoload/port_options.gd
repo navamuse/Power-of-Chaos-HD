@@ -56,6 +56,10 @@ const TXT := {
 	"hdfound": {"s": "%d archivos HD", "e": "%d HD files", "f": "%d fichiers HD", "g": "%d HD-Dateien", "i": "%d file HD"},
 	"hdnone": {"s": "No encontrada", "e": "Not found", "f": "Introuvable", "g": "Nicht gefunden", "i": "Non trovata"},
 	"hdhelp": {"s": "La carpeta que tiene interfaz_hd, cartas_hd, cartas_base y cartas.json.", "e": "The folder with interfaz_hd, cartas_hd, cartas_base and cartas.json.", "f": "Le dossier avec interfaz_hd, cartas_hd, cartas_base et cartas.json.", "g": "Der Ordner mit interfaz_hd, cartas_hd, cartas_base und cartas.json.", "i": "La cartella con interfaz_hd, cartas_hd, cartas_base e cartas.json."},
+	"paused": {"s": "CONFIGURACIÓN", "e": "SETTINGS", "f": "PARAMÈTRES", "g": "EINSTELLUNGEN", "i": "IMPOSTAZIONI"},
+	"resume": {"s": "SEGUIR", "e": "RESUME", "f": "REPRENDRE", "g": "WEITER", "i": "RIPRENDI"},
+	"histon": {"s": "Historial del duelo (H)", "e": "Duel log (H)", "f": "Historique du duel (H)", "g": "Duellverlauf (H)", "i": "Cronologia del duello (H)"},
+	"keys": {"s": "Z: lupa · H: historial · P: pausa en el duelo · F10: opciones", "e": "Z: magnifier · H: duel log · P: pause in duel · F10: options", "f": "Z : loupe · H : historique · P : pause · F10 : options", "g": "Z: Lupe · H: Verlauf · P: Pause · F10: Optionen", "i": "Z: lente · H: cronologia · P: pausa · F10: opzioni"},
 	"back": {"s": "VOLVER", "e": "BACK", "f": "RETOUR", "g": "ZURÜCK", "i": "INDIETRO"},
 }
 
@@ -134,9 +138,22 @@ func _process(_delta: float) -> void:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 
 
+func _in_duel() -> bool:
+	var screen: Node = Game._screen
+	if screen == null or not is_instance_valid(screen):
+		return false
+	var script: Script = screen.get_script()
+	while script != null:   # la escena de Joey (joey_native_normal.gd) hereda del duelo normal
+		if str(script.resource_path).ends_with("ui/duel/normal_duel.gd"):
+			return true
+		script = script.get_base_script()
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_F10:
+		var in_duel := _in_duel()
+		if (event.keycode == KEY_F10 and not in_duel) or (event.keycode == KEY_P and in_duel):
 			if _panel != null and _panel.visible:
 				close()
 			else:
@@ -168,7 +185,8 @@ func open() -> void:
 	column.add_theme_constant_override("separation", 12)
 	_panel.add_child(column)
 	var title := Label.new()
-	title.text = _t("title")
+	var pausing := _in_duel()
+	title.text = _t("paused") if pausing else _t("title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", GOLD)
 	title.add_theme_font_size_override("font_size", 26)
@@ -185,15 +203,21 @@ func open() -> void:
 	note.add_theme_color_override("font_color", GOLD_DIM)
 	note.add_theme_font_size_override("font_size", 14)
 	column.add_child(note)
+	var keys := Label.new()
+	keys.text = _t("keys")
+	keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	keys.add_theme_color_override("font_color", GOLD_DIM)
+	keys.add_theme_font_size_override("font_size", 13)
+	column.add_child(keys)
 	var back := Button.new()
-	back.text = _t("back")
+	back.text = _t("resume") if pausing else _t("back")
 	_style(back)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(close)
 	column.add_child(back)
 	# La pantalla de abajo queda en pausa: no recibe los clics del panel ni sigue el duelo.
 	var screen: Node = Game._screen
-	if screen != null and is_instance_valid(screen) and _paused == null:
+	if screen != null and is_instance_valid(screen) and _paused == null and Game.duel_mode != 3:
 		_paused = screen
 		_paused_mode = screen.process_mode
 		screen.process_mode = Node.PROCESS_MODE_DISABLED
@@ -272,6 +296,8 @@ func _game_tab() -> VBoxContainer:
 			_save_opt("names_eng", v)
 			Assets.flush_textures()
 			CardTextBuilder.restart()))
+	_row(tab, "histon", _choice([true, false], ["Sí" if Assets.lang == "s" else "On", "No"], bool(get_value("historial", true)),
+		func(v: bool) -> void: _save_opt("historial", v)))
 	_row(tab, "speed", _choice([1.0, 2.0], [_t("speed_1.0"), _t("speed_2.0")], LauncherSettings.simulation_speed,
 		func(v: float) -> void:
 			LauncherSettings.simulation_speed = v

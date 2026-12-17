@@ -38,6 +38,8 @@ PlatformInput="*res://autoload/platform_input.gd"
 Debug="*res://autoload/debug.gd"
 Lan="*res://autoload/lan.gd"
 PortOptions="*res://autoload/port_options.gd"
+Lupa="*res://autoload/lupa.gd"
+Historial="*res://autoload/historial.gd"
 CardTextBuilder="*res://autoload/card_text_builder.gd"
 
 [cloud_sync]

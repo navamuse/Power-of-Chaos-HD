@@ -50,3 +50,7 @@ tools\launcher\CONSTRUIR_EXE.bat
 ```
 
 `empaquetar.py` exporta el juego con el preset «Windows Desktop» (`JoeyPassionHD.exe` + `.pck`) y comprueba que el `.pck` no lleve fuentes de Yu-Gi-Oh!, `cartas.json` ni datos del juego.
+
+## Versión
+
+Basado en el port de Shinigamy19 0.1.0-alpha.98.

@@ -1,6 +1,6 @@
 # Roadmap de la interfaz HD — Joey HD (sobre el port de Shinigamy19)
 
-Actualizado: 16-12-2026.
+Actualizado: 17-12-2026.
 
 ## Cómo funciona
 
@@ -91,6 +91,7 @@ En cada pantalla:
 
 - **Caras de Joey:** son imágenes muy grandes; la primera vez que aparece cada reacción puede verse un instante el original antes del HD. Opción: precargarlas al empezar el duelo, como hacía Joey HD.
 - **Primera vez de cada pantalla:** se ve el original uno o dos segundos y cambia solo a HD; desde la segunda vez sale de la caché.
-- **Opciones de Joey HD que faltan en MÁS OPCIONES:** trampas (preguntar / solas / a mano), reacciones de Joey, historial del duelo, saltar logos, reportar fallo, pestañas de Control y Teclas.
+- **Funciones de Joey HD ya traídas (falta tu confirmación):** lupa (Z), historial del duelo (H, y opción en MÁS OPCIONES), pausa en el duelo (P: CONFIGURACIÓN + SEGUIR; en el duelo LAN no congela). Escape y F1–F12 se dejaron al original (cancelar y mensajes rápidos LAN). Comprobado: 42 duelos CPU contra CPU con semilla fija dan el mismo resultado que antes (18–24, sin errores).
+- **Funciones de Joey HD que faltan:** reportar fallo (F12 no se puede: es del original; buscar otra tecla), saltar logos, V-Sync aparte, mando y teclado como puntero, teclas configurables. De riesgo alto (tocan el motor): trampas preguntar/solas/a mano y reacciones de Joey sí/no; menús al 70 %.
 - **Fondos en pantallas anchas:** con la opción «4:3 con fondo», los costados usan el arte del port; falta decidir si llevan fondo HD.
 - **Idioma de voces:** solo está la voz en español; falta convertir `voice_eng.dat` para elegir inglés.
