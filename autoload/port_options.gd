@@ -58,8 +58,7 @@ const TXT := {
 	"hdhelp": {"s": "La carpeta que tiene interfaz_hd, cartas_hd, cartas_base y cartas.json.", "e": "The folder with interfaz_hd, cartas_hd, cartas_base and cartas.json.", "f": "Le dossier avec interfaz_hd, cartas_hd, cartas_base et cartas.json.", "g": "Der Ordner mit interfaz_hd, cartas_hd, cartas_base und cartas.json.", "i": "La cartella con interfaz_hd, cartas_hd, cartas_base e cartas.json."},
 	"paused": {"s": "CONFIGURACIÓN", "e": "SETTINGS", "f": "PARAMÈTRES", "g": "EINSTELLUNGEN", "i": "IMPOSTAZIONI"},
 	"resume": {"s": "SEGUIR", "e": "RESUME", "f": "REPRENDRE", "g": "WEITER", "i": "RIPRENDI"},
-	"histon": {"s": "Historial del duelo (H)", "e": "Duel log (H)", "f": "Historique du duel (H)", "g": "Duellverlauf (H)", "i": "Cronologia del duello (H)"},
-	"keys": {"s": "Z: lupa · H: historial · P: pausa en el duelo · F10: opciones", "e": "Z: magnifier · H: duel log · P: pause in duel · F10: options", "f": "Z : loupe · H : historique · P : pause · F10 : options", "g": "Z: Lupe · H: Verlauf · P: Pause · F10: Optionen", "i": "Z: lente · H: cronologia · P: pausa · F10: opzioni"},
+	"keys": {"s": "Z: lupa · P: pausa en el duelo · F10: opciones", "e": "Z: magnifier · P: pause in duel · F10: options", "f": "Z : loupe · P : pause · F10 : options", "g": "Z: Lupe · P: Pause · F10: Optionen", "i": "Z: lente · P: pausa · F10: opzioni"},
 	"back": {"s": "VOLVER", "e": "BACK", "f": "RETOUR", "g": "ZURÜCK", "i": "INDIETRO"},
 }
 
@@ -296,8 +295,6 @@ func _game_tab() -> VBoxContainer:
 			_save_opt("names_eng", v)
 			Assets.flush_textures()
 			CardTextBuilder.restart()))
-	_row(tab, "histon", _choice([true, false], ["Sí" if Assets.lang == "s" else "On", "No"], bool(get_value("historial", true)),
-		func(v: bool) -> void: _save_opt("historial", v)))
 	_row(tab, "speed", _choice([1.0, 2.0], [_t("speed_1.0"), _t("speed_2.0")], LauncherSettings.simulation_speed,
 		func(v: float) -> void:
 			LauncherSettings.simulation_speed = v

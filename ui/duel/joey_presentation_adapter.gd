@@ -584,11 +584,6 @@ func _emit(kind: String, data: Dictionary = {}) -> void:
 	data["kind"] = kind
 	data["cmd"] = executed
 	events.append(data)
-	# Joey HD: el historial del duelo solo lee los avisos (no cambia nada del duelo).
-	var tree := Engine.get_main_loop() as SceneTree
-	var historial: Node = tree.root.get_node_or_null("Historial") if tree != null else null
-	if historial != null:
-		historial.observe(data, self)
 
 
 ## Los operandos pequeños son IDs; los buffers son plantillas ya compuestas.
