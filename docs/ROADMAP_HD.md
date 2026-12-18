@@ -105,3 +105,8 @@ Se compararon los gráficos HD con los originales tal como los dibuja Joey HD (p
 - Los 60 marcados de revision_ui ya se ven bien con la transparencia del original.
 - HD activado en todas las carpetas de la interfaz: title, janken, duel, bust_up, list, deck_c, lan_duel, tutorial, cursores y cartas.
 - Falta que lo pruebes en tu PC (nada se marca terminado hasta que lo confirmes).
+
+## Parche 12
+- `title/joey_op_c03` rehecho con Real-ESRGAN modelo animevideov3 (mantiene el color del original, sin borde verde).
+- `lan_duel/no_user_e` rehecho con Real-ESRGAN modelo x4plus (texto limpio).
+- Ya no queda ningún gráfico forzado al original. Falta que lo pruebes.

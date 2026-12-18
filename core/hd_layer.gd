@@ -25,7 +25,7 @@ const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", 
 		"common/card/",
 		"common/mini/", "common/cursor/"]
 ## Graficos cuya version HD se ve peor que el original (revision automatica): se deja el original.
-const KEEP_ORIGINAL := ["joey/title/joey_op_c03.png", "joey/lan_duel/no_user_e.png"]
+const KEEP_ORIGINAL: Array[String] = []
 static var all_screens := false
 static var loaded := 0
 static var classic := false   # cartas clasicas (estilo anime) de cartas_clasicas
