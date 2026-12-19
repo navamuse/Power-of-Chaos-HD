@@ -12,7 +12,7 @@ Actualizado: 17-12-2026.
 
 ## Inventario de la carpeta de trabajo
 
-Carpeta HD: `la carpeta del usuario` (escaneada el 16-12-2026).
+Carpeta HD: la carpeta HD del usuario (escaneada el 16-12-2026).
 
 | Carpeta | Archivos | Uso en Joey HD |
 |---|---|---|
