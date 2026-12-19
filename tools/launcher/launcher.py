@@ -808,7 +808,7 @@ def revision_final(c, etapas):
 
 
 def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite=0, descargar=True, claro=False,
-             referencia="", progreso=None, voice="", idioma_texto="spa", reparar=False):
+             referencia="", progreso=None, voice="", idioma_texto="spa", reparar=False, rapido=False):
     """progreso(fraccion 0..1, texto) se llama mientras trabaja; CANCELAR.set() detiene (kill del proceso hijo)."""
     global _FR
     CANCELAR.clear()
@@ -822,6 +822,7 @@ def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite
         log("Juegos encontrados: " + ", ".join(NOMBRE_EXE[j] for j in juegos))
     c = {"juego": juego, "juegos": juegos, "salida": salida, "fuentes": fuentes, "datos": datos, "log": log,
          "realesrgan": realesrgan, "limite": limite, "descargar": descargar, "claro": claro, "referencia": referencia,
+         "rapido": rapido,
          "voice": voice, "idioma_texto": idioma_texto, "reparar": reparar}
     if reparar:
         log("[verificando]")
