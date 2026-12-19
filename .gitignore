@@ -16,3 +16,6 @@ build_info.json
 # Joey HD: fuentes con copyright (solo locales)
 fonts/Yu-Gi-Oh!*
 fonts/Stone Serif*
+
+build/
+dist/
