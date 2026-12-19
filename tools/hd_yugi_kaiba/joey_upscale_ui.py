@@ -27,6 +27,7 @@ Solo LEE Data.dat; no modifica el juego.
 import argparse
 import os
 import shutil
+import hashlib
 import subprocess
 import sys
 import tempfile
@@ -217,6 +218,7 @@ def main():
     ap.add_argument("--lista", help="archivo con rutas (como sin_ia.txt): rehace solo esas imagenes")
     ap.add_argument("--reparar", action="store_true", help="revisa los PNG ya hechos y rehace solo los danados")
     ap.add_argument("--debug", action="store_true", help="muestra la salida de Real-ESRGAN y por que se descarta cada imagen")
+    ap.add_argument("--cache", default="", help="carpeta compartida entre juegos: una imagen identica se escala una sola vez")
     ap.add_argument("--lote", type=int, default=20, help="imagenes por tanda (un proceso de Real-ESRGAN por tanda)")
     ap.add_argument("--tile", type=int, default=0, help="tamano de tile de Real-ESRGAN (ej. 128; evita fallos de GPU)")
     a = ap.parse_args()
@@ -300,13 +302,35 @@ def main():
     if not todo:
         return
 
+    # Muchas imagenes son identicas entre Yugi, Kaiba y Joey: cada una se escala UNA vez (cache por
+    # contenido) y las repetidas se copian. Mismo resultado, menos horas de IA.
+    cache = a.cache or os.path.join(os.path.dirname(os.path.abspath(a.salida)), "_cache_ia")   # fuera de interfaz_hd
+    usar_cache = not a.sin_ia and not a.rehacer and not a.reparar
+    def clave(rgb, mask):
+        h = hashlib.md5(); h.update(f"{a.model}|{a.scale}|{rgb.size}".encode())
+        h.update(rgb.tobytes()); h.update(mask.tobytes())
+        return os.path.join(cache, h.hexdigest() + ".png")
     items = {}
+    copiadas = 0
     for i, (name, off, us, ss, dest) in enumerate(todo):
         r = to_rgba(name, load_entry(f, name, off, us, ss))
         if r is None:
             print("  (no se pudo leer)", name)
             continue
+        if usar_cache:
+            c_ = clave(r[0], r[1])
+            if os.path.isfile(c_):
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                shutil.copyfile(c_, dest)
+                copiadas += 1
+                continue
         items[i] = (r[0], r[1], dest)
+    if copiadas:
+        print(f"{copiadas} imagenes repetidas copiadas ya escaladas (sin volver a pasarlas por la IA).")
+    def a_cache(i):
+        if usar_cache and os.path.isfile(items[i][2]):
+            os.makedirs(cache, exist_ok=True)
+            shutil.copyfile(items[i][2], clave(items[i][0], items[i][1]))
     keys = list(items)
     pads = {}
     done = 0
@@ -361,6 +385,8 @@ def main():
                     out.putalpha(mask.resize(big.size, Image.LANCZOS))
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 out.save(dest)
+                if i not in reint:
+                    a_cache(i)
                 done += 1
             if gpu_ok:
                 fallos_seguidos = fallos_seguidos + 1 if malas_lote == len(chunk) else 0
@@ -404,6 +430,7 @@ def main():
                 if mask.getextrema() != (255, 255):
                     out.putalpha(mask.resize(big.size, Image.LANCZOS))
                 out.save(dest)
+                a_cache(i)
                 ok = True
                 break
             if ok:
