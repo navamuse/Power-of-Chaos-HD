@@ -9,5 +9,5 @@ if errorlevel 1 (
   exit /b 1
 )
 echo.
-echo Listo. Mira la carpeta "Joey The Passion HD (exe)" junto a esta y su .zip.
+echo Listo. Mira la carpeta "Power of Chaos HD (exe)" junto a esta y su .zip: ese .zip es el que se reparte (no necesita Python).
 pause
