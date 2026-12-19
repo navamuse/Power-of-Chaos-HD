@@ -110,3 +110,13 @@ Se compararon los gráficos HD con los originales tal como los dibuja Joey HD (p
 - `title/joey_op_c03` rehecho con Real-ESRGAN modelo animevideov3 (mantiene el color del original, sin borde verde).
 - `lan_duel/no_user_e` rehecho con Real-ESRGAN modelo x4plus (texto limpio).
 - Ya no queda ningún gráfico forzado al original. Falta que lo pruebes.
+
+## Power of Chaos HD (los 3 juegos) — beta 0.3
+Según el plano del usuario (pizarra "Guía del nuevo launcher de Joey HD"):
+- El launcher pide una **carpeta con los juegos** (encuentra Yugi_Pc.exe, Kaiba_Pc.exe y Joey_Pc.exe con su Data.dat, hasta 2 niveles adentro) y una carpeta de salida que elige cada persona.
+- Pasa a HD con Real-ESRGAN, **desde cero**, la interfaz de los juegos que encuentre (interfaz_hd/y, k, j, cursor).
+- Convierte cada juego para el port (`poc_convert.py --game`): Yugi saca su `yugi_image.bin` del exe; Kaiba usa la de Yugi (el formato de `kaiba_image.bin` de Shinigamy19 no se deduce del exe; el port la reemplaza por la de Yugi cuando falta y los duelos de Kaiba corren completos).
+- Crea **Yugi.exe, Kaiba.exe y Joey.exe** (cada uno con su .pck); cada exe abre su juego según su nombre y los tres comparten `PoC Data` (colección de cartas compartida, como el system.dat de "Common").
+- Los 3 juegos traen lo que tenía Joey HD: HD, lupa (Z), pausa (P), MÁS OPCIONES (F10), cartas con texto TCG.
+- La clave verde (fix_green) queda solo para Joey: en Yugi y Kaiba el verde puro es parte del dibujo.
+- Probado aquí: conversión de los 3, duelos deterministas completos en Yugi y Kaiba, títulos de Yugi y Kaiba con MÁS OPCIONES, launcher por línea de comandos con los 3 juegos. Falta que el usuario lo pruebe en Windows.
