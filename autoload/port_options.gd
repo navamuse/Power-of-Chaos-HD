@@ -282,9 +282,9 @@ func _game_tab() -> VBoxContainer:
 			Assets.remember_language(LETTER[l])
 			_lang_changed = true
 			CardTextBuilder.restart()))
-	var voices: Array = Assets.voice_languages("joey")
+	var voices: Array = Assets.voice_languages(Game.current_game)
 	if voices.size() > 1:
-		var current: String = Assets.voice_override if Assets.voice_override != "" else Assets.voice_language("joey")
+		var current: String = Assets.voice_override if Assets.voice_override != "" else Assets.voice_language(Game.current_game)
 		_row(tab, "voice", _choice(voices, voices.map(func(v): return VOICE_NAMES.get(v, v)), current,
 			func(v: String) -> void:
 				Assets.voice_override = v

@@ -32,12 +32,26 @@ func _ready() -> void:
 		Game.open_normal_duel(start if start in Game.GAMES else "yugi")
 	elif start in Game.GAMES:
 		Game.open_title(start)
+	elif _game_from_exe() != "":
+		# Power of Chaos HD: Yugi.exe, Kaiba.exe y Joey.exe abren cada uno su juego (mismo PoC Data).
+		Game.open_title(_game_from_exe())
 	elif Paths.has_game("joey") and start != "launcher":
 		# Joey HD: arranca directo en el titulo de Joey, como el original (--start=launcher abre el lanzador).
 		Game.open_title("joey")
 	else:
 		Game.open_launcher()
 	queue_free()
+
+
+## El juego que abre este ejecutable segun su nombre (Yugi.exe, Kaiba.exe, Joey.exe...).
+func _game_from_exe() -> String:
+	if OS.has_feature("editor"):
+		return ""
+	var name := OS.get_executable_path().get_file().get_basename().to_lower()
+	for game in ["yugi", "kaiba", "joey"]:
+		if name.contains(game) and Paths.has_game(game):
+			return game
+	return ""
 
 
 ## El modo maximizado se configura al crear la ventana en project.godot.

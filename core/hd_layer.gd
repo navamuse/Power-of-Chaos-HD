@@ -21,9 +21,12 @@ static var _scanned := false
 static var cap := 0.0
 static var enabled := true
 ## Pantallas con HD ya revisado (se van agregando de a una). hd.cfg: [hd] todo=true activa todo.
-const SCREENS := ["joey/title/", "joey/janken/", "joey/duel/", "joey/bust_up/", "joey/list/", "joey/deck_c/", "joey/lan_duel/", "joey/tutorial/",
+const SCREENS := ["joey/", "yugi/", "kaiba/",
 		"common/card/",
 		"common/mini/", "common/cursor/"]
+## Carpeta de cada juego dentro de interfaz_hd (como en su Data.dat).
+const GAME_LETTER := {"joey": "j", "yugi": "y", "kaiba": "k"}
+
 ## Graficos cuya version HD se ve peor que el original (revision automatica): se deja el original.
 const KEEP_ORIGINAL: Array[String] = []
 static var all_screens := false
@@ -146,8 +149,9 @@ static func source_for(rel: String) -> String:
 		if composed == "" and rel.begins_with("common/card/"):
 			CardTextBuilder.pedir(file.get_basename())
 		return composed if composed != "" else _index.get("cartas_hd/" + file, "")
-	if rel.begins_with("joey/"):
-		return _index.get("interfaz_hd/j/" + rel.trim_prefix("joey/"), "")
+	for game in GAME_LETTER:
+		if rel.begins_with(game + "/"):
+			return _index.get("interfaz_hd/%s/%s" % [GAME_LETTER[game], rel.trim_prefix(game + "/")], "")
 	if rel.begins_with("common/cursor/"):
 		return _index.get("interfaz_hd/cursor/" + file, "")
 	return ""
