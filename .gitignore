@@ -19,3 +19,8 @@ fonts/Stone Serif*
 
 build/
 dist/
+
+# Material con licencia (uso personal, nunca a GitHub)
+tools/launcher/joey.png
+tools/launcher/fuentes/Yu-Gi-Oh*
+tools/launcher/fuentes/Stone Serif*
