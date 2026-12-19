@@ -640,6 +640,8 @@ def _voces_juego(c, juego, arch):
             p = os.path.join(carpeta, f)
             if f.lower().endswith(".dat") and idioma_voz(p) and idioma_voz(p) not in [idioma_voz(x) for x in vs]:
                 vs.append(p)
+    if not vs and "Voice.dat" in arch:   # copia en otro idioma (frances, aleman, italiano...): sus propias voces
+        vs = [arch["Voice.dat"]["ruta"]]
     return vs
 
 
