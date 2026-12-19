@@ -1,8 +1,10 @@
-"""Convierte una copia original de Joey the Passion a la carpeta `PoC Data/resources`
+"""Convierte una copia original de Yugi, Kaiba o Joey (Power of Chaos) a la carpeta `PoC Data/resources`
 que espera el port de Shinigamy19 (power-of-chaos-port). Su importador `pocx` no es
 publico: este formato se dedujo leyendo el codigo GDScript del port.
 
-Uso: python poc_convert.py --data Data.dat --voice Voice.dat --exe Joey_Pc.exe --out "PoC Data/resources"
+Uso: python poc_convert.py --game joey --data Data.dat --voice Voice.dat --exe Joey_Pc.exe --out "PoC Data/resources"
+Se llama una vez por juego sobre la misma carpeta: cada juego anade su parte y la comun
+(cartas, tablas) la deja el juego con mas cartas (Joey > Kaiba > Yugi).
 Requiere: Pillow, pefile y la carpeta android/tools/pocextract del repo (MIT) en --pocextract.
 """
 from __future__ import annotations
@@ -198,6 +200,20 @@ def deck_txt_json(raw: bytes) -> dict:
     return out
 
 
+GAMES = {"joey": ("j", "deck_j.txt"), "yugi": ("y", "deck_y.txt"), "kaiba": ("k", "deck_k.txt")}
+PRIORIDAD_COMUN = {"yugi": 1, "kaiba": 2, "joey": 3}
+
+
+def engine_image(exe: Path) -> bytes:
+    """Imagen del motor de Yugi/Kaiba: .rdata y .data inicializada del exe, seguidas, como
+    las carga DuelMem desde 0x59a000 (86 016 bytes en los dos juegos)."""
+    import pefile
+    pe = pefile.PE(str(exe))
+    secs = sorted(pe.sections, key=lambda s: s.VirtualAddress)
+    datos = [s for s in secs if s.VirtualAddress > secs[0].VirtualAddress]   # despues del codigo
+    return b"".join(s.get_data()[:s.SizeOfRawData] for s in datos[:2])
+
+
 def memory_image(exe: Path) -> bytes:
     import pefile
     pe = pefile.PE(str(exe))
@@ -214,6 +230,7 @@ def memory_image(exe: Path) -> bytes:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--game", default="joey", choices=sorted(GAMES))
     ap.add_argument("--data", required=True)
     ap.add_argument("--voice", required=True)
     ap.add_argument("--exe", required=True)
@@ -224,7 +241,10 @@ def main() -> int:
     sys.path.insert(0, a.pocextract)
     from pocextract import dat, yga  # noqa: E402
 
+    game = a.game
+    letra, deck_txt = GAMES[game]
     out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
     work = Path(a.work or tempfile.mkdtemp())
     raw, vraw = work / "data_raw", work / "voice_raw"
     if not (raw / "bin#").exists():
@@ -232,48 +252,67 @@ def main() -> int:
     if not vraw.exists():
         dat.extract(a.voice, vraw)
 
-    print("arte y scripts de Joey...")
-    convert_tree(raw / "j", out / "joey", yga, keyed=True)
-    print("cartas...")
-    convert_tree(raw / "card", out / "common" / "card", yga, keyed=False)
-    convert_tree(raw / "mini", out / "common" / "mini", yga, keyed=False)
-    convert_tree(raw / "cursor", out / "common" / "cursor", yga, keyed=True)
-    shutil.copytree(raw / "bin#", out / "common" / "bin", dirs_exist_ok=True)
+    inv_path = out / "inventory.json"
+    inventory = json.loads(inv_path.read_text()) if inv_path.exists() else {"games": {}}
+    actual = inventory.get("common_from", "")
+    poner_comun = PRIORIDAD_COMUN[game] >= PRIORIDAD_COMUN.get(actual, 0)
 
-    db = out / "common" / "db"
-    db.mkdir(parents=True, exist_ok=True)
-    cards = build_cards(raw / "bin#", raw / "card" / "list_card.txt")
-    (db / "cards.json").write_text(json.dumps(cards, ensure_ascii=False), encoding="utf-8")
-    for lang in TEXT_LANGS:
-        idx = raw / "bin#" / f"dlg_indx{lang}.bin"
-        n = len(u32s(idx))
-        (db / f"dlg_{lang}.json").write_text(json.dumps(
-            blob_strings(idx, raw / "bin#" / f"dlg_text{lang}.bin", n, lang), ensure_ascii=False), encoding="utf-8")
+    print(f"arte y scripts de {game}...")
+    convert_tree(raw / letra, out / game, yga, keyed=True)
+    if poner_comun:
+        print("cartas...")
+        convert_tree(raw / "card", out / "common" / "card", yga, keyed=False)
+        convert_tree(raw / "mini", out / "common" / "mini", yga, keyed=False)
+        convert_tree(raw / "cursor", out / "common" / "cursor", yga, keyed=True)
+        shutil.copytree(raw / "bin#", out / "common" / "bin", dirs_exist_ok=True)
+        db = out / "common" / "db"
+        db.mkdir(parents=True, exist_ok=True)
+        cards = build_cards(raw / "bin#", raw / "card" / "list_card.txt")
+        (db / "cards.json").write_text(json.dumps(cards, ensure_ascii=False), encoding="utf-8")
+        for lang in TEXT_LANGS:
+            idx = raw / "bin#" / f"dlg_indx{lang}.bin"
+            n = len(u32s(idx))
+            (db / f"dlg_{lang}.json").write_text(json.dumps(
+                blob_strings(idx, raw / "bin#" / f"dlg_text{lang}.bin", n, lang), ensure_ascii=False), encoding="utf-8")
+        inventory["common_from"] = game
 
-    files = out / "joey" / "file"
+    files = out / game / "file"
     for ydc in files.glob("*.ydc"):
         (files / (ydc.stem + ".json")).write_text(json.dumps(ydc_json(ydc.read_bytes())))
-    starter = deck_txt_json((raw / "j" / "file" / "deck_j.txt").read_bytes())
+    starter = deck_txt_json((raw / letra / "file" / deck_txt).read_bytes())
     for name in ("starter_deck", "rival_deck"):
         (files / f"{name}.json").write_text(json.dumps(starter))
 
     (out / "common" / "duel").mkdir(parents=True, exist_ok=True)
-    (out / "common" / "duel" / "joey_image.bin").write_bytes(memory_image(Path(a.exe)))
+    if game == "joey":
+        (out / "common" / "duel" / "joey_image.bin").write_bytes(memory_image(Path(a.exe)))
+    elif game == "yugi":
+        (out / "common" / "duel" / "yugi_image.bin").write_bytes(engine_image(Path(a.exe)))
+    # Kaiba: su imagen (kaiba_image.bin) la arma el importador de Shinigamy19 (pocx, no publico)
+    # de una forma que no se deduce del exe. Sin ella el port usa la de Yugi (engine/core/duel.gd),
+    # que es lo que el propio port hace cuando falta: probado, los duelos de Kaiba corren completos.
 
-    # Clave verde de Joey HD (las caras de Joey usan varios verdes: (0,255,6), (0,255,12), (11,246,0)...)
+    # Clave verde (las caras usan varios verdes: (0,255,6), (0,255,12), (11,246,0)...)
     import subprocess
     subprocess.run([sys.executable, str(Path(__file__).with_name("fix_green.py")), str(out)], check=False)
 
     print("voces...")
-    voice_root = next(vraw.iterdir())  # joey/
+    vm_path = out / "voice_manifest.json"
+    manifest = json.loads(vm_path.read_text()) if vm_path.exists() else {"games": {}}
+    languages: list[str] = []
+    voice_root = next(p for p in vraw.iterdir() if p.is_dir())
     for lang_dir in voice_root.iterdir():
         if lang_dir.is_dir():
             letter = {"spanish": "s", "english": "e"}.get(lang_dir.name.lower(), lang_dir.name[:1])
-            shutil.copytree(lang_dir, out / "joey" / "voice" / letter, dirs_exist_ok=True)
-            languages = [letter]
-    (out / "voice_manifest.json").write_text(json.dumps({"games": {"joey": {"languages": languages, "default": languages[0]}}}))
-    (out / "inventory.json").write_text(json.dumps({"games": {"joey": {"source": "converted"}}}, indent=1))
-    print("listo:", out, len(cards), "cartas")
+            shutil.copytree(lang_dir, out / game / "voice" / letter, dirs_exist_ok=True)
+            languages.append(letter)
+    old = manifest["games"].get(game, {}).get("languages", [])
+    languages = sorted(set(old) | set(languages)) or ["s"]
+    manifest["games"][game] = {"languages": languages, "default": "s" if "s" in languages else languages[0]}
+    vm_path.write_text(json.dumps(manifest))
+    inventory.setdefault("games", {})[game] = {"source": "converted"}
+    inv_path.write_text(json.dumps(inventory, indent=1))
+    print("listo:", out, game)
     return 0
 
 
