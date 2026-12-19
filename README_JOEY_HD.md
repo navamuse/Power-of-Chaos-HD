@@ -1,11 +1,13 @@
-# Joey HD (sobre el port de Shinigamy19)
+# Power of Chaos HD (sobre el port de Shinigamy19)
 
-Versión de **Yu-Gi-Oh! Power of Chaos: Joey the Passion** que junta:
+Versión de la trilogía **Yu-Gi-Oh! Power of Chaos** (Yugi the Destiny, Kaiba the Revenge y Joey the Passion) en un solo exe con selector, que junta:
 
 - el **port de Shinigamy19** ([power-of-chaos-port](https://github.com/Shinigamy19/power-of-chaos-port), licencia MIT): motor de duelo traducido del ejecutable original, IA del rival, efectos de cartas, menús, editor de mazos y lista de cartas;
-- los **gráficos HD de Joey HD**: interfaz reescalada con Real-ESRGAN (`interfaz_hd`), cartas HD (`cartas_hd`) y cartas con el texto reescrito con las fuentes TCG (`cartas_base` + `CardText`), con los nombres y la línea de tipo en inglés y la descripción en el idioma elegido.
+- los **gráficos HD**: interfaz de los 3 juegos reescalada con Real-ESRGAN (`interfaz_hd`), cartas HD (`cartas_hd`) y cartas con el texto reescrito con las fuentes TCG (`cartas_base` + `CardText`), con los nombres y la línea de tipo en inglés y la descripción en el idioma elegido.
 
 Este proyecto se hizo con ayuda de IA (Claude): no sé programar.
+
+**Para jugar:** descarga el zip de la sección *Releases*, abre `Power of Chaos HD Launcher.exe`, elige la carpeta con tus juegos originales y pulsa INSTALAR. El launcher genera todo (HD incluido) desde tus propios archivos; no se reparte nada de Konami.
 
 ## Qué se cambió respecto del port de Shinigamy19
 

@@ -24,3 +24,6 @@ dist/
 tools/launcher/joey.png
 tools/launcher/fuentes/Yu-Gi-Oh*
 tools/launcher/fuentes/Stone Serif*
+
+__pycache__/
+*.pyc
