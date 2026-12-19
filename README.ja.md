@@ -1,6 +1,6 @@
 # Power of Chaos - Godot 移植
 
-言語: [Español](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · **日本語** · [Português (Brasil)](README.pt.md)
+言語: [Español](README_SHINIGAMY19.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · **日本語** · [Português (Brasil)](README.pt.md)
 
 Yu-Gi-Oh! Power of Chaos 三部作(Yugi the Destiny、Kaiba the Revenge、Joey the Passion)の非公式 Godot 移植で、デスクトップと Android に対応します。オリジナルのデュエルエンジンと演出を Godot に移植し、実行時に自分が所有するゲームのリソースを読み込みます。
 

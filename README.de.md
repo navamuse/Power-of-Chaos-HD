@@ -1,6 +1,6 @@
 # Power of Chaos - Godot-Port
 
-Sprachen: [Español](README.md) · [English](README.en.md) · **Deutsch** · [Français](README.fr.md) · [Italiano](README.it.md) · [日本語](README.ja.md) · [Português (Brasil)](README.pt.md)
+Sprachen: [Español](README_SHINIGAMY19.md) · [English](README.en.md) · **Deutsch** · [Français](README.fr.md) · [Italiano](README.it.md) · [日本語](README.ja.md) · [Português (Brasil)](README.pt.md)
 
 Inoffizieller Godot-Port der Yu-Gi-Oh!-Trilogie Power of Chaos (Yugi the Destiny, Kaiba the Revenge und Joey the Passion) für Desktop und Android. Er bringt die ursprüngliche Duel-Engine und Präsentation nach Godot und liest zur Laufzeit die Ressourcen deiner eigenen Spielkopien.
 
