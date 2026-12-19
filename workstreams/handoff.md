@@ -22,6 +22,7 @@ type: project
 - Icono propio: monograma J Y K cruzadas + HD, fondo cafe (juego y launcher). Espacio necesario ~9 GB y aviso si falta. Voces: Joey en otros idiomas usa su Voice.dat.
 
 ### Lo siguiente
+0. BUG visto por el usuario (19-12): algunos fondos de Joey salen verdes cuando aparece Joey con sus reacciones. Revisar la clave verde (fix_green.py, solo Joey) y como la capa HD aplica la transparencia del original a esas caras/fondos. Hacerlo junto con las reacciones de Joey.
 1. Resultados de la prueba: cache ("imagenes repetidas copiadas"), modo rapido (¿traba el PC?), revision final, selector, duelo completo de Kaiba, cartas compartidas, opciones en vivo en un duelo.
 2. Crear repositorio propio en GitHub (privado primero, ej. power-of-chaos-hd; el usuario lo crea vacio) y subir joey_hd con historial limpio; luego Release con "Power of Chaos HD (exe).zip".
 3. Repo viejo navamuse/joey-the-passion-hd: tiene docs/registro_sonidos_original_07-11.txt con rutas personales (pendiente decision del usuario).

@@ -125,3 +125,5 @@ Según el plano del usuario (pizarra "Guía del nuevo launcher de Joey HD"):
 - Un solo exe ("Power of Chaos HD.exe") que abre el selector de Shinigamy (Yugi / Kaiba / Joey + ENTRAR). Un exe con nombre de juego (JoeyPassionHD.exe) sigue abriendo su titulo directo.
 - MAS OPCIONES: boton y panel dentro del cuadro 4:3 (tambien en "4:3 con fondo"); cada pestaña con deslizador; VOLVER siempre visible.
 - Cambios al momento: graficos HD/originales, cartas normales/clasicas, nombres, idioma (el titulo se redibuja), formato de imagen, velocidad. Las texturas se rehacen en su sitio (Assets.refresh_textures / HdLayer.retexture).
+
+- PENDIENTE (19-12-2026): fondos con verde cuando salen las reacciones de Joey (clave verde en HD). Se arregla junto con las reacciones de Joey.
