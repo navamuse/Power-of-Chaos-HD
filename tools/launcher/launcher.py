@@ -903,7 +903,8 @@ TXT = {
         "c_glos": "Glosario de verificación", "c_glos_s": "hojas PNG para comparar",
         "rapido": "Modo rápido de la IA (más rápido, pero carga más la tarjeta gráfica; si el PC se traba, desmárcalo)",
         "paleta": "Paleta de las cartas clásicas", "oscura": "Oscura", "clara": "Clara",
-        "desc": "Descargar e instalar lo que falte al iniciar (sin Real-ESRGAN las cartas salen con escalado normal)",
+        "desc": "Descargar e instalar lo que falte al iniciar (sin Real-ESRGAN las cartas salen con escalado normal · espacio necesario: ~9 GB con todo marcado)",
+        "poco_espacio": "En ese disco quedan %.1f GB libres y la instalacion completa necesita cerca de 9 GB. ¿Instalar de todos modos?",
         "prev": "Esta carpeta ya tiene una instalación anterior: se continúa o se actualiza; solo se vuelve a pedir lo que falte.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
         "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
@@ -923,7 +924,8 @@ TXT = {
         "c_glos": "Verification glossary", "c_glos_s": "PNG sheets to compare",
         "rapido": "Fast AI mode (faster, but loads the graphics card more; untick it if the PC freezes)",
         "paleta": "Classic cards palette", "oscura": "Dark", "clara": "Light",
-        "desc": "Download and install what is missing on start (without Real-ESRGAN, cards use plain scaling)",
+        "desc": "Download and install what is missing on start (without Real-ESRGAN, cards use plain scaling · space needed: ~9 GB with everything ticked)",
+        "poco_espacio": "That drive has %.1f GB free and the full install needs about 9 GB. Install anyway?",
         "prev": "This folder holds an earlier installation: it continues or updates; only what is missing is asked for again.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
         "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
@@ -1404,6 +1406,16 @@ def ventana():
             etq.config(text=t("falta_voz")); return
         estado["solo"] = bool(solo); estado["rep"] = bool(rep)
         s = carpeta_salida(); salida.set(s)
+        try:   # ~9 GB con los 3 juegos y todo marcado (medido en una instalacion real: 8,7 GB)
+            d = s
+            while d and not os.path.isdir(d) and os.path.dirname(d) != d:
+                d = os.path.dirname(d)
+            libre = shutil.disk_usage(d).free / 1024 ** 3
+            if libre < 9 and any(m.get() for m in marcas.values()):
+                if not messagebox.askyesno("Launcher", t("poco_espacio") % libre):
+                    return
+        except OSError:
+            pass
         if en_onedrive(s):
             from tkinter import messagebox
             if not messagebox.askyesno("Launcher", t("onedrive_q")):
