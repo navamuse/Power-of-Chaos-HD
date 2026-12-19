@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Launcher de Joey HD (Yu-Gi-Oh! Power of Chaos: Joey the Passion en HD sobre el port de Shinigamy19, MIT).
-Toma LA COPIA DEL JUEGO DEL USUARIO (Data.dat, Voice.dat, Region.dat y joey_pc.exe) y prepara todo lo que el port
-necesita, sin distribuir nada de Konami. Trabaja por etapas; cada etapa se puede repetir y se salta si ya esta hecha.
+Launcher de Power of Chaos HD (Yugi the Destiny, Kaiba the Revenge y Joey the Passion en HD sobre el port de
+Shinigamy19, MIT). Toma UNA CARPETA CON LOS JUEGOS DEL USUARIO (cada uno con su Data.dat, Voice.dat y exe) y prepara
+todo lo que el port necesita, sin distribuir nada de Konami. Crea Yugi.exe, Kaiba.exe y Joey.exe en la carpeta de
+salida; los tres comparten PoC Data (y con ella las cartas desbloqueadas, como el "Common" del original). Trabaja por etapas; cada etapa se puede repetir y se salta si ya esta hecha.
 
   1 comprobar  verifica los archivos del juego (magia KCEJYUGI, tamanos, hash) y los guarda en importado.json
   2 tablas     extrae las tablas (bin#) y genera cartas.json (nombres, textos en 6 idiomas, ATK/DEF, tipos...)
@@ -67,6 +68,31 @@ def buscar(carpeta, nombre):
     return ""
 
 
+JUEGOS = {"yugi": "Yugi_Pc.exe", "kaiba": "Kaiba_Pc.exe", "joey": "Joey_Pc.exe"}
+NOMBRE_EXE = {"yugi": "Yugi", "kaiba": "Kaiba", "joey": "Joey"}
+
+
+def detectar_juegos(carpeta, profundidad=2):
+    """{juego: carpeta} de los juegos de Power of Chaos dentro de 'carpeta' (ella misma o subcarpetas): cada uno
+    se reconoce por su exe con un Data.dat al lado."""
+    halla = {}
+    if not carpeta or not os.path.isdir(carpeta):
+        return halla
+    pend = [(carpeta, 0)]
+    while pend:
+        d, n = pend.pop(0)
+        for juego, exe in JUEGOS.items():
+            if juego not in halla and buscar(d, exe) and buscar(d, "Data.dat"):
+                halla[juego] = d
+        if n < profundidad:
+            try:
+                subs = sorted(os.path.join(d, x) for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)))
+            except OSError:
+                subs = []
+            pend += [(x, n + 1) for x in subs if os.path.basename(x).lower() not in ("interfaz_hd", "cartas_hd", "poc data")]
+    return {j: halla[j] for j in JUEGOS if j in halla}
+
+
 def sha(path, limite=64 << 20):
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -74,21 +100,38 @@ def sha(path, limite=64 << 20):
     return h.hexdigest()[:16]
 
 
-def etapa_comprobar(c):
+def _info_juego(c, carpeta, exe_nombre):
     info = {}
-    for nm in ["Data.dat", "Voice.dat", "Region.dat", "joey_pc.exe"]:
-        p = buscar(c["juego"], nm)
+    for nm in ["Data.dat", "Voice.dat", "Region.dat", exe_nombre]:
+        p = buscar(carpeta, nm)
         if not p:
             if nm == "Data.dat":
-                raise RuntimeError("No encuentro Data.dat en " + c["juego"])
+                raise RuntimeError("No encuentro Data.dat en " + oculta(carpeta))
             c["log"]("  aviso: falta " + nm)
             continue
         info[nm] = {"ruta": p, "bytes": os.path.getsize(p), "sha256_inicio": sha(p)}
     with open(info["Data.dat"]["ruta"], "rb") as f:
         if f.read(8) != MAGIA:
-            raise RuntimeError("Data.dat no tiene la cabecera KCEJYUGI: no es el archivo del juego.")
-    c["datos"]["archivos"] = info
-    c["log"]("  Data.dat correcto (%d MB)" % (info["Data.dat"]["bytes"] >> 20))
+            raise RuntimeError("Data.dat no tiene la cabecera KCEJYUGI: no es el archivo del juego (%s)." % oculta(carpeta))
+    return info
+
+
+def etapa_comprobar(c):
+    juegos = c.get("juegos") or {}
+    if not juegos:   # compatibilidad: una sola carpeta de Joey
+        juegos = {"joey": c["juego"]}
+    c["datos"]["juegos"] = {}
+    for juego, carpeta in juegos.items():
+        info = _info_juego(c, carpeta, JUEGOS[juego])
+        if juego == "joey" and "Joey_Pc.exe" in info:
+            info["joey_pc.exe"] = info["Joey_Pc.exe"]
+        c["datos"]["juegos"][juego] = info
+        c["log"]("  %s: Data.dat correcto (%d MB)" % (NOMBRE_EXE[juego], info["Data.dat"]["bytes"] >> 20))
+    # Las cartas y tablas salen del juego con mas cartas: Joey (778) trae todas las de Yugi y Kaiba.
+    principal = "joey" if "joey" in juegos else list(juegos)[0]
+    c["juego"] = juegos[principal]
+    c["datos"]["archivos"] = c["datos"]["juegos"][principal]
+    c["datos"]["principal"] = principal
 
 
 class Cancelado(Exception):
@@ -485,26 +528,36 @@ def idioma_voz(ruta):
         return None
 
 
-GAME_EXE = "JoeyPassionHD" + (".exe" if sys.platform == "win32" else ".x86_64")   # Joey HD: el juego nuevo conserva el nombre
+EXT_JUEGO = ".exe" if sys.platform == "win32" else ".x86_64"
+GAME_EXE = "Joey" + EXT_JUEGO   # el que abre el boton JUGAR si esta (si no, el primero que haya)
+
+
+def exes_instalados(salida):
+    return [NOMBRE_EXE[j] + EXT_JUEGO for j in JUEGOS if os.path.isfile(os.path.join(salida, NOMBRE_EXE[j] + EXT_JUEGO))]
 
 
 def copiar_juego(c):
-    """El paquete trae el juego exportado (JoeyPassionHD.exe/.pck) en la subcarpeta 'juego' junto al launcher:
-    se copia a la carpeta de instalacion, donde el juego encuentra cartas.json, fuentes, voces e imagenes HD."""
+    """El paquete trae el juego exportado (JoeyPassionHD.exe/.pck) en la subcarpeta 'juego' junto al launcher. Se
+    copia una vez por juego con su nombre (Yugi.exe + Yugi.pck, Kaiba.exe..., Joey.exe...): cada exe abre su juego
+    y todos usan la misma PoC Data (cartas desbloqueadas compartidas)."""
     origen = os.path.join(AQUI, "juego")
     if not os.path.isdir(origen):
         c["log"]("  (no hay carpeta 'juego' junto al launcher: solo se preparan los datos)")
         return
+    juegos = c["datos"].get("juegos") or {"joey": None}
     n = 0
-    for raiz, _, fs in os.walk(origen):
-        for f in fs:
-            src = os.path.join(raiz, f)
-            dst = os.path.join(c["salida"], os.path.relpath(src, origen))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
+    for f in os.listdir(origen):
+        src = os.path.join(origen, f)
+        if not os.path.isfile(src):
+            continue
+        base, ext = os.path.splitext(f)
+        destinos = [NOMBRE_EXE[j] + ext for j in juegos] if base == "JoeyPassionHD" else [f]
+        for nombre in destinos:
+            dst = os.path.join(c["salida"], nombre)
             if not (os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src)):
                 shutil.copyfile(src, dst)
                 n += 1
-    c["log"]("  juego copiado a la carpeta de instalacion (%d archivos)" % n)
+    c["log"]("  juego copiado: " + ", ".join(NOMBRE_EXE[j] + EXT_JUEGO for j in juegos) + " (%d archivos)" % n)
 
 
 def etapa_voz(c):
@@ -530,69 +583,87 @@ def etapa_voz(c):
 
 
 def etapa_interfaz(c):
-    """Escala todas las imagenes de j\\, cursor\\ y mini\\ (~2.500) -> interfaz_hd, repara las danadas y rehace del
-    original las 10 que la IA estropea (fix_manual.py)."""
+    """Escala con Real-ESRGAN toda la interfaz de cada juego (y\\, k\\, j\\, cursor\\ y mini\\: unas 7.000 imagenes
+    con los 3) -> interfaz_hd, repara las danadas y rehace del original las 10 de Joey que la IA estropea."""
     asegurar_paquetes(c["log"])
-    dat = c["datos"]["archivos"]["Data.dat"]["ruta"]
     out = os.path.join(c["salida"], "interfaz_hd")
     if not c.get("realesrgan") and c.get("descargar", True):
         try:
             c["realesrgan"] = asegurar_realesrgan(c)
         except Exception as e:
             c["log"]("  no pude descargar Real-ESRGAN (%s); sigo con escalado normal" % e)
-    base = [os.path.join(AQUI, "joey_upscale_ui.py"), dat, out]
-    if c.get("limite"):
-        base += ["--limit", str(c["limite"])]
-    modo = ["--exe", c["realesrgan"]] if c.get("realesrgan") else ["--sin-ia"]
-    c["log"]("  escalando la interfaz (puede tardar mucho con IA)...")
-    try:
-        py(*(base + modo), contar=(out, c.get("limite") or 2500))
-        if "--exe" in modo:
-            c["log"]("  reparando las que salieron danadas")
-            py(*(base + modo + ["--reparar"]))
-    except RuntimeError as e:
-        if "--sin-ia" in modo:
-            raise
-        c["log"]("  Real-ESRGAN fallo (%s); repito con escalado normal" % str(e).splitlines()[-1])
-        py(*(base + ["--sin-ia"]), contar=(out, c.get("limite") or 2500))
-    py(os.path.join(AQUI, "fix_manual.py"), dat, out)
+    juegos = c["datos"].get("juegos") or {"joey": c["datos"]["archivos"]}
+    total = c.get("limite") or sum({"yugi": 2060, "kaiba": 2500, "joey": 2550}.get(j, 2500) for j in juegos)
+    for juego, arch in juegos.items():
+        dat = arch["Data.dat"]["ruta"]
+        base = [os.path.join(AQUI, "joey_upscale_ui.py"), dat, out]
+        if c.get("limite"):
+            base += ["--limit", str(c["limite"])]
+        modo = ["--exe", c["realesrgan"]] if c.get("realesrgan") else ["--sin-ia"]
+        c["log"]("  %s: escalando la interfaz (puede tardar mucho con IA)..." % NOMBRE_EXE[juego])
+        try:
+            py(*(base + modo + ["--lote", "5"]), contar=(out, total))
+            if "--exe" in modo:
+                c["log"]("  %s: reparando las que salieron danadas" % NOMBRE_EXE[juego])
+                py(*(base + modo + ["--reparar", "--lote", "5"]))
+        except RuntimeError as e:
+            if "--sin-ia" in modo:
+                raise
+            c["log"]("  Real-ESRGAN fallo (%s); repito con escalado normal" % str(e).splitlines()[-1])
+            py(*(base + ["--sin-ia"]), contar=(out, total))
+        if juego == "joey":
+            py(os.path.join(AQUI, "fix_manual.py"), dat, out)
     n = sum(len(fs) for _, _, fs in os.walk(out))
     c["log"]("  interfaz_hd: %d imagenes" % n)
 
 
-def etapa_port(c):
-    """Joey HD: convierte la copia del juego al formato que lee el port de Shinigamy19 (PoC Data/resources:
-    tablas, graficos, layouts, mazos, voces y la imagen de memoria del motor sacada de joey_pc.exe) y deja
-    PoC Data/hd.cfg apuntando a esta misma carpeta, donde estan interfaz_hd, cartas_hd, cartas_base y fuentes."""
-    asegurar_paquetes(c["log"])
-    arch = c["datos"]["archivos"]
-    if "joey_pc.exe" not in arch:
-        raise RuntimeError("Falta joey_pc.exe en la carpeta del juego: el motor del port necesita leerlo")
-    poc = os.path.join(c["salida"], "PoC Data")
-    res = os.path.join(poc, "resources")
+def _voces_juego(c, juego, arch):
+    """Voice.dat de un juego. Joey admite espanol e ingles (el elegido en la ventana, o los que esten en su carpeta)."""
+    if juego != "joey":
+        return [arch["Voice.dat"]["ruta"]] if "Voice.dat" in arch else []
     vs = c.get("voice") or []
     vs = [v for v in ([vs] if isinstance(vs, str) else vs) if v]
-    pedidas = {{"es": "s", "en": "e"}.get(idioma_voz(v)) for v in vs} - {None}
+    if not vs:
+        carpeta = os.path.dirname(arch["Data.dat"]["ruta"])
+        for f in sorted(os.listdir(carpeta)):
+            p = os.path.join(carpeta, f)
+            if f.lower().endswith(".dat") and idioma_voz(p) and idioma_voz(p) not in [idioma_voz(x) for x in vs]:
+                vs.append(p)
+    return vs
+
+
+def etapa_port(c):
+    """Convierte cada juego al formato que lee el port de Shinigamy19 (PoC Data/resources: tablas, graficos, layouts,
+    mazos, voces y la imagen del motor sacada de su exe) y deja PoC Data/hd.cfg apuntando a la carpeta de
+    instalacion, donde estan interfaz_hd, cartas_hd, cartas_base y fuentes."""
+    asegurar_paquetes(c["log"])
+    juegos = c["datos"].get("juegos") or {"joey": c["datos"]["archivos"]}
+    poc = os.path.join(c["salida"], "PoC Data")
+    res = os.path.join(poc, "resources")
     try:
-        hay = set(json.load(open(os.path.join(res, "voice_manifest.json"), encoding="utf-8"))["games"]["joey"]["languages"])
+        hechos = set(json.load(open(os.path.join(res, "inventory.json"), encoding="utf-8")).get("games", {}))
     except Exception:
-        hay = set()
-    if os.path.exists(os.path.join(res, "inventory.json")) and not c.get("reparar") and pedidas <= hay:
-        c["log"]("  PoC Data ya convertido (voces: %s)" % ", ".join(sorted(hay)))
-    else:
-        args = [os.path.join(AQUI, "poc_convert.py"), "--data", arch["Data.dat"]["ruta"], "--exe", arch["joey_pc.exe"]["ruta"],
-                "--out", res, "--pocextract", AQUI, "--work", os.path.join(poc, "temp", "conversion")]
-        for v in vs:
+        hechos = set()
+    # orden: el comun (cartas y tablas) lo deja el ultimo con mas prioridad (Joey)
+    for juego in [j for j in ("yugi", "kaiba", "joey") if j in juegos]:
+        arch = juegos[juego]
+        exe = arch.get(JUEGOS[juego]) or arch.get("joey_pc.exe")
+        if not exe:
+            raise RuntimeError("Falta %s en la carpeta de %s: el motor del port necesita leerlo" % (JUEGOS[juego], NOMBRE_EXE[juego]))
+        if juego in hechos and not c.get("reparar"):
+            c["log"]("  %s: ya convertido" % NOMBRE_EXE[juego])
+            continue
+        args = [os.path.join(AQUI, "poc_convert.py"), "--game", juego, "--data", arch["Data.dat"]["ruta"], "--exe", exe["ruta"],
+                "--out", res, "--pocextract", AQUI, "--work", os.path.join(poc, "temp", "conversion_" + juego)]
+        for v in _voces_juego(c, juego, arch):
             args += ["--voice", v]
-        if not any(a == "--voice" for a in args) and "Voice.dat" in arch:
-            args += ["--voice", arch["Voice.dat"]["ruta"]]
-        c["log"]("  convirtiendo el juego para el port (unos minutos)...")
-        py(*args, contar=(res, 3600))
-        shutil.rmtree(os.path.join(poc, "temp", "conversion"), ignore_errors=True)
-        try:
-            os.rmdir(os.path.join(poc, "temp"))
-        except OSError:
-            pass
+        c["log"]("  %s: convirtiendo el juego para el port (unos minutos)..." % NOMBRE_EXE[juego])
+        py(*args, contar=(res, 3600 * len(juegos)))
+        shutil.rmtree(os.path.join(poc, "temp", "conversion_" + juego), ignore_errors=True)
+    try:
+        os.rmdir(os.path.join(poc, "temp"))
+    except OSError:
+        pass
     with open(os.path.join(poc, "hd.cfg"), "w", encoding="utf-8") as f:
         f.write('[hd]\n\ndir="%s"\nenabled=true\n' % c["salida"].replace("\\", "/"))
     # Idioma del juego = idioma de texto elegido en el launcher (el port lo lee de content.cfg).
@@ -671,13 +742,31 @@ def verificar_instalacion(c, borrar=True):
         etapas.add(7)
     c["plan"] = {"hd": falta_hd, "base": falta_base}
     # los archivos del juego, las voces y la configuracion tambien se revisan (etapa 8)
-    for f in ("JoeyPassionHD.exe", "JoeyPassionHD.pck", "cartas.json", "poc_config.json"):
+    for f in ("cartas.json", "poc_config.json"):
         if not os.path.isfile(os.path.join(salida, f)):
             c["log"]("  falta %s: se vuelve a crear" % f)
             if f == "cartas.json":
                 etapas.add(2)
     c["log"]("  se revisara/rehara: " + (", ".join(ETAPAS[n] for n in sorted(etapas)) or "nada") + (" (la interfaz solo escala lo que falte)" if 6 in etapas else ""))
     return etapas, informe
+
+
+def esperadas_interfaz(c):
+    """Cuantas imagenes de interfaz deben salir con los juegos elegidos (se cuentan en sus Data.dat)."""
+    try:
+        sys.path.insert(0, AQUI)
+        import joey_extract as JE
+        import joey_upscale_ui as UI
+        nombres = set()
+        for arch in (c["datos"].get("juegos") or {"joey": c["datos"]["archivos"]}).values():
+            with open(arch["Data.dat"]["ruta"], "rb") as f:
+                ent = JE.read_index(f)
+            dirs = UI.carpetas_del_juego(ent)
+            nombres |= {os.path.splitext(e[0].lower())[0] for e in ent
+                        if e[0].lower().startswith(dirs) and e[0].lower().endswith((".bmp", ".yga"))}
+        return len(nombres)
+    except Exception:
+        return ESPERADAS["interfaz_hd"]
 
 
 def revision_final(c, etapas):
@@ -691,11 +780,14 @@ def revision_final(c, etapas):
             continue
         if mal:
             problemas.append("%s: %d imagenes danadas" % (k, mal))
-        if bien < ESPERADAS[k]:
-            problemas.append("%s: faltan %d de %d" % (k, ESPERADAS[k] - bien, ESPERADAS[k]))
-    for f in ("JoeyPassionHD.exe", "JoeyPassionHD.pck", "cartas.json", "poc_config.json"):
+        esperadas = esperadas_interfaz(c) if k == "interfaz_hd" else ESPERADAS[k]
+        if bien < esperadas:
+            problemas.append("%s: faltan %d de %d" % (k, esperadas - bien, esperadas))
+    for f in ("cartas.json", "poc_config.json"):
         if not os.path.isfile(os.path.join(c["salida"], f)):
             problemas.append("falta " + f)
+    if os.path.isdir(os.path.join(AQUI, "juego")) and not exes_instalados(c["salida"]):
+        problemas.append("faltan los ejecutables de los juegos")
     if problemas:
         c["log"]("  AVISO: " + "; ".join(problemas))
         c["log"]("  Usa 'Verificar y reparar' para regenerar lo que falta.")
@@ -714,7 +806,10 @@ def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite
     manif = os.path.join(salida, "importado.json")
     datos = json.load(open(manif, encoding="utf-8")) if os.path.exists(manif) else {}
     datos.setdefault("etapas", {})
-    c = {"juego": juego, "salida": salida, "fuentes": fuentes, "datos": datos, "log": log,
+    juegos = detectar_juegos(juego)
+    if juegos:
+        log("Juegos encontrados: " + ", ".join(NOMBRE_EXE[j] for j in juegos))
+    c = {"juego": juego, "juegos": juegos, "salida": salida, "fuentes": fuentes, "datos": datos, "log": log,
          "realesrgan": realesrgan, "limite": limite, "descargar": descargar, "claro": claro, "referencia": referencia,
          "voice": voice, "idioma_texto": idioma_texto, "reparar": reparar}
     if reparar:
@@ -782,41 +877,41 @@ def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite
 # ---------------------------------------------------------------- ventana
 TXT = {
     "es": {
-        "idioma": "Idioma del launcher", "sub": "Prepara el port en HD a partir de TUS archivos del juego. Tarda un rato y se hace una sola vez.",
+        "idioma": "Idioma del launcher", "sub": "Prepara Yugi, Kaiba y Joey en HD a partir de TUS juegos. Tarda varias horas y se hace una sola vez.",
         "p1": "Herramientas", "p2": "Tus archivos del juego", "p3": "Qué crear", "p4": "Instalar en",
         "re": "Real-ESRGAN (escalado con IA)", "py": "Python: Pillow · NumPy · OpenCV",
         "ok": "instalado", "falta": "no instalado", "buscando": "buscando...", "instalando": "instalando...",
         "b_inst": "Instalar", "ex": "Examinar...", "cambiar": "Cambiar...",
-        "data": "Data.dat", "voice": "Voice.dat", "voice_nota": "(solo versión español o inglés)", "voice2": "Voice.dat adicional (opcional)", "b_voces": "Solo agregar voces", "b_rep": "Verificar y reparar", "aviso": "Terminó, pero la revisión final encontró problemas. Pulsa \"Verificar y reparar\" para arreglarlos.", "rep_nada": "No hay una instalación en esa carpeta para verificar", "voz_igual": "Los dos Voice.dat son del mismo idioma: elige uno español y otro inglés", "falta_voz": "Elige al menos un Voice.dat", "texto": "Texto por defecto",
+        "data": "Carpeta de los juegos", "encontrados": "encontrados: ", "sin_juegos": "no hay juegos de Power of Chaos en esa carpeta", "voice": "Voice.dat", "voice_nota": "(solo versión español o inglés)", "voice2": "Voice.dat adicional (opcional)", "b_voces": "Solo agregar voces", "b_rep": "Verificar y reparar", "aviso": "Terminó, pero la revisión final encontró problemas. Pulsa \"Verificar y reparar\" para arreglarlos.", "rep_nada": "No hay una instalación en esa carpeta para verificar", "voz_igual": "Los dos Voice.dat son del mismo idioma: elige uno español y otro inglés", "falta_voz": "Elige al menos un Voice.dat", "texto": "Texto por defecto",
         "c_cartas": "Cartas HD y cartas base", "c_cartas_s": "777 cartas escaladas con IA",
         "c_clas": "Cartas clásicas", "c_clas_s": "formato del anime",
-        "c_ui": "Interfaz HD", "c_ui_s": "~2.500 imágenes · unos 30–40 min",
+        "c_ui": "Interfaz HD", "c_ui_s": "~7.000 imágenes de los 3 juegos · varias horas",
         "c_glos": "Glosario de verificación", "c_glos_s": "hojas PNG para comparar",
         "paleta": "Paleta de las cartas clásicas", "oscura": "Oscura", "clara": "Clara",
         "desc": "Descargar e instalar lo que falte al iniciar (sin Real-ESRGAN las cartas salen con escalado normal)",
         "prev": "Esta carpeta ya tiene una instalación anterior: se continúa o se actualiza; solo se vuelve a pedir lo que falte.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
         "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
-        "falta_data": "Elige el Data.dat de tu juego", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
+        "falta_data": "Elige la carpeta donde están tus juegos (Yugi, Kaiba y/o Joey)", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
         "voz_ok": "reconocido: ", "ver_log": "Ver registro ▸", "ocultar_log": "Ocultar registro ▾",
         "et": {1: "Comprobar", 2: "Tablas", 3: "Fuentes", 4: "Cartas HD", 5: "Clásicas", 6: "Interfaz", 7: "Glosario", 8: "Voz y ajustes", 9: "Datos del juego"}},
     "en": {
-        "idioma": "Launcher language", "sub": "Builds the HD port from YOUR own game files. This takes a while and runs once.",
+        "idioma": "Launcher language", "sub": "Builds Yugi, Kaiba and Joey in HD from YOUR own games. This takes several hours and runs once.",
         "p1": "Tools", "p2": "Your game files", "p3": "What to build", "p4": "Install to",
         "re": "Real-ESRGAN (AI upscaling)", "py": "Python: Pillow · NumPy · OpenCV",
         "ok": "installed", "falta": "not installed", "buscando": "searching...", "instalando": "installing...",
         "b_inst": "Install", "ex": "Browse...", "cambiar": "Change...",
-        "data": "Data.dat", "voice": "Voice.dat", "voice_nota": "(Spanish or English version only)", "voice2": "Extra Voice.dat (optional)", "b_voces": "Only add voices", "b_rep": "Verify and repair", "aviso": "Finished, but the final check found problems. Press \"Verify and repair\" to fix them.", "rep_nada": "There is no installation in that folder to verify", "voz_igual": "Both Voice.dat files are the same language: pick one Spanish and one English", "falta_voz": "Pick at least one Voice.dat", "texto": "Default text",
+        "data": "Games folder", "encontrados": "found: ", "sin_juegos": "no Power of Chaos games in that folder", "voice": "Voice.dat", "voice_nota": "(Spanish or English version only)", "voice2": "Extra Voice.dat (optional)", "b_voces": "Only add voices", "b_rep": "Verify and repair", "aviso": "Finished, but the final check found problems. Press \"Verify and repair\" to fix them.", "rep_nada": "There is no installation in that folder to verify", "voz_igual": "Both Voice.dat files are the same language: pick one Spanish and one English", "falta_voz": "Pick at least one Voice.dat", "texto": "Default text",
         "c_cartas": "HD cards and base cards", "c_cartas_s": "777 cards upscaled with AI",
         "c_clas": "Classic cards", "c_clas_s": "anime style",
-        "c_ui": "HD interface", "c_ui_s": "~2,500 images · about 30–40 min",
+        "c_ui": "HD interface", "c_ui_s": "~7,000 images from the 3 games · several hours",
         "c_glos": "Verification glossary", "c_glos_s": "PNG sheets to compare",
         "paleta": "Classic cards palette", "oscura": "Dark", "clara": "Light",
         "desc": "Download and install what is missing on start (without Real-ESRGAN, cards use plain scaling)",
         "prev": "This folder holds an earlier installation: it continues or updates; only what is missing is asked for again.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
         "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
-        "falta_data": "Pick your game's Data.dat", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
+        "falta_data": "Pick the folder that holds your games (Yugi, Kaiba and/or Joey)", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
         "voz_ok": "recognised: ", "ver_log": "Show log ▸", "ocultar_log": "Hide log ▾",
         "et": {1: "Check", 2: "Tables", 3: "Fonts", 4: "HD cards", 5: "Classic", 6: "Interface", 7: "Glossary", 8: "Voice & settings", 9: "Game data"}},
 }
@@ -859,22 +954,19 @@ def ventana():
         ult = {}
     lang = tk.StringVar(value=ult.get("idioma", "Español"))
     data = tk.StringVar(value=ult.get("data", ""))
-    voz = tk.StringVar(value=ult.get("voz", ""))
-    voz2 = tk.StringVar(value=ult.get("voz2", ""))
+    voz = tk.StringVar(value="")    # las voces salen de la carpeta de cada juego
+    voz2 = tk.StringVar(value="")
     texto = tk.StringVar(value=ult.get("texto", "Español"))
     salida = tk.StringVar(value=ult.get("salida") or carpeta_por_defecto())
     paleta = tk.StringVar(value=ult.get("paleta", "oscura"))
     exe_hallado = {"ruta": ult.get("exe", "") if re_valido(ult.get("exe", "x")) else ""}
     descargar = tk.BooleanVar(value=ult.get("descargar", True))
-    if not data.get():   # lo habitual: el launcher esta en una subcarpeta de la carpeta del juego
-        d = buscar(os.path.dirname(AQUI), "Data.dat")
-        if d:
-            data.set(d)
-    if not voz.get():
-        for nm in ("Voice.dat", "voice_eng.dat"):
-            v = buscar(os.path.dirname(AQUI), nm)
-            if v and idioma_voz(v):
-                voz.set(v); break
+    if data.get() and os.path.isfile(data.get()):   # version anterior: guardaba el Data.dat de Joey
+        data.set(os.path.dirname(os.path.dirname(data.get())))
+    if not data.get():   # lo habitual: el launcher esta junto a los juegos
+        for d in (os.path.dirname(AQUI), os.path.dirname(os.path.dirname(AQUI))):
+            if detectar_juegos(d):
+                data.set(d); break
     marcas = {4: tk.BooleanVar(value=True), 5: tk.BooleanVar(value=True), 6: tk.BooleanVar(value=True),
               7: tk.BooleanVar(value=True)}
     cola = queue.Queue()
@@ -906,7 +998,7 @@ def ventana():
         except Exception:
             pass
     cab.create_text(x_txt, 18, anchor="w", text="YU-GI-OH! POWER OF CHAOS", fill=C["rojo"], font=("Segoe UI", 8, "bold"))
-    cab.create_text(x_txt, 46, anchor="w", text="JOEY THE PASSION", fill=C["verde_osc"], font=("Georgia", 22, "bold"), tags="tit")
+    cab.create_text(x_txt, 46, anchor="w", text="YUGI · KAIBA · JOEY", fill=C["verde_osc"], font=("Georgia", 22, "bold"), tags="tit")
     bb = cab.bbox("tit")
     cab.create_text(bb[2] + 8, 46, anchor="w", text="HD", fill=C["o"], font=("Georgia", 22, "bold"))
     lb_idioma = tk.Label(cab, bg=C["hd1"], fg="#3a5a4c", font=("Segoe UI", 9))
@@ -979,7 +1071,8 @@ def ventana():
             v.set(d)
     lb_data = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w"); lb_data.grid(row=0, column=0, sticky="w", pady=4, padx=(0, 10))
     entrada(p2, data).grid(row=0, column=1, sticky="we", ipady=3)
-    bx_data = boton(p2, "", lambda: examinar(data, True)); bx_data.grid(row=0, column=2, padx=(8, 0))
+    bx_data = boton(p2, "", lambda: examinar(data, False)); bx_data.grid(row=0, column=2, padx=(8, 0))
+    info_juegos = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w", font=("Segoe UI", 8)); info_juegos.grid(row=6, column=1, sticky="w")
     lb_voz = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w"); lb_voz.grid(row=1, column=0, sticky="w", pady=4, padx=(0, 10))
     entrada(p2, voz).grid(row=1, column=1, sticky="we", ipady=3)
     bx_voz = boton(p2, "", lambda: examinar(voz, True)); bx_voz.grid(row=1, column=2, padx=(8, 0))
@@ -988,6 +1081,11 @@ def ventana():
     entrada(p2, voz2).grid(row=3, column=1, sticky="we", ipady=3)
     bx_voz2 = boton(p2, "", lambda: examinar(voz2, True)); bx_voz2.grid(row=3, column=2, padx=(8, 0))
     info_voz2 = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w", font=("Segoe UI", 8)); info_voz2.grid(row=4, column=1, sticky="w")
+    for wd in (lb_voz, bx_voz, info_voz, lb_voz2, bx_voz2, info_voz2):
+        wd.grid_remove()
+    for wd in p2.grid_slaves():
+        if isinstance(wd, tk.Entry) and int(wd.grid_info().get("row", 0)) in (1, 3):
+            wd.grid_remove()
     lb_txt = tk.Label(p2, bg=C["p"], fg=C["m"], anchor="w"); lb_txt.grid(row=5, column=0, sticky="w", pady=4, padx=(0, 10))
     ttk.Combobox(p2, textvariable=texto, values=list(IDIOMAS_TEXTO), state="readonly", width=18, style="V.TCombobox").grid(row=5, column=1, sticky="w")
 
@@ -1043,7 +1141,7 @@ def ventana():
                          highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
     b_voces = tk.Button(fa, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
                         highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
-    b_voces.pack(side="left", padx=(10, 0))
+    # Las voces se toman solas de la carpeta de cada juego: no hace falta el boton "Solo agregar voces".
     b_rep = tk.Button(fa, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
                       highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
     b_rep.pack(side="left", padx=(10, 0))
@@ -1085,7 +1183,7 @@ def ventana():
     def carpeta_salida():
         return salida.get() or carpeta_por_defecto()
     def actualizar_jugar():
-        hay = os.path.exists(os.path.join(carpeta_salida(), GAME_EXE)) and os.path.exists(os.path.join(carpeta_salida(), "poc_config.json"))
+        hay = bool(exes_instalados(carpeta_salida())) and os.path.exists(os.path.join(carpeta_salida(), "poc_config.json"))
         if hay and not b_jugar.winfo_ismapped():
             b_jugar.pack(side="left", padx=(10, 0), before=b_cancel)
         elif not hay and b_jugar.winfo_ismapped():
@@ -1119,7 +1217,8 @@ def ventana():
         log(t("borrado") % mb)
         estado_herr(); actualizar_jugar()
     def jugar():
-        exe_j = os.path.join(carpeta_salida(), GAME_EXE)
+        hay = exes_instalados(carpeta_salida())
+        exe_j = os.path.join(carpeta_salida(), GAME_EXE if GAME_EXE in hay else (hay[0] if hay else GAME_EXE))
         try:
             subprocess.Popen([exe_j], cwd=carpeta_salida())
         except Exception as e:
@@ -1148,7 +1247,7 @@ def ventana():
         threading.Thread(target=hilo, daemon=True).start()
     def textos(*_):
         l = IDIOMAS[lang.get()]
-        w.title("Yu-Gi-Oh! Power of Chaos: Joey the Passion HD")
+        w.title("Yu-Gi-Oh! Power of Chaos HD")
         lb_idioma.config(text=t("idioma")); sub.config(text=t("sub"))
         for tw, k in ((t1, "p1"), (t2, "p2"), (t3, "p3"), (t4, "p4")):
             tw.config(text=t(k).upper())
@@ -1163,6 +1262,9 @@ def ventana():
         b_log.config(text=t("ocultar_log") if estado["log"] else t("ver_log"))
         pintar_etapas(); revisar()
     def revisar(*_):
+        j = detectar_juegos(data.get())
+        info_juegos.config(text=("● " + t("encontrados") + ", ".join(NOMBRE_EXE[x] for x in j)) if j else ("● " + t("sin_juegos") if data.get() else ""),
+                           fg=C["ok"] if j else C["bad"])
         s = carpeta_salida()
         prev.config(text=t("prev") if os.path.exists(os.path.join(s, "importado.json")) else "")
         actualizar_jugar()
@@ -1268,7 +1370,7 @@ def ventana():
             log("ERROR: %s" % e); ok = False
         cola.put(("fin", ok))
     def iniciar(solo=False, rep=False):
-        if not data.get() or os.path.basename(data.get()).lower() != "data.dat" or not os.path.exists(data.get()):
+        if not detectar_juegos(data.get()):
             etq.config(text=t("falta_data")); return
         vs = [x for x in (voz.get(), voz2.get()) if x]
         if any(not idioma_voz(x) for x in vs):
@@ -1297,7 +1399,7 @@ def ventana():
         b_inicio.config(state="disabled"); b_voces.config(state="disabled"); b_rep.config(state="disabled"); b_cancel.config(state="normal")
         kw = dict(log=log, realesrgan=exe_hallado["ruta"], descargar=descargar.get(), claro=(paleta.get() == "clara"),
                   progreso=prog, voice=vs, idioma_texto=IDIOMAS_TEXTO[texto.get()], reparar=bool(rep))
-        threading.Thread(target=trabajo, args=((os.path.dirname(data.get()), s, etapas), kw), daemon=True).start()
+        threading.Thread(target=trabajo, args=((data.get(), s, etapas), kw), daemon=True).start()
     def cancelar():
         CANCELAR.set(); b_cancel.config(state="disabled"); etq.config(text=t("cancelando"))
     b_inicio.config(command=iniciar); b_voces.config(command=lambda: iniciar(True)); b_rep.config(command=lambda: iniciar(False, True)); b_cancel.config(command=cancelar); b_jugar.config(command=jugar); b_borrar.config(command=borrar_herramientas)

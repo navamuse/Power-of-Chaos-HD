@@ -232,7 +232,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--game", default="joey", choices=sorted(GAMES))
     ap.add_argument("--data", required=True)
-    ap.add_argument("--voice", required=True)
+    ap.add_argument("--voice", action="append", default=[], help="Voice.dat (se puede repetir: espanol e ingles)")
     ap.add_argument("--exe", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--pocextract", required=True, help="carpeta que contiene el paquete pocextract")
@@ -246,11 +246,15 @@ def main() -> int:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     work = Path(a.work or tempfile.mkdtemp())
-    raw, vraw = work / "data_raw", work / "voice_raw"
+    raw = work / "data_raw"
     if not (raw / "bin#").exists():
         dat.extract(a.data, raw)
-    if not vraw.exists():
-        dat.extract(a.voice, vraw)
+    vraws = []
+    for i, v in enumerate(a.voice):
+        vraw = work / ("voice_raw" if i == 0 else "voice_raw%d" % i)
+        if not vraw.exists():
+            dat.extract(v, vraw)
+        vraws.append(vraw)
 
     inv_path = out / "inventory.json"
     inventory = json.loads(inv_path.read_text()) if inv_path.exists() else {"games": {}}
@@ -300,12 +304,13 @@ def main() -> int:
     vm_path = out / "voice_manifest.json"
     manifest = json.loads(vm_path.read_text()) if vm_path.exists() else {"games": {}}
     languages: list[str] = []
-    voice_root = next(p for p in vraw.iterdir() if p.is_dir())
-    for lang_dir in voice_root.iterdir():
-        if lang_dir.is_dir():
-            letter = {"spanish": "s", "english": "e"}.get(lang_dir.name.lower(), lang_dir.name[:1])
-            shutil.copytree(lang_dir, out / game / "voice" / letter, dirs_exist_ok=True)
-            languages.append(letter)
+    for vraw in vraws:
+        voice_root = next(p for p in vraw.iterdir() if p.is_dir())
+        for lang_dir in voice_root.iterdir():
+            if lang_dir.is_dir():
+                letter = {"spanish": "s", "english": "e"}.get(lang_dir.name.lower(), lang_dir.name[:1])
+                shutil.copytree(lang_dir, out / game / "voice" / letter, dirs_exist_ok=True)
+                languages.append(letter)
     old = manifest["games"].get(game, {}).get("languages", [])
     languages = sorted(set(old) | set(languages)) or ["s"]
     manifest["games"][game] = {"languages": languages, "default": "s" if "s" in languages else languages[0]}

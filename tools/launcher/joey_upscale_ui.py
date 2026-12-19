@@ -45,6 +45,11 @@ except ImportError:
     sys.exit("Deja joey_extract.py y joey_yga.py en la misma carpeta que este script.")
 
 DIRS = ("j\\", "cursor\\", "mini\\")   # card\\ (cartas grandes) ya sale de joey_upscale.py -> cartas_hd
+# Sirve para los 3 juegos de Power of Chaos: las carpetas se leen del propio Data.dat (todas menos card\\).
+def carpetas_del_juego(entries):
+    tops = sorted({e[0].lower().split("\\")[0] for e in entries
+                   if "\\" in e[0] and e[0].lower().endswith((".bmp", ".yga"))} - {"card"})
+    return tuple(t + "\\" for t in tops)
 KEY = (0, 255, 0)
 KEY2 = (85, 255, 0)
 BIG = (400, 300)   # imagenes de este tamano o mayores son fondos: sin color clave
@@ -197,7 +202,7 @@ def smooth(img, scale):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Reescala la interfaz de Joey the Passion a HD")
+    ap = argparse.ArgumentParser(description="Reescala la interfaz de un juego de Power of Chaos (Yugi, Kaiba o Joey) a HD")
     ap.add_argument("dat")
     ap.add_argument("salida")
     ap.add_argument("--exe")
@@ -227,6 +232,12 @@ def main():
         prefixes.append((s_ if s_.split("\\")[0] in ("j", "cursor", "mini") else "j\\" + s_) + "\\")
     f = open(a.dat, "rb")
     entries = JE.read_index(f)
+    global DIRS
+    DIRS = carpetas_del_juego(entries)
+    principal = [d[:-1] for d in DIRS if d[:-1] not in ("cursor", "mini")]
+    print("Carpetas de este juego:", ", ".join(DIRS))
+    prefixes = [p if p.split("\\")[0] in [d[:-1] for d in DIRS] or not principal else principal[0] + "\\" + p
+                for p in [p_[2:] if p_.startswith("j\\") and "j\\" not in DIRS else p_ for p_ in prefixes]]
     todo = []
     solo_lista = None
     if a.detectar:
