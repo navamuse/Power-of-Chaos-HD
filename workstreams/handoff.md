@@ -1,20 +1,22 @@
 ---
 name: Session handoff
-description: Context for starting the next session
+description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
-## Última sesión: 2026-12-17/18
+## Ultima sesion: 2026-12-19
 
-### Qué se hizo
-- Joey: parche 12, toda la interfaz con HD por Real-ESRGAN; versión limpia del proyecto y PoC Data nuevo entregados.
-- Mapa de la interfaz con estado HD; falta probar editor de mazos, LAN y tutorial.
-- Herramienta tools/hd_yugi_kaiba (PASAR_A_HD.bat, REVISAR_SIN_IA.bat): script de Real-ESRGAN para los 3 juegos.
-- Yugi the Destiny: 2.060 imágenes a HD (carpetas y\, cursor\, mini\); 66 sin IA (falló la GPU).
-- Real-ESRGAN del usuario: E:\Descargas\Tools\realesrgan-ncnn-vulkan-20220424-windows.
+### Hecho (programado; falta que el usuario lo confirme probando)
+- Un solo exe "Power of Chaos HD.exe" que abre el selector de Shinigamy (Yugi/Kaiba/Joey).
+- MAS OPCIONES: dentro del 4:3, pestañas con deslizador, cambios en tiempo real (HD, cartas, nombres, idioma, formato, velocidad); arreglado el trabado al pasar el mouse.
+- Launcher: cache de IA compartida (imagenes identicas entre juegos se escalan una vez, ~28%), modo rapido (tile 256, -j 1:2:2, lotes de 20, activado por defecto), Crimson Text incluido (no descarga), no se cae con "Configuracion local", fix ejecutar(rapido).
+- construir_exe.py actualizado (Power of Chaos HD Launcher.exe, icono reverso de carta propio, nunca fuentes TCG).
+- Historial de git limpiado (sin fuentes TCG, joey.png, build/, dist/, .pyc, rutas personales ni gmail). Respaldos: respaldo_antes_limpiar.bundle y repo_limpio.bundle.
 
-### Qué sigue
-1. Usuario corre REVISAR_SIN_IA.bat en Yugi y manda revision_sin_ia.txt.
-2. Pasar Kaiba the Revenge con PASAR_A_HD.bat.
-3. Lista de cartas grandes de Yugi y Kaiba que faltan en cartas_hd.
-4. Usuario prueba Joey HD limpio (editor de mazos, LAN, tutorial).
+### Donde quedamos
+- El usuario esta probando la instalacion completa con copias limpias de los 3 juegos (con el exe del launcher rearmado tras el fix de 'rapido').
+
+### Lo siguiente
+1. Resultados de la prueba: cache ("imagenes repetidas copiadas"), modo rapido (¿traba el PC?), revision final, selector, duelo completo de Kaiba, cartas compartidas, opciones en vivo en un duelo.
+2. Crear repositorio propio en GitHub (privado primero, ej. power-of-chaos-hd; el usuario lo crea vacio) y subir joey_hd con historial limpio; luego Release con "Power of Chaos HD (exe).zip".
+3. Repo viejo navamuse/joey-the-passion-hd: tiene docs/registro_sonidos_original_07-11.txt con rutas personales (pendiente decision del usuario).
