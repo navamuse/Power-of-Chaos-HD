@@ -143,6 +143,8 @@ static func source_for(rel: String) -> String:
 		var composed: String = _index.get("cartas_texto/%s/%s" % [lang, file], "")
 		if composed == "":
 			composed = CardTextCache.composed_path(lang, file)
+		if composed == "" and rel.begins_with("common/card/"):
+			CardTextBuilder.pedir(file.get_basename())
 		return composed if composed != "" else _index.get("cartas_hd/" + file, "")
 	if rel.begins_with("joey/"):
 		return _index.get("interfaz_hd/j/" + rel.trim_prefix("joey/"), "")

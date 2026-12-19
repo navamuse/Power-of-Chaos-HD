@@ -45,6 +45,17 @@ func _start() -> void:
 	_run()
 
 
+## Cartas que se estan mostrando ahora y todavia no tienen su version con texto: van primero.
+var _prio: Array = []
+
+
+## Lo llama HdLayer cuando una carta se muestra sin su version con texto.
+func pedir(stem: String) -> void:
+	stem = stem.to_lower()
+	if _cards.has(stem) and not _prio.has(stem):
+		_prio.push_front(stem)
+
+
 func _nlang() -> String:
 	return "eng" if CardDB.ENGLISH_NAMES else _lang
 
@@ -81,7 +92,14 @@ func _run() -> void:
 		if queue.is_empty():
 			break
 		print("HD: generando %d cartas con texto (%s)" % [total, _lang])
-		for stem: String in queue:
+		while not queue.is_empty():
+			var stem: String = queue[0]
+			while not _prio.is_empty():
+				var p: String = _prio.pop_front()
+				if queue.has(p):
+					stem = p
+					break
+			queue.erase(stem)
 			if Assets.text_language() != _lang and Assets.text_language() in LANGS:
 				break   # cambio de idioma: se empieza con el nuevo
 			if await _ct.prepare(stem, _cards[stem], _lang, _nlang()):
@@ -97,7 +115,7 @@ func _run() -> void:
 			_ct.cache.clear()
 			_ct.order.clear()
 			done += 1
-			await get_tree().create_timer(PAUSE).timeout
+			await get_tree().create_timer(0.05 if not _prio.is_empty() else PAUSE).timeout
 		if Assets.text_language() == _lang or Assets.text_language() not in LANGS:
 			break
 	running = false
