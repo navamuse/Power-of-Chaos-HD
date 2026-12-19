@@ -602,7 +602,8 @@ def etapa_interfaz(c):
         modo = ["--exe", c["realesrgan"]] if c.get("realesrgan") else ["--sin-ia"]
         c["log"]("  %s: escalando la interfaz (puede tardar mucho con IA)..." % NOMBRE_EXE[juego])
         try:
-            py(*(base + modo + ["--lote", "5"]), contar=(out, total))
+            rapido = ["--rapido", "--lote", "20"] if c.get("rapido") else ["--lote", "5"]
+            py(*(base + modo + rapido), contar=(out, total))
             if "--exe" in modo:
                 c["log"]("  %s: reparando las que salieron danadas" % NOMBRE_EXE[juego])
                 py(*(base + modo + ["--reparar", "--lote", "5"]))
@@ -887,6 +888,7 @@ TXT = {
         "c_clas": "Cartas clásicas", "c_clas_s": "formato del anime",
         "c_ui": "Interfaz HD", "c_ui_s": "~7.000 imágenes de los 3 juegos · varias horas",
         "c_glos": "Glosario de verificación", "c_glos_s": "hojas PNG para comparar",
+        "rapido": "Modo rápido de la IA (más rápido, pero carga más la tarjeta gráfica; si el PC se traba, desmárcalo)",
         "paleta": "Paleta de las cartas clásicas", "oscura": "Oscura", "clara": "Clara",
         "desc": "Descargar e instalar lo que falte al iniciar (sin Real-ESRGAN las cartas salen con escalado normal)",
         "prev": "Esta carpeta ya tiene una instalación anterior: se continúa o se actualiza; solo se vuelve a pedir lo que falte.",
@@ -906,6 +908,7 @@ TXT = {
         "c_clas": "Classic cards", "c_clas_s": "anime style",
         "c_ui": "HD interface", "c_ui_s": "~7,000 images from the 3 games · several hours",
         "c_glos": "Verification glossary", "c_glos_s": "PNG sheets to compare",
+        "rapido": "Fast AI mode (faster, but loads the graphics card more; untick it if the PC freezes)",
         "paleta": "Classic cards palette", "oscura": "Dark", "clara": "Light",
         "desc": "Download and install what is missing on start (without Real-ESRGAN, cards use plain scaling)",
         "prev": "This folder holds an earlier installation: it continues or updates; only what is missing is asked for again.",
@@ -961,6 +964,7 @@ def ventana():
     paleta = tk.StringVar(value=ult.get("paleta", "oscura"))
     exe_hallado = {"ruta": ult.get("exe", "") if re_valido(ult.get("exe", "x")) else ""}
     descargar = tk.BooleanVar(value=ult.get("descargar", True))
+    rapido = tk.BooleanVar(value=ult.get("rapido", True))
     if data.get() and os.path.isfile(data.get()):   # version anterior: guardaba el Data.dat de Joey
         data.set(os.path.dirname(os.path.dirname(data.get())))
     if not data.get():   # lo habitual: el launcher esta junto a los juegos
@@ -1128,6 +1132,9 @@ def ventana():
                             activeforeground=C["t"], anchor="w", justify="left", wraplength=700, font=("Segoe UI", 9))
     c_desc.grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
     prev = tk.Label(p4, bg=C["p"], fg=C["m"], anchor="w", justify="left", wraplength=720, font=("Segoe UI", 8)); prev.grid(row=2, column=0, columnspan=2, sticky="w")
+    c_rap = tk.Checkbutton(p4, variable=rapido, bg=C["p"], fg=C["t"], selectcolor=C["campo"], activebackground=C["p"],
+                           activeforeground=C["t"], anchor="w", justify="left", wraplength=700, font=("Segoe UI", 9))
+    c_rap.grid(row=3, column=0, columnspan=2, sticky="w", pady=(4, 0))
 
     # ---------- pie: accion, progreso, etapas, registro
     nota = tk.Label(pie, bg=C["bg"], fg=C["m"], anchor="w", justify="left", wraplength=800, font=("Segoe UI", 8)); nota.pack(fill="x", pady=(0, 6))
@@ -1257,7 +1264,7 @@ def ventana():
         for n, (tt, ss, k) in tarjetas.items():
             tt.config(text=t(k)); ss.config(text=t(k + "_s"))
         lb_pal.config(text=t("paleta")); cb_pal.config(values=[t("oscura"), t("clara")]); cb_pal.current(1 if paleta.get() == "clara" else 0)
-        c_desc.config(text=t("desc")); nota.config(text=t("nota"))
+        c_desc.config(text=t("desc")); c_rap.config(text=t("rapido")); nota.config(text=t("nota"))
         b_inicio.config(text=t("inicio")); b_voces.config(text=t("b_voces")); b_rep.config(text=t("b_rep")); lb_voz2.config(text=t("voice2")); bx_voz2.config(text=t("ex")); b_cancel.config(text=t("cancelar")); b_jugar.config(text=t("jugar"))
         b_log.config(text=t("ocultar_log") if estado["log"] else t("ver_log"))
         pintar_etapas(); revisar()
@@ -1391,13 +1398,13 @@ def ventana():
         etapas = [1] if (solo or rep) else [1, 2, 3] + [n for n, v in marcas.items() if v.get()]
         try:
             json.dump({"idioma": lang.get(), "data": data.get(), "voz": voz.get(), "voz2": voz2.get(), "texto": texto.get(), "salida": s,
-                       "descargar": descargar.get(), "paleta": paleta.get(), "exe": exe_hallado["ruta"]},
+                       "descargar": descargar.get(), "paleta": paleta.get(), "exe": exe_hallado["ruta"], "rapido": rapido.get()},
                       open(cfg, "w", encoding="utf-8"))
         except Exception:
             pass
         estado["hechas"] = set(); estado["actual"] = 0; estado["fallo"] = None; pintar_etapas()
         b_inicio.config(state="disabled"); b_voces.config(state="disabled"); b_rep.config(state="disabled"); b_cancel.config(state="normal")
-        kw = dict(log=log, realesrgan=exe_hallado["ruta"], descargar=descargar.get(), claro=(paleta.get() == "clara"),
+        kw = dict(log=log, realesrgan=exe_hallado["ruta"], descargar=descargar.get(), rapido=rapido.get(), claro=(paleta.get() == "clara"),
                   progreso=prog, voice=vs, idioma_texto=IDIOMAS_TEXTO[texto.get()], reparar=bool(rep))
         threading.Thread(target=trabajo, args=((data.get(), s, etapas), kw), daemon=True).start()
     def cancelar():

@@ -66,7 +66,7 @@ def main():
     for raiz, dirs, fs in os.walk(L):
         dirs[:] = [d for d in dirs if d != "__pycache__"]
         for f in fs:
-            if f in ("launcher_ventana.json", "resultado_prueba.txt", ".gdignore") or f.endswith((".pyc", ".import")):
+            if f in ("launcher_ventana.json", "resultado_prueba.txt", "launcher_error.txt", ".gdignore") or f.endswith((".pyc", ".import")):
                 continue
             licenciado = (os.path.basename(raiz) == "fuentes" and f != "Inter-Bold.otf") or f == "joey.png"
             if licenciado and not a.personal:

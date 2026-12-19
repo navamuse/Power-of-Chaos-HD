@@ -220,6 +220,7 @@ def main():
     ap.add_argument("--debug", action="store_true", help="muestra la salida de Real-ESRGAN y por que se descarta cada imagen")
     ap.add_argument("--cache", default="", help="carpeta compartida entre juegos: una imagen identica se escala una sola vez")
     ap.add_argument("--lote", type=int, default=20, help="imagenes por tanda (un proceso de Real-ESRGAN por tanda)")
+    ap.add_argument("--rapido", action="store_true", help="modo rapido: cuadros de 256 y mas hilos (mas carga para la GPU)")
     ap.add_argument("--tile", type=int, default=0, help="tamano de tile de Real-ESRGAN (ej. 128; evita fallos de GPU)")
     a = ap.parse_args()
     global MIN_LADO
@@ -350,7 +351,7 @@ def main():
                     pads[i] = rellenar(items[i][0])
                     pads[i][0].save(os.path.join(tmp_in, f"{i:05d}.png"))
                 cmd = [a.exe, "-i", tmp_in, "-o", tmp_out, "-n", a.model, "-s", str(a.scale), "-f", "png",
-                       "-t", str(a.tile or 64), "-j", "1:1:1"]
+                       "-t", str(a.tile or (256 if a.rapido else 64)), "-j", "1:2:2" if a.rapido else "1:1:1"]
                 q = None if a.debug else subprocess.DEVNULL
                 rc = subprocess.run(cmd, cwd=os.path.dirname(os.path.abspath(a.exe)), stdout=q, stderr=q, creationflags=(0x08000000 if sys.platform=="win32" else 0)).returncode
                 if a.debug:
