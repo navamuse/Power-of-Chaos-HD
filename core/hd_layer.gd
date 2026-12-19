@@ -62,7 +62,7 @@ static func setup(storage_dir: String) -> void:
 
 static func _title(text: String) -> void:
 	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_title("Joey HD  |  " + text)
+		DisplayServer.window_set_title("Power of Chaos HD  |  " + text)
 
 
 ## Factor util segun la pantalla (igual que Joey HD): 1080p -> 2, 1440p -> 3, 4K -> 4.
