@@ -4,7 +4,7 @@ description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
-## Ultima sesion: 2026-12-19
+## Ultima sesion: 2026-12-19 (tarde)
 
 ### Hecho (programado; falta que el usuario lo confirme probando)
 - Un solo exe "Power of Chaos HD.exe" que abre el selector de Shinigamy (Yugi/Kaiba/Joey).
@@ -15,6 +15,11 @@ type: project
 
 ### Donde quedamos
 - El usuario esta probando la instalacion completa con copias limpias de los 3 juegos (con el exe del launcher rearmado tras el fix de 'rapido').
+
+### Tambien hecho (tarde 2026-12-19)
+- Repo publico github.com/navamuse/Power-of-Chaos-HD (historial limpio, 817 commits) con README propio de portada (ingles/espanol); el de Shinigamy19 en README_SHINIGAMY19.md.
+- Release v0.4-beta publicada (pre-release) con el zip del launcher exe revisado (sha256 4c5bca8a...). Sugerido quitar "Pre-release" para que salga como Latest en la portada.
+- Icono propio: monograma J Y K cruzadas + HD, fondo cafe (juego y launcher). Espacio necesario ~9 GB y aviso si falta. Voces: Joey en otros idiomas usa su Voice.dat.
 
 ### Lo siguiente
 1. Resultados de la prueba: cache ("imagenes repetidas copiadas"), modo rapido (¿traba el PC?), revision final, selector, duelo completo de Kaiba, cartas compartidas, opciones en vivo en un duelo.
