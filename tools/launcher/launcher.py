@@ -206,7 +206,8 @@ def etapa_tablas(c):
     shutil.rmtree(tmp, ignore_errors=True)
 
 
-# Respaldo libre: si falta una tipografia con licencia (las de Yu-Gi-Oh!, que no se distribuyen), se baja Crimson Text
+# Respaldo libre: si falta una tipografia con licencia (las de Yu-Gi-Oh!, que no se distribuyen), se usa Crimson Text
+# (viene en fuentes_libres/ del paquete; si no estuviera, se baja)
 # (SIL Open Font License 1.1, Sebastian Kosch) y se guarda con el nombre que espera el resto. Se ve parecida, no igual.
 LIBRES = {
     "Stone Serif Semibold.ttf": "CrimsonText-SemiBold.ttf",
@@ -260,6 +261,11 @@ def etapa_fuentes(c, bajar=None):
                 break
         else:
             libre = LIBRES.get(f)
+            incluida = os.path.join(AQUI, "fuentes_libres", libre) if libre else ""
+            if incluida and os.path.isfile(incluida):   # viene en el paquete (OFL): no hay que bajar nada
+                shutil.copyfile(incluida, os.path.join(dest, f))
+                sustituidas.append(f)
+                continue
             if libre and c.get("descargar", True):
                 cache = os.path.join(c["salida"], "herramientas", "fuentes_libres")
                 os.makedirs(cache, exist_ok=True)
