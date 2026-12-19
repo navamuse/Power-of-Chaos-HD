@@ -50,7 +50,7 @@ const TXT := {
 	"vol_music": {"s": "Música", "e": "Music", "f": "Musique", "g": "Musik", "i": "Musica"},
 	"vol_sfx": {"s": "Efectos", "e": "Effects", "f": "Effets", "g": "Effekte", "i": "Effetti"},
 	"vol_voice": {"s": "Voces", "e": "Voices", "f": "Voix", "g": "Stimmen", "i": "Voci"},
-	"qualnote": {"s": "Gráficos, cartas e idioma se aplican desde la siguiente pantalla.", "e": "Graphics, cards and language apply from the next screen.", "f": "Graphismes, cartes et langue : à l'écran suivant.", "g": "Grafik, Karten und Sprache gelten ab dem nächsten Bildschirm.", "i": "Grafica, carte e lingua dalla schermata successiva."},
+	"qualnote": {"s": "Los cambios se aplican al momento.", "e": "Changes apply instantly.", "f": "Les changements s'appliquent immédiatement.", "g": "Änderungen gelten sofort.", "i": "Le modifiche si applicano subito."},
 	"hddir": {"s": "Carpeta HD", "e": "HD folder", "f": "Dossier HD", "g": "HD-Ordner", "i": "Cartella HD"},
 	"hdpick": {"s": "Elegir carpeta…", "e": "Choose folder…", "f": "Choisir un dossier…", "g": "Ordner wählen…", "i": "Scegli cartella…"},
 	"hdfound": {"s": "%d archivos HD", "e": "%d HD files", "f": "%d fichiers HD", "g": "%d HD-Dateien", "i": "%d file HD"},
@@ -67,6 +67,7 @@ var _button: Button
 var _panel: PanelContainer
 var _fps_label: Label
 var _lang_changed := false
+var _last_tab := 0
 var _paused: Node = null
 var _paused_mode := Node.PROCESS_MODE_INHERIT
 var _mouse_mode := Input.MOUSE_MODE_VISIBLE
@@ -131,10 +132,25 @@ func _process(_delta: float) -> void:
 	var on_title := screen != null and is_instance_valid(screen) and screen.get_script() != null \
 			and str(screen.get_script().resource_path).ends_with("ui/title/title_screen.gd")
 	_button.visible = on_title and (_panel == null or not _panel.visible)
+	_button.position = game_rect().position + Vector2(10, 10)
+	if _panel != null and _panel.visible:
+		_center()
 	_button.text = _t("more")
 	_fps_label.visible = bool(get_value("fpsshow", false))
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+
+
+## Cuadro 4:3 del juego en coordenadas de pantalla: en "4:3 con fondo" la ventana se ensancha
+## (aspecto EXPAND) y el juego queda en el centro; en los otros modos es toda la vista.
+func game_rect() -> Rect2:
+	var view := get_viewport().get_visible_rect()
+	var size := view.size
+	if size.x * 3.0 > size.y * 4.0:
+		size.x = size.y * 4.0 / 3.0
+	else:
+		size.y = size.x * 3.0 / 4.0
+	return Rect2(view.position + (view.size - size) / 2.0, size)
 
 
 func _in_duel() -> bool:
@@ -178,24 +194,28 @@ func open() -> void:
 	box.set_content_margin_all(18)
 	_panel.add_theme_stylebox_override("panel", box)
 	_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_panel.custom_minimum_size = Vector2(640, 0)
+	_panel.custom_minimum_size = Vector2(620, 0)
 	add_child(_panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 8)
 	_panel.add_child(column)
 	var title := Label.new()
 	var pausing := _in_duel()
 	title.text = _t("paused") if pausing else _t("title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", GOLD)
-	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_size_override("font_size", 24)
 	column.add_child(title)
 	var tabs := TabContainer.new()
-	tabs.custom_minimum_size = Vector2(600, 330)
+	tabs.custom_minimum_size = Vector2(580, 340)   # cabe en 800x600 con titulo, notas y VOLVER
 	column.add_child(tabs)
-	tabs.add_child(_game_tab())
-	tabs.add_child(_video_tab())
-	tabs.add_child(_sound_tab())
+	tabs.add_child(_scroll(_game_tab()))
+	tabs.add_child(_scroll(_video_tab()))
+	tabs.add_child(_scroll(_sound_tab()))
+	if Paths.cmdline_value("panel-tab").is_valid_int():   # pruebas: abrir en una pestana
+		_last_tab = Paths.cmdline_value("panel-tab").to_int()
+	tabs.current_tab = clampi(_last_tab, 0, 2)
+	tabs.tab_changed.connect(func(i: int) -> void: _last_tab = i)
 	var note := Label.new()
 	note.text = _t("qualnote")
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -229,7 +249,19 @@ func _center() -> void:
 	if _panel == null:
 		return
 	_panel.reset_size()
-	_panel.position = (get_viewport().get_visible_rect().size - _panel.size) / 2.0
+	var rect := game_rect()
+	_panel.position = (rect.position + (rect.size - _panel.size) / 2.0).round()
+
+
+## Cada pestana se desliza (rueda o barra) si su contenido no cabe.
+func _scroll(tab: VBoxContainer) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = tab.name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(tab)
+	return scroll
 
 
 func close() -> void:
@@ -241,8 +273,20 @@ func close() -> void:
 		_paused.process_mode = _paused_mode
 	_paused = null
 	Input.mouse_mode = _mouse_mode
-	if _lang_changed and Game.current_game != "":
-		Game.open_title(Game.current_game)   # el titulo se vuelve a dibujar en el idioma nuevo
+
+
+## Idioma al momento: el titulo se vuelve a dibujar en el idioma nuevo y el panel se reabre
+## en la misma pestana; en el resto de pantallas los graficos con idioma cambian en su sitio.
+func _relang() -> void:
+	var screen: Node = Game._screen
+	var on_title := screen != null and is_instance_valid(screen) and screen.get_script() != null \
+			and str(screen.get_script().resource_path).ends_with("ui/title/title_screen.gd")
+	if on_title and Game.current_game != "":
+		close()
+		Game.open_title(Game.current_game)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	open()
 
 
 func _tab(name_key: String) -> VBoxContainer:
@@ -280,8 +324,9 @@ func _game_tab() -> VBoxContainer:
 	_row(tab, "lang", _choice(langs, langs.map(func(l): return LANG_NAMES[l]), Assets.text_language(),
 		func(l: String) -> void:
 			Assets.remember_language(LETTER[l])
-			_lang_changed = true
-			CardTextBuilder.restart()))
+			CardTextBuilder.restart()
+			Assets.refresh_textures()
+			_relang.call_deferred()))
 	var voices: Array = Assets.voice_languages(Game.current_game)
 	if voices.size() > 1:
 		var current: String = Assets.voice_override if Assets.voice_override != "" else Assets.voice_language(Game.current_game)
@@ -293,12 +338,13 @@ func _game_tab() -> VBoxContainer:
 		func(v: bool) -> void:
 			CardDB.ENGLISH_NAMES = v
 			_save_opt("names_eng", v)
-			Assets.flush_textures()
-			CardTextBuilder.restart()))
+			CardTextBuilder.restart()
+			Assets.refresh_textures()))
 	_row(tab, "speed", _choice([1.0, 2.0], [_t("speed_1.0"), _t("speed_2.0")], LauncherSettings.simulation_speed,
 		func(v: float) -> void:
 			LauncherSettings.simulation_speed = v
-			LauncherSettings.save_preferences()))
+			LauncherSettings.save_preferences()
+			Engine.time_scale = v if Game.current_game != "" else 1.0))
 	_row(tab, "fast", _choice([false, true], ["No", "Sí" if Assets.lang == "s" else "On"], LauncherSettings.fast_play,
 		func(v: bool) -> void:
 			LauncherSettings.fast_play = v
@@ -341,7 +387,8 @@ func _video_tab() -> VBoxContainer:
 	_row(tab, "aspect", _choice(aspects, aspects.map(func(a): return _t("aspect_" + a)), LauncherSettings.aspect,
 		func(v: String) -> void:
 			LauncherSettings.aspect = v
-			LauncherSettings.save_preferences()))
+			LauncherSettings.save_preferences()
+			Game.apply_aspect_live()))
 	_row(tab, "fpsshow", _choice([false, true], ["No", "Sí" if Assets.lang == "s" else "On"], bool(get_value("fpsshow", false)),
 		func(v: bool) -> void: _save_opt("fpsshow", v)))
 	_row(tab, "quality", _choice(["hd", "orig"], [_t("quality_hd"), _t("quality_orig")], str(get_value("quality", "hd")),
@@ -353,7 +400,7 @@ func _video_tab() -> VBoxContainer:
 		func(v: String) -> void:
 			_save_opt("cards", v)
 			HdLayer.classic = v == "classic"
-			Assets.flush_textures()))
+			Assets.refresh_textures()))
 	return tab
 
 

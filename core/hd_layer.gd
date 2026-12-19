@@ -88,17 +88,19 @@ static func change_dir(dir: String) -> void:
 	config.save(path)
 	_scanned = false
 	setup(Paths.storage_dir)
-	Assets.flush_textures()
+	Assets.refresh_textures()
 
 
-## Graficos HD u originales (MAS OPCIONES): se aplica desde la siguiente pantalla.
+## Graficos HD u originales (MAS OPCIONES): se cambia al momento en la pantalla actual.
 static func set_enabled(value: bool) -> void:
 	enabled = value
 	_scanned = false
 	if not value:
 		root = ""
 		_scanned = true
-	Assets.flush_textures()
+	else:
+		setup(Paths.storage_dir)
+	Assets.refresh_textures()
 
 
 static func cap_for_screen() -> float:
@@ -162,25 +164,39 @@ static func source_for(rel: String) -> String:
 ## transparencia) y reemplaza la imagen de esa misma textura cuando esta lista. Todo lo procesado
 ## queda en PoC Data/hd_cache, asi la proxima vez solo se lee.
 static func texture(rel: String, base: Image, base_path := "") -> Texture2D:
+	var tex := ImageTexture.new()
+	return tex if retexture(tex, rel, base, base_path) else null
+
+
+static var _job_id := 0
+
+
+## Lo mismo sobre una textura que ya existe (MAS OPCIONES en vivo). false si no hay version HD
+## (la textura no se toca). Un trabajo viejo de esa textura que termine despues se descarta.
+static func retexture(tex: ImageTexture, rel: String, base: Image, base_path := "") -> bool:
 	if not _scanned:
 		setup(Paths.storage_dir)
 	var source := source_for(rel)
 	if Paths.cmdline_value("hd-log") == "true":
 		print("HD-LOG %s %s" % [rel, "hd" if source != "" else "-"])
 	if source == "":
-		return null
+		tex.set_meta("hd_job", -1)
+		return false
 	var keyed := base.detect_alpha() != Image.ALPHA_NONE
 	var shown := base.duplicate() as Image
 	if keyed:
 		shown.fix_alpha_edges()
-	var tex := ImageTexture.create_from_image(shown)
+	tex.set_image(shown)
+	tex.set_size_override(base.get_size())
 	# Los sitios que leen pixeles (mascaras, fuentes de numeros) leen el original.
 	tex.set_meta("base_image", base)
 	tex.set_meta("hd", true)
+	_job_id += 1
+	tex.set_meta("hd_job", _job_id)
 	var cached := Paths.storage_dir.path_join("hd_cache/graficos").path_join(rel.get_basename() + "@%d.png" % int(cap))
-	_enqueue({"tex": tex, "source": source, "base": base, "base_path": base_path, "keyed": keyed,
+	_enqueue({"tex": tex, "id": _job_id, "source": source, "base": base, "base_path": base_path, "keyed": keyed,
 			"cached": cached, "size": base.get_size()})
-	return tex
+	return true
 
 
 # --- hilos de fondo ----------------------------------------------------------------------------
@@ -226,7 +242,7 @@ static func _worker() -> void:
 			continue
 		var image := _prepare(job)
 		if image != null:
-			_finish.call_deferred(job["tex"], image, job["size"])
+			_finish.call_deferred(job["tex"], image, job["size"], job["id"])
 
 
 static func _prepare(job: Dictionary) -> Image:
@@ -254,8 +270,8 @@ static func _prepare(job: Dictionary) -> Image:
 	return image
 
 
-static func _finish(tex: ImageTexture, image: Image, size: Vector2i) -> void:
-	if not is_instance_valid(tex):
+static func _finish(tex: ImageTexture, image: Image, size: Vector2i, id := -2) -> void:
+	if not is_instance_valid(tex) or (id != -2 and int(tex.get_meta("hd_job", id)) != id):
 		return
 	tex.set_image(image)
 	tex.set_size_override(size)

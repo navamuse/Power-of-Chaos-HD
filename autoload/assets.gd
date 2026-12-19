@@ -27,6 +27,7 @@ func port_label(index: int) -> String:
 var lang := "s"
 var _index := {}        # ruta relativa en minusculas -> ruta absoluta
 var _textures := {}     # ruta absoluta -> Texture2D
+var _rel_of := {}       # ruta absoluta -> ruta pedida (para cambiar de idioma en vivo)
 var _layouts := {}      # ruta absoluta -> Layout
 var _missing := {}      # Un aviso por recurso ausente, aunque se solicite cada fotograma.
 var _voice_packs := {}
@@ -192,6 +193,7 @@ func texture(rel_path: String) -> Texture2D:
 		# Detecta en C++ si el recurso usa color clave binario (alfa 0/255) para aplicar
 		# reconstrucción vectorial de bordes solo donde corresponde (nunca en alfa suave 8-bit).
 		# Joey HD: version de alta resolucion con el tamano logico del original.
+		_rel_of[path] = rel_path
 		var hd := HdLayer.texture(_relative(path), image, path)
 		if hd != null:
 			_textures[path] = hd
@@ -224,12 +226,54 @@ func forget_card(file: String) -> void:
 	for key: String in _textures.keys():
 		var k := key.replace("\\", "/").to_lower()
 		if k.ends_with("/common/card/" + file) or k.ends_with("/common/mini/" + file):
-			_textures.erase(key)
+			_refresh(key)   # la misma textura: la carta en pantalla cambia al momento
 
 
 ## Vacia la cache de texturas (por ejemplo al terminar de generar cartas con texto).
 func flush_textures() -> void:
 	_textures.clear()
+	_rel_of.clear()
+
+
+## MAS OPCIONES en tiempo real: vuelve a preparar cada textura ya cargada EN SU SITIO (la misma
+## textura que usa la pantalla), asi HD/original, cartas clasicas, nombres e idioma cambian al momento.
+func refresh_textures() -> void:
+	for path: String in _textures.keys():
+		_refresh(path)
+
+
+func _refresh(path: String) -> void:
+	var tex: Texture2D = _textures.get(path)
+	if not (tex is ImageTexture):
+		_textures.erase(path)
+		return
+	var target := path
+	var rel: String = _rel_of.get(path, "")
+	if rel != "":   # graficos con idioma: puede que ahora toque otro archivo
+		var now := resolve(rel)
+		if now != "" and now != path and not _textures.has(now):
+			target = now
+	var image := Image.load_from_file(target)
+	if image == null:
+		return
+	if target != path:
+		_textures.erase(path)
+		_rel_of.erase(path)
+		_textures[target] = tex
+		_rel_of[target] = rel
+	if HdLayer.retexture(tex, _relative(target), image, target):
+		tex.remove_meta("keyed_alpha")
+		return
+	var is_keyed := image.detect_alpha() == Image.ALPHA_BIT
+	image.fix_alpha_edges()
+	tex.set_image(image)
+	tex.set_size_override(image.get_size())
+	tex.remove_meta("hd")
+	tex.remove_meta("base_image")
+	if is_keyed:
+		tex.set_meta("keyed_alpha", true)
+	else:
+		tex.remove_meta("keyed_alpha")
 
 
 func layout(rel_txt_path: String) -> Layout:

@@ -2,7 +2,7 @@
 """
 Launcher de Power of Chaos HD (Yugi the Destiny, Kaiba the Revenge y Joey the Passion en HD sobre el port de
 Shinigamy19, MIT). Toma UNA CARPETA CON LOS JUEGOS DEL USUARIO (cada uno con su Data.dat, Voice.dat y exe) y prepara
-todo lo que el port necesita, sin distribuir nada de Konami. Crea Yugi.exe, Kaiba.exe y Joey.exe en la carpeta de
+todo lo que el port necesita, sin distribuir nada de Konami. Crea "Power of Chaos HD.exe" (selector de Yugi, Kaiba y Joey) en la carpeta de
 salida; los tres comparten PoC Data (y con ella las cartas desbloqueadas, como el "Common" del original). Trabaja por etapas; cada etapa se puede repetir y se salta si ya esta hecha.
 
   1 comprobar  verifica los archivos del juego (magia KCEJYUGI, tamanos, hash) y los guarda en importado.json
@@ -529,35 +529,35 @@ def idioma_voz(ruta):
 
 
 EXT_JUEGO = ".exe" if sys.platform == "win32" else ".x86_64"
-GAME_EXE = "Joey" + EXT_JUEGO   # el que abre el boton JUGAR si esta (si no, el primero que haya)
+NOMBRE_JUEGO = "Power of Chaos HD"   # un solo exe: abre el selector con Yugi, Kaiba y Joey
+GAME_EXE = NOMBRE_JUEGO + EXT_JUEGO
 
 
 def exes_instalados(salida):
-    return [NOMBRE_EXE[j] + EXT_JUEGO for j in JUEGOS if os.path.isfile(os.path.join(salida, NOMBRE_EXE[j] + EXT_JUEGO))]
+    return [GAME_EXE] if os.path.isfile(os.path.join(salida, GAME_EXE)) else []
 
 
 def copiar_juego(c):
     """El paquete trae el juego exportado (JoeyPassionHD.exe/.pck) en la subcarpeta 'juego' junto al launcher. Se
-    copia una vez por juego con su nombre (Yugi.exe + Yugi.pck, Kaiba.exe..., Joey.exe...): cada exe abre su juego
-    y todos usan la misma PoC Data (cartas desbloqueadas compartidas)."""
+    copia UNA vez como "Power of Chaos HD.exe" + ".pck": abre el selector de Shinigamy (Yugi, Kaiba, Joey) y los
+    tres juegos usan la misma PoC Data (cartas desbloqueadas compartidas)."""
     origen = os.path.join(AQUI, "juego")
     if not os.path.isdir(origen):
         c["log"]("  (no hay carpeta 'juego' junto al launcher: solo se preparan los datos)")
         return
-    juegos = c["datos"].get("juegos") or {"joey": None}
     n = 0
     for f in os.listdir(origen):
         src = os.path.join(origen, f)
         if not os.path.isfile(src):
             continue
         base, ext = os.path.splitext(f)
-        destinos = [NOMBRE_EXE[j] + ext for j in juegos] if base == "JoeyPassionHD" else [f]
+        destinos = [NOMBRE_JUEGO + ext] if base == "JoeyPassionHD" else [f]
         for nombre in destinos:
             dst = os.path.join(c["salida"], nombre)
             if not (os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src)):
                 shutil.copyfile(src, dst)
                 n += 1
-    c["log"]("  juego copiado: " + ", ".join(NOMBRE_EXE[j] + EXT_JUEGO for j in juegos) + " (%d archivos)" % n)
+    c["log"]("  juego copiado: %s (%d archivos)" % (GAME_EXE, n))
 
 
 def etapa_voz(c):

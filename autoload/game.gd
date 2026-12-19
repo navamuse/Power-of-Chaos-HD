@@ -157,6 +157,29 @@ func goto(screen: Node) -> void:
 		for wave in waves: wave.free()
 
 
+## MAS OPCIONES: cambia el formato (estirado / 4:3 / 4:3 con fondo) en la pantalla actual, sin
+## recargarla: se pone o se quita el marco con fondo moviendo la misma pantalla.
+func apply_aspect_live() -> void:
+	var screen := _screen
+	if not is_instance_valid(screen) or not screen.is_inside_tree():
+		return
+	var want_host := LauncherSettings.aspect == "overlay" and _overlay_key(screen) != ""
+	var has_host := is_instance_valid(_screen_host)
+	if has_host and not want_host:
+		screen.get_parent().remove_child(screen)
+		_screen_host.queue_free()
+		_screen_host = null
+		get_tree().root.add_child(screen)
+	elif want_host and not has_host:
+		screen.get_parent().remove_child(screen)
+		_screen_host = load("res://ui/duel/duel_margins.gd").new(screen, _overlay_key(screen))
+		get_tree().root.add_child(_screen_host)
+	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if want_host else LauncherSettings.gameplay_aspect()
+	if is_instance_valid(_mobile_pointer):
+		get_tree().root.move_child(_mobile_pointer, -1)
+	get_tree().root.move_child(_window_shortcuts, -1)
+
+
 ## Callers acreditados: título1e/20/13, bust4b, janken/duelo2a.
 func _scene_wipe_mode(previous: Node, following: Node) -> int:
 	if not is_instance_valid(previous): return 0x13

@@ -33,12 +33,10 @@ func _ready() -> void:
 	elif start in Game.GAMES:
 		Game.open_title(start)
 	elif _game_from_exe() != "":
-		# Power of Chaos HD: Yugi.exe, Kaiba.exe y Joey.exe abren cada uno su juego (mismo PoC Data).
+		# Un exe con nombre de juego (JoeyPassionHD.exe, Yugi.exe...) abre directo su titulo.
 		Game.open_title(_game_from_exe())
-	elif Paths.has_game("joey") and start != "launcher":
-		# Joey HD: arranca directo en el titulo de Joey, como el original (--start=launcher abre el lanzador).
-		Game.open_title("joey")
 	else:
+		# Power of Chaos HD (un solo exe): el selector de Shinigamy con Yugi, Kaiba y Joey.
 		Game.open_launcher()
 	queue_free()
 

@@ -78,13 +78,13 @@ def main():
     for f in os.listdir(build):
         shutil.copyfile(os.path.join(build, f), os.path.join(dest, "juego", f))
     with open(os.path.join(dest, "LEEME.txt"), "w", encoding="utf-8") as fh:
-        fh.write("POWER OF CHAOS HD - BETA 0.3 (Yugi the Destiny, Kaiba the Revenge y Joey the Passion)\n"
+        fh.write("POWER OF CHAOS HD - BETA 0.4 (Yugi the Destiny, Kaiba the Revenge y Joey the Passion)\n"
                  "Juego completo del port de Shinigamy19 (MIT, ver LICENSE_Shinigamy19_MIT.txt) con graficos HD, lupa (Z), pausa (P en el duelo) y opciones (boton MAS OPCIONES en el titulo o F10).\n"
                  "Hecho con ayuda de IA.\n\n"
                  "1. Pon tus juegos originales en una carpeta (cada uno en su subcarpeta, con su Data.dat, Voice.dat y su exe).\n"
                  "2. Abre ABRIR_LAUNCHER.bat (necesita Python 3 instalado).\n"
                  "3. Elige la carpeta de los juegos y la carpeta donde instalar, y pulsa INSTALAR. La interfaz se pasa a HD con Real-ESRGAN: con los 3 juegos tarda varias horas.\n"
-                 "4. En la carpeta de instalacion quedan Yugi.exe, Kaiba.exe y Joey.exe. Comparten las cartas desbloqueadas, como el original.\n"
+                 "4. En la carpeta de instalacion queda Power of Chaos HD.exe: abre el selector de Yugi, Kaiba y Joey. Comparten las cartas desbloqueadas, como el original.\n"
                  "(Opcional) Si tienes las fuentes TCG de Yu-Gi-Oh!, copialas en la carpeta 'fuentes' (no se distribuyen); si no, se usa Crimson Text (OFL).\n"
                  "No incluye material de Konami: todo sale de TUS juegos.\n")
     zp = os.path.join(a.salida, NOMBRE + (" (personal)" if a.personal else "") + ".zip")

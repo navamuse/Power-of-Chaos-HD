@@ -120,3 +120,8 @@ Según el plano del usuario (pizarra "Guía del nuevo launcher de Joey HD"):
 - Los 3 juegos traen lo que tenía Joey HD: HD, lupa (Z), pausa (P), MÁS OPCIONES (F10), cartas con texto TCG.
 - La clave verde (fix_green) queda solo para Joey: en Yugi y Kaiba el verde puro es parte del dibujo.
 - Probado aquí: conversión de los 3, duelos deterministas completos en Yugi y Kaiba, títulos de Yugi y Kaiba con MÁS OPCIONES, launcher por línea de comandos con los 3 juegos. Falta que el usuario lo pruebe en Windows.
+
+## Power of Chaos HD beta 0.4 (19-12-2026) — por probar
+- Un solo exe ("Power of Chaos HD.exe") que abre el selector de Shinigamy (Yugi / Kaiba / Joey + ENTRAR). Un exe con nombre de juego (JoeyPassionHD.exe) sigue abriendo su titulo directo.
+- MAS OPCIONES: boton y panel dentro del cuadro 4:3 (tambien en "4:3 con fondo"); cada pestaña con deslizador; VOLVER siempre visible.
+- Cambios al momento: graficos HD/originales, cartas normales/clasicas, nombres, idioma (el titulo se redibuja), formato de imagen, velocidad. Las texturas se rehacen en su sitio (Assets.refresh_textures / HdLayer.retexture).
