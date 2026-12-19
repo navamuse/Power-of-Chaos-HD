@@ -62,7 +62,11 @@ def buscar(carpeta, nombre):
     """Busca un archivo sin importar mayusculas/minusculas."""
     if not os.path.isdir(carpeta):
         return ""
-    for f in os.listdir(carpeta):
+    try:
+        archivos = os.listdir(carpeta)
+    except OSError:   # carpetas de Windows sin permiso (p. ej. "Configuracion local"): se saltan
+        return ""
+    for f in archivos:
         if f.lower() == nombre.lower():
             return os.path.join(carpeta, f)
     return ""
@@ -974,7 +978,10 @@ def ventana():
     if data.get() and os.path.isfile(data.get()):   # version anterior: guardaba el Data.dat de Joey
         data.set(os.path.dirname(os.path.dirname(data.get())))
     if not data.get():   # lo habitual: el launcher esta junto a los juegos
+        casa = os.path.normcase(os.path.expanduser("~"))
         for d in (os.path.dirname(AQUI), os.path.dirname(os.path.dirname(AQUI))):
+            if os.path.normcase(d) == casa or len(d) <= 3:   # nunca recorrer toda la carpeta del usuario ni un disco
+                continue
             if detectar_juegos(d):
                 data.set(d); break
     marcas = {4: tk.BooleanVar(value=True), 5: tk.BooleanVar(value=True), 6: tk.BooleanVar(value=True),
