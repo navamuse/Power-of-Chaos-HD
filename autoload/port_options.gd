@@ -68,6 +68,7 @@ var _panel: PanelContainer
 var _fps_label: Label
 var _lang_changed := false
 var _last_tab := 0
+var _layout_key := Vector4.ZERO
 var _paused: Node = null
 var _paused_mode := Node.PROCESS_MODE_INHERIT
 var _mouse_mode := Input.MOUSE_MODE_VISIBLE
@@ -133,8 +134,12 @@ func _process(_delta: float) -> void:
 			and str(screen.get_script().resource_path).ends_with("ui/title/title_screen.gd")
 	_button.visible = on_title and (_panel == null or not _panel.visible)
 	_button.position = game_rect().position + Vector2(10, 10)
+	# Solo se recoloca si cambia la ventana o el tamano del panel (rehacerlo cada fotograma lo trababa).
 	if _panel != null and _panel.visible:
-		_center()
+		var key := Vector4(get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y, _panel.size.x, _panel.size.y)
+		if key != _layout_key:
+			_layout_key = key
+			_center()
 	_button.text = _t("more")
 	_fps_label.visible = bool(get_value("fpsshow", false))
 	if _fps_label.visible:
@@ -248,7 +253,8 @@ func open() -> void:
 func _center() -> void:
 	if _panel == null:
 		return
-	_panel.reset_size()
+	if _panel.size != _panel.get_combined_minimum_size():
+		_panel.reset_size()
 	var rect := game_rect()
 	_panel.position = (rect.position + (rect.size - _panel.size) / 2.0).round()
 
