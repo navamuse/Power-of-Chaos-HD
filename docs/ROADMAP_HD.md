@@ -127,3 +127,8 @@ Según el plano del usuario (pizarra "Guía del nuevo launcher de Joey HD"):
 - Cambios al momento: graficos HD/originales, cartas normales/clasicas, nombres, idioma (el titulo se redibuja), formato de imagen, velocidad. Las texturas se rehacen en su sitio (Assets.refresh_textures / HdLayer.retexture).
 
 - PENDIENTE (19-12-2026): fondos con verde cuando salen las reacciones de Joey (clave verde en HD). Se arregla junto con las reacciones de Joey.
+
+## Idea a futuro (20-12-2026): pantalla ancha 16:9
+- Objetivo: modo 16:9 de verdad, al estilo de los Yu-Gi-Oh! modernos (aprovechar el espacio extra, p. ej. panel lateral con el detalle de la carta y el tablero más amplio), con diseño propio y manteniendo el 4:3 original como opción.
+- Fondos ensanchados con IA (outpainting) en la instalación de cada jugador, desde sus archivos; interfaz reacomodada por reglas por pantalla (sin dibujar a mano).
+- Orden: menús → resto de pantallas → duelo. Va después de la sesión de bugs.
