@@ -438,6 +438,68 @@ def asegurar_realesrgan(c):
     return exe
 
 
+CUGAN_BASE = "https://github.com/nihui/realcugan-ncnn-vulkan/releases/download/20220728/realcugan-ncnn-vulkan-20220728-%s.zip"
+CUGAN_SO = {"win32": "windows", "linux": "ubuntu", "darwin": "macos"}
+
+
+def asegurar_realcugan(c):
+    """Real-CUGAN (nihui, MIT): mas fiel al original y mas rapido que el modelo anterior. Se baja de su release
+    oficial de GitHub. Devuelve la ruta o "" (entonces se usa Real-ESRGAN como antes)."""
+    if not c.get("descargar", True):
+        return ""
+    dest = os.path.join(c["salida"], "herramientas", "realcugan")
+    exe_nm = "realcugan-ncnn-vulkan" + (".exe" if sys.platform == "win32" else "")
+
+    def buscar_exe():
+        for raiz, _, fs in os.walk(dest):
+            if exe_nm in fs and os.path.isdir(os.path.join(raiz, "models-se")):
+                return os.path.join(raiz, exe_nm)
+        return ""
+    ya = buscar_exe() if os.path.isdir(dest) else ""
+    if ya:
+        return ya
+    so = CUGAN_SO.get(sys.platform)
+    if not so:
+        return ""
+    try:
+        import urllib.request
+        import zipfile
+        url = CUGAN_BASE % so
+        os.makedirs(dest, exist_ok=True)
+        zp = os.path.join(dest, "realcugan.zip")
+        c["log"]("  descargando Real-CUGAN de " + url)
+        urllib.request.urlretrieve(url, zp)
+        h = hashlib.sha256(open(zp, "rb").read()).hexdigest()
+        c["datos"].setdefault("descargas", {})["realcugan"] = {"url": url, "sha256": h}
+        with zipfile.ZipFile(zp) as z:
+            z.extractall(dest)
+        os.remove(zp)
+        exe = buscar_exe()
+        if exe and sys.platform != "win32":
+            os.chmod(exe, 0o755)
+        if exe:
+            c["log"]("  Real-CUGAN listo (sha256 " + h[:16] + "...)")
+        return exe
+    except Exception as e:
+        c["log"]("  no pude descargar Real-CUGAN (%s); uso Real-ESRGAN" % e)
+        return ""
+
+
+def ruta_xbrz():
+    """xbrz_cli (GPL v3, fuente en la carpeta xbrz del paquete): escala las imagenes muy pequenas."""
+    exe = os.path.join(AQUI, "xbrz", "xbrz_cli" + (".exe" if sys.platform == "win32" else ""))
+    return exe if os.path.isfile(exe) else ""
+
+
+def motor_ia(c):
+    """(argumentos de la IA para las etapas de cartas e interfaz): Real-CUGAN si esta; si no, Real-ESRGAN."""
+    if c.get("realcugan") is None:
+        c["realcugan"] = asegurar_realcugan(c)
+    if c.get("realcugan"):
+        return ["--exe", c["realcugan"], "--motor", "cugan"]
+    return ["--exe", c["realesrgan"]] if c.get("realesrgan") else []
+
+
 def etapa_cartas_hd(c):
     asegurar_paquetes(c["log"])
     if not c.get("realesrgan") and c.get("descargar", True):
@@ -459,8 +521,9 @@ def etapa_cartas_hd(c):
     hd = os.path.join(c["salida"], "cartas_hd")
     base = os.path.join(c["salida"], "cartas_base")
     args = [os.path.join(AQUI, "joey_upscale.py"), bmps, hd]
-    if c.get("realesrgan"):
-        args += ["--exe", c["realesrgan"]]
+    ia = motor_ia(c)
+    if ia:
+        args += ia
     else:
         args += ["--sin-ia"]
         c["log"]("  aviso: sin Real-ESRGAN las cartas salen con escalado normal (mas borrosas)")
@@ -609,7 +672,7 @@ def etapa_interfaz(c):
         base = [os.path.join(AQUI, "joey_upscale_ui.py"), dat, out]
         if c.get("limite"):
             base += ["--limit", str(c["limite"])]
-        modo = ["--exe", c["realesrgan"]] if c.get("realesrgan") else ["--sin-ia"]
+        modo = (motor_ia(c) or ["--sin-ia"]) + (["--xbrz", ruta_xbrz()] if ruta_xbrz() else [])
         c["log"]("  %s: escalando la interfaz (puede tardar mucho con IA)..." % NOMBRE_EXE[juego])
         try:
             rapido = ["--rapido", "--lote", "20"] if c.get("rapido") else ["--lote", "5"]
@@ -620,7 +683,7 @@ def etapa_interfaz(c):
         except RuntimeError as e:
             if "--sin-ia" in modo:
                 raise
-            c["log"]("  Real-ESRGAN fallo (%s); repito con escalado normal" % str(e).splitlines()[-1])
+            c["log"]("  la IA fallo (%s); repito con escalado normal" % str(e).splitlines()[-1])
             py(*(base + ["--sin-ia"]), contar=(out, total))
         if juego == "joey":
             py(os.path.join(AQUI, "fix_manual.py"), dat, out)

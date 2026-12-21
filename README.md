@@ -25,6 +25,7 @@ You need **your own copies** of the games.
 ### Credits and license
 - Original port: Copyright (c) 2026 Shinigamy19, MIT license (see [`LICENSE`](LICENSE)). Its original README: [`README_SHINIGAMY19.md`](README_SHINIGAMY19.md).
 - HD layer, launcher and changes: navamuse, made with the help of AI. Technical notes: [`README_JOEY_HD.md`](README_JOEY_HD.md).
+- HD upscaling: [Real-CUGAN](https://github.com/nihui/realcugan-ncnn-vulkan) by nihui (MIT) and [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by xinntao (BSD-3-Clause), downloaded by the launcher from their official releases; very small images use [xBRZ](https://sourceforge.net/projects/xbrz/) by Zenju (GPL v3, source in `tools/launcher/xbrz`).
 - Crimson Text font: SIL Open Font License 1.1.
 - This repository contains **no** data from the original games (images, voices, music, text, executables or the official fonts).
 - Yu-Gi-Oh! and Power of Chaos are trademarks of their respective owners. This is an unofficial fan project.
@@ -56,6 +57,7 @@ Necesitas **tus propias copias** de los juegos.
 ### Créditos y licencia
 - Port original: Copyright (c) 2026 Shinigamy19, licencia MIT (ver [`LICENSE`](LICENSE)). Su README original: [`README_SHINIGAMY19.md`](README_SHINIGAMY19.md).
 - Capa HD, launcher y cambios: navamuse, con ayuda de IA. Notas técnicas: [`README_JOEY_HD.md`](README_JOEY_HD.md).
+- Escalado HD: [Real-CUGAN](https://github.com/nihui/realcugan-ncnn-vulkan) de nihui (MIT) y [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) de xinntao (BSD-3-Clause), que el launcher baja de sus páginas oficiales; las imágenes muy pequeñas usan [xBRZ](https://sourceforge.net/projects/xbrz/) de Zenju (GPL v3, código en `tools/launcher/xbrz`).
 - Fuente Crimson Text: SIL Open Font License 1.1.
 - Este repositorio **no** contiene datos de los juegos originales (imágenes, voces, música, texto, ejecutables ni las fuentes oficiales).
 - Yu-Gi-Oh! y Power of Chaos son marcas de sus respectivos propietarios. Este es un proyecto no oficial hecho por fans.

@@ -1,0 +1,10 @@
+xbrz_cli - escala las imagenes muy pequenas (numeros, letras, iconos, chispas) con xBRZ, para el launcher
+de Power of Chaos HD.
+
+xBRZ: "Scale by rules", de Zenju (xbrz.cpp, xbrz.h, xbrz_config.h, xbrz_tools.h; copia tomada de
+https://github.com/ioistired/xbrz.py, version 1.8). Licencia GNU GPL v3: ver License.txt.
+xbrz_cli.cpp (el programa de linea de comandos) tambien es GPL v3. El codigo fuente completo esta en esta
+misma carpeta. xbrz_cli.exe (Windows) y xbrz_cli (Linux) son ese codigo compilado:
+  Windows: x86_64-w64-mingw32-g++ -O2 -std=c++17 -static -s -o xbrz_cli.exe xbrz_cli.cpp
+  Linux:   g++ -O2 -std=c++17 -o xbrz_cli xbrz_cli.cpp
+El launcher lo usa como un programa aparte (no forma parte del codigo MIT del launcher).

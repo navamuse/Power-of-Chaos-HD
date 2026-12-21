@@ -35,7 +35,7 @@ OCULTOS = ["PIL.Image", "PIL.ImageDraw", "PIL.ImageFont", "PIL.ImageOps", "PIL.I
 SCRIPTS = ["fix_manual.py", "generar_clasicas.py", "joey_cartas_json.py", "joey_cartas_lote.py", "joey_cartas_texto.py",
            "joey_extract.py", "joey_glosario.py", "joey_hd_faltantes.py", "joey_upscale.py", "joey_upscale_fondos.py",
            "joey_upscale_ui.py", "joey_yga.py", "poc_convert.py", "fix_green.py"]
-CARPETAS = ["pocextract"]   # Joey HD: extractor del port de Shinigamy19 (MIT), viaja junto al .exe
+CARPETAS = ["xbrz", "pocextract"]   # Joey HD: extractor del port de Shinigamy19 (MIT), viaja junto al .exe
 
 
 def main():

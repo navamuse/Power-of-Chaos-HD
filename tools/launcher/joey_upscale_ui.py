@@ -175,6 +175,52 @@ def quitar_relleno(big, pad, scale):
     return big.crop((px * scale, py * scale, big.width - px * scale, big.height - py * scale))
 
 
+MOTOR = "esrgan"
+
+
+def cmd_ia(exe, model, scale, inp, out, tile, jobs):
+    """Linea de comando de la IA: Real-CUGAN conservador (-n -1, modelos 'se') o Real-ESRGAN."""
+    if MOTOR == "cugan":
+        return [exe, "-i", inp, "-o", out, "-n", "-1", "-s", str(scale), "-m", "models-se",
+                "-t", str(max(32, tile)), "-j", jobs, "-f", "png"]
+    return [exe, "-i", inp, "-o", out, "-n", model, "-s", str(scale), "-t", str(tile), "-j", jobs, "-f", "png"]
+
+
+def pequena(rgb):
+    """Imagenes muy pequenas (numeros, letras, iconos, chispas): ahi la IA borronea o inventa; va xBRZ."""
+    return rgb.width * rgb.height <= 64 * 64 or min(rgb.width, rgb.height) <= 20
+
+
+def xbrz_lote(xbrz, scale, lista):
+    """lista: [(rgb, mask, dest)]. Escala con xbrz_cli (formato XBZ1 + RGBA) y guarda los PNG. Devuelve cuantas salieron."""
+    import struct
+    import numpy as np
+    tmp = tempfile.mkdtemp(prefix="joey_xbrz_")
+    try:
+        with open(os.path.join(tmp, "lista.txt"), "w", encoding="utf-8") as fl:
+            for k, (rgb, mask, dest) in enumerate(lista):
+                im = rgb.convert("RGBA"); im.putalpha(mask)
+                with open(os.path.join(tmp, "%05d.in" % k), "wb") as f:
+                    f.write(b"XBZ1" + struct.pack("<II", im.width, im.height) + im.tobytes())
+                fl.write(os.path.join(tmp, "%05d.in" % k) + "\t" + os.path.join(tmp, "%05d.out" % k) + "\n")
+        subprocess.run([xbrz, str(scale), os.path.join(tmp, "lista.txt")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       creationflags=(0x08000000 if sys.platform == "win32" else 0))
+        n = 0
+        for k, (rgb, mask, dest) in enumerate(lista):
+            fo = os.path.join(tmp, "%05d.out" % k)
+            if not os.path.isfile(fo):
+                continue
+            d = open(fo, "rb").read(); w, h = struct.unpack("<II", d[4:12])
+            out = Image.frombytes("RGBA", (w, h), d[12:])
+            if mask.getextrema() == (255, 255):
+                out.putalpha(255)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            out.save(dest); n += 1
+        return n
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def esrgan_una(exe, model, scale, rgb, tile, gpu="auto"):
     """Pasa UNA imagen por Real-ESRGAN (con relleno si es muy chica). Devuelve la imagen o None."""
     pad_img, pad = rellenar(rgb)
@@ -182,8 +228,7 @@ def esrgan_una(exe, model, scale, rgb, tile, gpu="auto"):
     to = tempfile.mkdtemp(prefix="joey_ui_out_")
     try:
         pad_img.save(os.path.join(ti, "a.png"))
-        cmd = [exe, "-i", os.path.join(ti, "a.png"), "-o", os.path.join(to, "a.png"), "-n", model,
-               "-s", str(scale), "-t", str(tile), "-j", "1:1:1", "-g", str(gpu)]
+        cmd = cmd_ia(exe, model, scale, os.path.join(ti, "a.png"), os.path.join(to, "a.png"), tile, "1:1:1") + ["-g", str(gpu)]
         subprocess.run(cmd, cwd=os.path.dirname(os.path.abspath(exe)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=(0x08000000 if sys.platform=="win32" else 0))
         res = os.path.join(to, "a.png")
         if not os.path.isfile(res):
@@ -208,6 +253,9 @@ def main():
     ap.add_argument("salida")
     ap.add_argument("--exe")
     ap.add_argument("--model", default="realesrgan-x4plus-anime")
+    ap.add_argument("--motor", choices=("esrgan", "cugan"), default="esrgan",
+                    help="cugan: Real-CUGAN conservador (mas fiel y rapido); esrgan: Real-ESRGAN")
+    ap.add_argument("--xbrz", default="", help="ruta a xbrz_cli: las imagenes muy pequenas se escalan con xBRZ (pixel art)")
     ap.add_argument("--scale", type=int, default=4, choices=(2, 3, 4))
     ap.add_argument("--solo", action="append", default=[])
     ap.add_argument("--sin-ia", action="store_true")
@@ -308,7 +356,7 @@ def main():
     cache = a.cache or os.path.join(os.path.dirname(os.path.abspath(a.salida)), "_cache_ia")   # fuera de interfaz_hd
     usar_cache = not a.sin_ia and not a.rehacer and not a.reparar
     def clave(rgb, mask):
-        h = hashlib.md5(); h.update(f"{a.model}|{a.scale}|{rgb.size}".encode())
+        h = hashlib.md5(); h.update(f"{a.motor if a.motor == 'cugan' else a.model}|{a.scale}|{rgb.size}".encode())
         h.update(rgb.tobytes()); h.update(mask.tobytes())
         return os.path.join(cache, h.hexdigest() + ".png")
     items = {}
@@ -332,6 +380,19 @@ def main():
         if usar_cache and os.path.isfile(items[i][2]):
             os.makedirs(cache, exist_ok=True)
             shutil.copyfile(items[i][2], clave(items[i][0], items[i][1]))
+    global MOTOR
+    MOTOR = a.motor
+    if a.xbrz and os.path.isfile(a.xbrz) and not a.sin_ia:
+        chicas = [i for i in items if pequena(items[i][0])]
+        if chicas:
+            hechas = xbrz_lote(a.xbrz, a.scale, [items[i] for i in chicas])
+            if hechas == len(chicas):
+                for i in chicas:
+                    a_cache(i)
+                    del items[i]
+                print(f"{hechas} imagenes pequenas escaladas con xBRZ (pixel art, sin IA).")
+            else:
+                print(f"xBRZ no termino ({hechas}/{len(chicas)}): esas van por la IA.")
     keys = list(items)
     pads = {}
     done = 0
@@ -350,8 +411,8 @@ def main():
                 for i in chunk:
                     pads[i] = rellenar(items[i][0])
                     pads[i][0].save(os.path.join(tmp_in, f"{i:05d}.png"))
-                cmd = [a.exe, "-i", tmp_in, "-o", tmp_out, "-n", a.model, "-s", str(a.scale), "-f", "png",
-                       "-t", str(a.tile or (256 if a.rapido else 64)), "-j", "1:2:2" if a.rapido else "1:1:1"]
+                cmd = cmd_ia(a.exe, a.model, a.scale, tmp_in, tmp_out, a.tile or (256 if a.rapido else 64),
+                             "1:2:2" if a.rapido else "1:1:1")
                 q = None if a.debug else subprocess.DEVNULL
                 rc = subprocess.run(cmd, cwd=os.path.dirname(os.path.abspath(a.exe)), stdout=q, stderr=q, creationflags=(0x08000000 if sys.platform=="win32" else 0)).returncode
                 if a.debug:

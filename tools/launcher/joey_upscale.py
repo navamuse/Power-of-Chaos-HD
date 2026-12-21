@@ -108,6 +108,7 @@ def main():
     ap.add_argument("salida", help="carpeta donde quedarán los .png finales")
     ap.add_argument("--exe", help="ruta a realesrgan-ncnn-vulkan.exe")
     ap.add_argument("--model", default="realesrgan-x4plus-anime")
+    ap.add_argument("--motor", choices=("esrgan", "cugan"), default="esrgan", help="cugan: Real-CUGAN conservador")
     ap.add_argument("--scale", type=int, default=4, choices=(2, 3, 4))
     ap.add_argument("--limit", type=int, default=0, help="procesar solo las primeras N imágenes")
     ap.add_argument("--zonas", choices=("minimo", "todo"), default="minimo",
@@ -153,8 +154,9 @@ def main():
 
         if not a.sin_ia:
             print("Reescalando con Real-ESRGAN (puede tardar)…")
-            cmd = [a.exe, "-i", tmp_in, "-o", tmp_ai, "-n", a.model,
-                   "-s", str(a.scale), "-f", "png"]
+            cmd = ([a.exe, "-i", tmp_in, "-o", tmp_ai, "-n", "-1", "-s", str(a.scale), "-m", "models-se", "-f", "png"]
+                   if a.motor == "cugan" else
+                   [a.exe, "-i", tmp_in, "-o", tmp_ai, "-n", a.model, "-s", str(a.scale), "-f", "png"])
             r = subprocess.run(cmd, cwd=os.path.dirname(os.path.abspath(a.exe)), creationflags=(0x08000000 if sys.platform=="win32" else 0))
             if r.returncode != 0:
                 sys.exit(f"Real-ESRGAN terminó con error (código {r.returncode}).")
