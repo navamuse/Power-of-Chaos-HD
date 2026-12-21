@@ -140,10 +140,11 @@ static func source_for(rel: String) -> String:
 		return ""
 	var file := rel.get_file()
 	if rel.begins_with("common/card/") or rel.begins_with("common/mini/"):
-		if file == "card_ura.png" and rel.begins_with("common/mini/"):
-			return _index.get("cartas_hd/card_ura.png", "")
+		# Clasicas primero: tambien el reverso chico (mano del rival y cartas boca abajo en el campo).
 		if classic and _index.has("cartas_clasicas/" + file):
 			return _index["cartas_clasicas/" + file]
+		if file == "card_ura.png" and rel.begins_with("common/mini/"):
+			return _index.get("cartas_hd/card_ura.png", "")
 		var lang := Assets.text_language()
 		var composed: String = _index.get("cartas_texto/%s/%s" % [lang, file], "")
 		if composed == "":
