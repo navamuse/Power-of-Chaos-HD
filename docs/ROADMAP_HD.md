@@ -133,3 +133,8 @@ Según el plano del usuario (pizarra "Guía del nuevo launcher de Joey HD"):
 - Fondos ensanchados con IA (outpainting) en la instalación de cada jugador, desde sus archivos; interfaz reacomodada por reglas por pantalla (sin dibujar a mano).
 - Orden: menús → resto de pantallas → duelo. Va después de la sesión de bugs.
 
+
+## Despues de la sesion de bugs y la beta 0.5: mas sistemas (21-12-2026)
+- Pedido en GitHub (issue #1, mrdeathjr28): version para Linux en AppImage.
+- Juego: exportar Godot para Linux (y empaquetar como AppImage). Launcher: adaptar rutas/nombres de exe y usar las versiones Linux de Real-ESRGAN/Real-CUGAN/xBRZ. Se puede probar directo en el entorno de Claude (es Linux).
+- Despues evaluar otros sistemas (p. ej. macOS) segun lo que pida la gente.

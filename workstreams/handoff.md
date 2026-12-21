@@ -28,7 +28,8 @@ type: project
 4. Mandar cartas HD de juegos modernos con la MISMA ilustracion que en Power of Chaos (monstruos con caras/manos, alguna magica o trampa) para medir los modelos solo en la ilustracion (uso privado, no van al launcher ni a GitHub).
 5. Sesion de bugs: fondos verdes con las reacciones de Joey; duelo completo de Kaiba; cartas compartidas entre juegos; opciones en vivo en un duelo; lo que reporten en Quiver/GitHub.
 6. Beta 0.5 (titulo de ventana "Power of Chaos HD", rotura HD, arreglos de la sesion de bugs) -> nueva Release; opcional quitar "Pre-release".
-7. Opcional: mensaje a Shinigamy19 (ofrecido, en ingles); repo viejo joey-the-passion-hd con rutas personales (decidir).
+7. Despues de los bugs/beta 0.5: version Linux (AppImage) pedida en el issue #1; luego otros sistemas.
+8. Opcional: mensaje a Shinigamy19 (ofrecido, en ingles); repo viejo joey-the-passion-hd con rutas personales (decidir).
 
 ### Lo siguiente
 0. BUG visto por el usuario (19-12): algunos fondos de Joey salen verdes cuando aparece Joey con sus reacciones. Revisar la clave verde (fix_green.py, solo Joey) y como la capa HD aplica la transparencia del original a esas caras/fondos. Hacerlo junto con las reacciones de Joey.
