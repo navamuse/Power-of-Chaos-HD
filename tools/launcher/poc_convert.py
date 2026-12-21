@@ -297,8 +297,11 @@ def main() -> int:
     # que es lo que el propio port hace cuando falta: probado, los duelos de Kaiba corren completos.
 
     # Clave verde (las caras usan varios verdes: (0,255,6), (0,255,12), (11,246,0)...)
-    import subprocess
-    subprocess.run([sys.executable, str(Path(__file__).with_name("fix_green.py")), str(out)], check=False)
+    # Llamada directa (no subprocess): dentro del launcher .exe, sys.executable es el propio launcher
+    # y no Python, asi que el subproceso no corria y la clave verde de Joey no se quitaba (bug 21-12-2026).
+    sys.path.insert(0, str(Path(__file__).parent))
+    import fix_green
+    fix_green.run(str(out))
 
     print("voces...")
     vm_path = out / "voice_manifest.json"

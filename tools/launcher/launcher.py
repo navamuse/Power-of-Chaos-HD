@@ -677,6 +677,14 @@ def etapa_port(c):
         os.rmdir(os.path.join(poc, "temp"))
     except OSError:
         pass
+    # Clave verde de Joey siempre al final (rapido, no toca lo ya limpio). Arregla tambien instalaciones
+    # hechas con el launcher .exe antes del 21-12-2026, donde no se aplicaba (fondos verdes en Joey).
+    if os.path.isdir(os.path.join(res, "joey")):
+        sys.path.insert(0, AQUI)
+        import fix_green
+        n = len(fix_green.run(res))
+        if n:
+            c["log"]("  quitado el verde de la clave en %d graficos de Joey" % n)
     with open(os.path.join(poc, "hd.cfg"), "w", encoding="utf-8") as f:
         f.write('[hd]\n\ndir="%s"\nenabled=true\n' % c["salida"].replace("\\", "/"))
     # Idioma del juego = idioma de texto elegido en el launcher (el port lo lee de content.cfg).

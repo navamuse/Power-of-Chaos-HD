@@ -32,7 +32,7 @@ type: project
 8. Opcional: mensaje a Shinigamy19 (ofrecido, en ingles); repo viejo joey-the-passion-hd con rutas personales (decidir).
 
 ### Lo siguiente
-0. BUG visto por el usuario (19-12): algunos fondos de Joey salen verdes cuando aparece Joey con sus reacciones. Revisar la clave verde (fix_green.py, solo Joey) y como la capa HD aplica la transparencia del original a esas caras/fondos. Hacerlo junto con las reacciones de Joey.
+0. CAUSA ENCONTRADA (21-12): con el launcher .exe, poc_convert llamaba a fix_green con sys.executable (el propio .exe) y la clave verde de Joey nunca se aplicaba. Arreglado: llamada directa + clave siempre al final de la etapa port. FALTA que el usuario lo confirme. (Antes: algunos fondos de Joey salen verdes cuando aparece Joey con sus reacciones. Revisar la clave verde (fix_green.py, solo Joey) y como la capa HD aplica la transparencia del original a esas caras/fondos. Hacerlo junto con las reacciones de Joey.
 1. Resultados de la prueba: cache ("imagenes repetidas copiadas"), modo rapido (¿traba el PC?), revision final, selector, duelo completo de Kaiba, cartas compartidas, opciones en vivo en un duelo.
 2. Crear repositorio propio en GitHub (privado primero, ej. power-of-chaos-hd; el usuario lo crea vacio) y subir joey_hd con historial limpio; luego Release con "Power of Chaos HD (exe).zip".
 3. Repo viejo navamuse/joey-the-passion-hd: tiene docs/registro_sonidos_original_07-11.txt con rutas personales (pendiente decision del usuario).
