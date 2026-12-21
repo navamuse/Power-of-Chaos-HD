@@ -164,7 +164,20 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 			var image := Assets.image_of(texture).duplicate() as Image
 			if hand: image.resize(int(Geometry.HAND_SIZE.x), int(Geometry.HAND_SIZE.y), Image.INTERPOLATE_NEAREST)
 			for turn in (flags & 1) + p * 2: image.rotate_90(CLOCKWISE)
-			d["break_texture"] = ImageTexture.create_from_image(image)
+			var broken := ImageTexture.create_from_image(image)
+			# HD: los trozos (4x2 del original) se cortan de la carta HD. Misma textura "tamano original"
+			# (size_override), asi las regiones, posiciones y el movimiento del exe no cambian.
+			if texture.has_meta("hd"):
+				var hd := texture.get_image()
+				if hd != null and hd.get_width() > image.get_width():
+					hd = hd.duplicate() as Image
+					if hd.is_compressed(): hd.decompress()
+					var factor := float(hd.get_width()) / float(Assets.image_of(texture).get_width())
+					if hand: hd.resize(int(Geometry.HAND_SIZE.x * factor), int(Geometry.HAND_SIZE.y * factor), Image.INTERPOLATE_LANCZOS)
+					for turn in (flags & 1) + p * 2: hd.rotate_90(CLOCKWISE)
+					broken = ImageTexture.create_from_image(hd)
+					broken.set_size_override(image.get_size())
+			d["break_texture"] = broken
 		if _break_noise.is_empty():
 			# 52d6f0 explicitly calls srand(0), then stores low bytes of rand().
 			var state := 0
