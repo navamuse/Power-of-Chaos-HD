@@ -1,0 +1,56 @@
+name: "Bug report / Reportar un bug"
+description: "Something doesn't work in the game or the launcher / Algo no funciona en el juego o en el launcher"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't attach game files (Data.dat, Voice.dat, images or exes from the original games).
+        ¡Gracias por reportar! Por favor no adjuntes archivos de los juegos (Data.dat, Voice.dat, imágenes o exe de los juegos originales).
+  - type: dropdown
+    id: donde
+    attributes:
+      label: "Where does it happen? / ¿Dónde pasa?"
+      options:
+        - "Launcher (installation / instalación)"
+        - "Yugi the Destiny"
+        - "Kaiba the Revenge"
+        - "Joey the Passion"
+        - "Game selector / Selector de juegos"
+        - "Not sure / No estoy seguro"
+    validations:
+      required: true
+  - type: textarea
+    id: que
+    attributes:
+      label: "What happened? / ¿Qué pasó?"
+      description: "What you did, what you expected and what you saw instead. / Qué hiciste, qué esperabas y qué pasó."
+      placeholder: "Ex: In a duel against Kaiba, when I attack with... / Ej: En un duelo contra Kaiba, al atacar con..."
+    validations:
+      required: true
+  - type: textarea
+    id: captura
+    attributes:
+      label: "Screenshot or video / Captura o video"
+      description: "Drag images here. / Arrastra las imágenes aquí."
+  - type: textarea
+    id: registro
+    attributes:
+      label: "Launcher log (only if the problem was during installation) / Registro del launcher (solo si fue al instalar)"
+      description: "In the launcher, click 'Ver registro' and paste it here. / En el launcher, pulsa 'Ver registro' y pégalo aquí."
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: "Version / Versión"
+      placeholder: "v0.4-beta"
+  - type: input
+    id: idioma
+    attributes:
+      label: "Language of your games / Idioma de tus juegos"
+      placeholder: "Español, English, Français..."
+  - type: input
+    id: so
+    attributes:
+      label: "Windows version / Versión de Windows"
+      placeholder: "Windows 11"
