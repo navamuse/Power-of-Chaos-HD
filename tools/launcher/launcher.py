@@ -964,7 +964,7 @@ TXT = {
     "es": {
         "idioma": "Idioma del launcher", "sub": "Prepara Yugi, Kaiba y Joey en HD a partir de TUS juegos. Tarda varias horas y se hace una sola vez.",
         "p1": "Herramientas", "p2": "Tus archivos del juego", "p3": "Qué crear", "p4": "Instalar en",
-        "re": "Real-ESRGAN (escalado con IA)", "py": "Python: Pillow · NumPy · OpenCV",
+        "re": "Escalado HD: Real-CUGAN + xBRZ", "cugan_baja": "se descarga al instalar (~46 MB)", "py": "Python: Pillow · NumPy · OpenCV",
         "ok": "instalado", "falta": "no instalado", "buscando": "buscando...", "instalando": "instalando...",
         "b_inst": "Instalar", "ex": "Examinar...", "cambiar": "Cambiar...",
         "data": "Carpeta de los juegos", "encontrados": "encontrados: ", "sin_juegos": "no hay juegos de Power of Chaos en esa carpeta", "voice": "Voice.dat", "voice_nota": "(solo versión español o inglés)", "voice2": "Voice.dat adicional (opcional)", "b_voces": "Solo agregar voces", "b_rep": "Verificar y reparar", "aviso": "Terminó, pero la revisión final encontró problemas. Pulsa \"Verificar y reparar\" para arreglarlos.", "rep_nada": "No hay una instalación en esa carpeta para verificar", "voz_igual": "Los dos Voice.dat son del mismo idioma: elige uno español y otro inglés", "falta_voz": "Elige al menos un Voice.dat", "texto": "Texto por defecto",
@@ -985,7 +985,7 @@ TXT = {
     "en": {
         "idioma": "Launcher language", "sub": "Builds Yugi, Kaiba and Joey in HD from YOUR own games. This takes several hours and runs once.",
         "p1": "Tools", "p2": "Your game files", "p3": "What to build", "p4": "Install to",
-        "re": "Real-ESRGAN (AI upscaling)", "py": "Python: Pillow · NumPy · OpenCV",
+        "re": "HD upscaling: Real-CUGAN + xBRZ", "cugan_baja": "downloaded during install (~46 MB)", "py": "Python: Pillow · NumPy · OpenCV",
         "ok": "installed", "falta": "not installed", "buscando": "searching...", "instalando": "installing...",
         "b_inst": "Install", "ex": "Browse...", "cambiar": "Change...",
         "data": "Games folder", "encontrados": "found: ", "sin_juegos": "no Power of Chaos games in that folder", "voice": "Voice.dat", "voice_nota": "(Spanish or English version only)", "voice2": "Extra Voice.dat (optional)", "b_voces": "Only add voices", "b_rep": "Verify and repair", "aviso": "Finished, but the final check found problems. Press \"Verify and repair\" to fix them.", "rep_nada": "There is no installation in that folder to verify", "voz_igual": "Both Voice.dat files are the same language: pick one Spanish and one English", "falta_voz": "Pick at least one Voice.dat", "texto": "Default text",
@@ -1330,11 +1330,19 @@ def ventana():
         exe = "realesrgan-ncnn-vulkan" + (".exe" if sys.platform == "win32" else "")
         local = os.path.join(carpeta_salida(), "herramientas", "realesrgan", exe)
         re_ok = os.path.exists(local) or bool(exe_hallado["ruta"])
-        if re_ok:
+        # Real-CUGAN es el escalador principal (se baja solo al instalar); Real-ESRGAN queda de respaldo.
+        cu_nm = "realcugan-ncnn-vulkan" + (".exe" if sys.platform == "win32" else "")
+        cu_dir = os.path.join(carpeta_salida(), "herramientas", "realcugan")
+        cu_ok = os.path.isdir(cu_dir) and any(cu_nm in fs for _, _, fs in os.walk(cu_dir))
+        if cu_ok:
             punto(st_re, True, t("ok"))   # sin ruta: no se muestra donde esta en el PC
+        elif descargar.get():
+            punto(st_re, None, t("cugan_baja"))
+        elif re_ok:
+            punto(st_re, True, "Real-ESRGAN: " + t("ok"))
         elif not estado["buscando"]:
             punto(st_re, False, t("falta"))
-        mostrar(b_re, st_re, not re_ok and not estado["buscando"])
+        mostrar(b_re, st_re, not (cu_ok or re_ok or descargar.get()) and not estado["buscando"])
         punto(st_py, None, t("buscando")); mostrar(b_py, st_py, False)
         def hilo():
             ok = FROZEN or all(subprocess.run([sys.executable, "-c", "import " + m], capture_output=True, creationflags=(0x08000000 if sys.platform=="win32" else 0)).returncode == 0
