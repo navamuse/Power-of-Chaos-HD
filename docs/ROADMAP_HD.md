@@ -133,4 +133,3 @@ Según el plano del usuario (pizarra "Guía del nuevo launcher de Joey HD"):
 - Fondos ensanchados con IA (outpainting) en la instalación de cada jugador, desde sus archivos; interfaz reacomodada por reglas por pantalla (sin dibujar a mano).
 - Orden: menús → resto de pantallas → duelo. Va después de la sesión de bugs.
 
-- PENDIENTE (20-12-2026, Quiver): al terminar la instalacion, crear en la carpeta del launcher (la de Quiver) un "Power of Chaos HD.exe" que abra el juego instalado en la carpeta elegida, para jugar desde Quiver aunque se instale en otra parte.
