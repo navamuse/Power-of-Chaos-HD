@@ -21,6 +21,15 @@ type: project
 - Release v0.4-beta publicada (pre-release) con el zip del launcher exe revisado (sha256 4c5bca8a...). Sugerido quitar "Pre-release" para que salga como Latest en la portada.
 - Icono propio: monograma J Y K cruzadas + HD, fondo cafe (juego y launcher). Espacio necesario ~9 GB y aviso si falta. Voces: Joey en otros idiomas usa su Voice.dat.
 
+## PARA MAÑANA (anotado 21-12-2026, 00:13)
+1. Probar la rotura de cartas en HD: copiar "Power of Chaos HD.exe/.pck" de Actualizar_un_solo_exe.zip y destruir un monstruo en un duelo.
+2. Quiver: en "Jugar con > Elegir otro..." elegir el Power of Chaos HD.exe INSTALADO (F:\Juegos port\Yu Gi Oh Power of Chaos), no el JoeyPassionHD.exe de la carpeta juego.
+3. Decidir el cambio de escaladores: Real-CUGAN conservador (cartas, fondos, menus, caras) + xBRZ (imagenes muy pequenas). Prueba hecha: CUGAN mas fiel en cartas (33,7 vs 27,6 dB) y ~4x mas rapido que x4plus-anime; xBRZ el mejor en lo pequeno (29,7 vs 22,0) y sin lineas verdes. Si dice que si: launcher descarga CUGAN (MIT) y xBRZ (GPL, se baja al instalar), separa por tamano, y medir el tiempo real en su RTX 2060 (su instalacion actual: 86 min, IA = 81 min).
+4. Mandar cartas HD de juegos modernos con la MISMA ilustracion que en Power of Chaos (monstruos con caras/manos, alguna magica o trampa) para medir los modelos solo en la ilustracion (uso privado, no van al launcher ni a GitHub).
+5. Sesion de bugs: fondos verdes con las reacciones de Joey; duelo completo de Kaiba; cartas compartidas entre juegos; opciones en vivo en un duelo; lo que reporten en Quiver/GitHub.
+6. Beta 0.5 (titulo de ventana "Power of Chaos HD", rotura HD, arreglos de la sesion de bugs) -> nueva Release; opcional quitar "Pre-release".
+7. Opcional: mensaje a Shinigamy19 (ofrecido, en ingles); repo viejo joey-the-passion-hd con rutas personales (decidir).
+
 ### Lo siguiente
 0. BUG visto por el usuario (19-12): algunos fondos de Joey salen verdes cuando aparece Joey con sus reacciones. Revisar la clave verde (fix_green.py, solo Joey) y como la capa HD aplica la transparencia del original a esas caras/fondos. Hacerlo junto con las reacciones de Joey.
 1. Resultados de la prueba: cache ("imagenes repetidas copiadas"), modo rapido (¿traba el PC?), revision final, selector, duelo completo de Kaiba, cartas compartidas, opciones en vivo en un duelo.
