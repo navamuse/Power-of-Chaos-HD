@@ -8,8 +8,8 @@ Built on [Shinigamy19's Power of Chaos port](https://github.com/Shinigamy19/powe
 > **Made with the help of AI.** I don't know how to program; this project was built with Claude.
 
 ### What it adds
-- **HD graphics** for the interface of all 3 games and for the cards, upscaled with Real-ESRGAN from *your own* files.
-- **Sharp card text**, rewritten with fonts (the free Crimson Text is included; the official TCG fonts are used if you have them).
+- **HD graphics** for the interface of all 3 games and for the cards, upscaled with Real-CUGAN from *your own* files.
+- **Sharp card text**, rewritten with a free font (Crimson Text).
 - **One exe** (`Power of Chaos HD.exe`) that opens a selector for Yugi, Kaiba and Joey; unlocked cards are shared, like the original.
 - **MORE OPTIONS** panel (button on the title screen or F10): HD/original graphics, cards, language, screen format, speed and sound, all applied instantly.
 - Magnifier (Z) and pause (P) in duels.
@@ -17,10 +17,10 @@ Built on [Shinigamy19's Power of Chaos port](https://github.com/Shinigamy19/powe
 
 ### How to play
 You need **your own copies** of the games.
-1. Download the zip from [Releases](../../releases).
+1. Download the Windows zip or the Linux tar.gz from [Releases](../../releases).
 2. Put your games in one folder (each in its own subfolder, with its exe, `Data.dat` and `Voice.dat`).
-3. Run `Power of Chaos HD Launcher.exe`, choose the games folder and where to install, and press **INSTALL** (several hours with all 3 games, about 9 GB). HD steps can be unticked to play with the original graphics right away.
-4. Play with `Power of Chaos HD.exe`.
+3. Run `Power of Chaos HD Launcher.exe`, choose the games folder and where to install, and press **INSTALL** (about an hour for all 3 games on an RTX 2060, more on slower cards; about 9 GB). HD steps can be unticked to play with the original graphics right away.
+4. Play with `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
 
 ### Credits and license
 - Original port: Copyright (c) 2026 Shinigamy19, MIT license (see [`LICENSE`](LICENSE)). Its original README: [`README_SHINIGAMY19.md`](README_SHINIGAMY19.md).
@@ -40,8 +40,8 @@ Hecho sobre el [port de Power of Chaos de Shinigamy19](https://github.com/Shinig
 > **Hecho con ayuda de IA.** No sé programar; este proyecto lo hice con Claude.
 
 ### Qué agrega
-- **Gráficos HD** de la interfaz de los 3 juegos y de las cartas, escalados con Real-ESRGAN desde *tus propios* archivos.
-- **Texto de las cartas nítido**, reescrito con fuentes (viene Crimson Text, que es libre; si tienes las fuentes TCG oficiales, se usan esas).
+- **Gráficos HD** de la interfaz de los 3 juegos y de las cartas, escalados con Real-CUGAN desde *tus propios* archivos.
+- **Texto de las cartas nítido**, reescrito con una fuente libre (Crimson Text).
 - **Un solo exe** (`Power of Chaos HD.exe`) que abre un selector con Yugi, Kaiba y Joey; las cartas desbloqueadas se comparten, como en el original.
 - Panel **MÁS OPCIONES** (botón en el título o F10): gráficos HD u originales, cartas, idioma, formato de pantalla, velocidad y sonido, todo al instante.
 - Lupa (Z) y pausa (P) en los duelos.
@@ -49,10 +49,10 @@ Hecho sobre el [port de Power of Chaos de Shinigamy19](https://github.com/Shinig
 
 ### Cómo jugar
 Necesitas **tus propias copias** de los juegos.
-1. Descarga el zip de [Releases](../../releases).
+1. Descarga el zip de Windows o el tar.gz de Linux desde [Releases](../../releases).
 2. Pon tus juegos en una carpeta (cada uno en su subcarpeta, con su exe, `Data.dat` y `Voice.dat`).
-3. Abre `Power of Chaos HD Launcher.exe`, elige la carpeta de los juegos y dónde instalar, y pulsa **INSTALAR** (varias horas con los 3 juegos, cerca de 9 GB). Puedes desmarcar lo de HD para jugar al tiro con los gráficos originales.
-4. Juega con `Power of Chaos HD.exe`.
+3. Abre `Power of Chaos HD Launcher.exe`, elige la carpeta de los juegos y dónde instalar, y pulsa **INSTALAR** (cerca de una hora con los 3 juegos en una RTX 2060, más con tarjetas más lentas; unos 9 GB). Puedes desmarcar lo de HD para jugar al tiro con los gráficos originales.
+4. Juega con `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
 
 ### Créditos y licencia
 - Port original: Copyright (c) 2026 Shinigamy19, licencia MIT (ver [`LICENSE`](LICENSE)). Su README original: [`README_SHINIGAMY19.md`](README_SHINIGAMY19.md).

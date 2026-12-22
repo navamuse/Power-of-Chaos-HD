@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--solo-pck", action="store_true")
     ap.add_argument("--personal", action="store_true",
                     help="incluye las fuentes de Yu-Gi-Oh! y joey.png (SOLO para uso propio; el paquete normal no las lleva)")
+    ap.add_argument("--linux", action="store_true", help="exporta el juego para Linux (x86_64) en vez de Windows")
     a = ap.parse_args()
     if not a.godot or not os.path.exists(a.godot):
         sys.exit("Indica el Godot con --godot (o la variable GODOT)")
@@ -43,12 +44,13 @@ def main():
     build = os.path.join(RAIZ, "build", "juego")
     shutil.rmtree(build, ignore_errors=True)
     os.makedirs(build)
-    exe = os.path.join(build, "JoeyPassionHD.exe")
+    exe = os.path.join(build, "JoeyPassionHD" + (".x86_64" if a.linux else ".exe"))
+    preset = "Linux Desktop" if a.linux else "Windows Desktop"
     pck = os.path.join(build, "JoeyPassionHD.pck")
     if a.solo_pck:
-        cmd = [a.godot, "--headless", "--path", RAIZ, "--export-pack", "Windows Desktop", pck]
+        cmd = [a.godot, "--headless", "--path", RAIZ, "--export-pack", preset, pck]
     else:
-        cmd = [a.godot, "--headless", "--path", RAIZ, "--export-release", "Windows Desktop", exe]
+        cmd = [a.godot, "--headless", "--path", RAIZ, "--export-release", preset, exe]
     r = subprocess.run(cmd, capture_output=True, text=True)
     print((r.stdout + r.stderr).strip()[-800:])
     if not os.path.exists(pck):
@@ -78,15 +80,9 @@ def main():
     for f in os.listdir(build):
         shutil.copyfile(os.path.join(build, f), os.path.join(dest, "juego", f))
     with open(os.path.join(dest, "LEEME.txt"), "w", encoding="utf-8") as fh:
-        fh.write("POWER OF CHAOS HD - BETA 0.4 (Yugi the Destiny, Kaiba the Revenge y Joey the Passion)\n"
-                 "Juego completo del port de Shinigamy19 (MIT, ver LICENSE_Shinigamy19_MIT.txt) con graficos HD, lupa (Z), pausa (P en el duelo) y opciones (boton MAS OPCIONES en el titulo o F10).\n"
-                 "Hecho con ayuda de IA.\n\n"
-                 "1. Pon tus juegos originales en una carpeta (cada uno en su subcarpeta, con su Data.dat, Voice.dat y su exe).\n"
-                 "2. Abre ABRIR_LAUNCHER.bat (necesita Python 3 instalado).\n"
-                 "3. Elige la carpeta de los juegos y la carpeta donde instalar, y pulsa INSTALAR. La interfaz se pasa a HD con Real-ESRGAN: con los 3 juegos tarda varias horas.\n"
-                 "4. En la carpeta de instalacion queda Power of Chaos HD.exe: abre el selector de Yugi, Kaiba y Joey. Comparten las cartas desbloqueadas, como el original.\n"
-                 "Fuentes de las cartas: viene Crimson Text (libre, SIL OFL 1.1, ver fuentes_libres/OFL.txt), no hay que bajar nada. Si tienes las fuentes TCG de Yu-Gi-Oh! (no se distribuyen), copialas en la carpeta fuentes y se usan esas.\n"
-                 "No incluye material de Konami: todo sale de TUS juegos.\n")
+        sys.path.insert(0, L)
+        from construir_exe import leeme
+        fh.write(leeme(a.linux).replace("Launcher.exe'", "Launcher.exe' (o ABRIR_LAUNCHER.bat con Python 3)"))
     zp = os.path.join(a.salida, NOMBRE + (" (personal)" if a.personal else "") + ".zip")
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
         for raiz, _, fs in os.walk(dest):

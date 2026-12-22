@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -29,6 +30,8 @@ else:
     BASE = os.path.join(RAIZ, "dist", "Power of Chaos HD")          # lo que deja empaquetar.py
     SALIDA = os.path.join(RAIZ, "dist", "Power of Chaos HD (exe)")
     TRABAJO = os.path.join(RAIZ, "build", "exe")
+WIN = sys.platform == "win32"
+EXE = "Power of Chaos HD Launcher" + (".exe" if WIN else "")   # Linux: el mismo launcher sin extension
 OCULTOS = ["PIL.Image", "PIL.ImageDraw", "PIL.ImageFont", "PIL.ImageOps", "PIL.ImageFilter", "numpy", "cv2",
            "csv", "struct", "hashlib", "argparse", "tkinter", "tkinter.ttk", "tkinter.filedialog",
            "pefile", "zlib", "tempfile", "re", "json", "queue", "threading", "urllib.request", "zipfile"]
@@ -36,6 +39,33 @@ SCRIPTS = ["fix_manual.py", "generar_clasicas.py", "joey_cartas_json.py", "joey_
            "joey_extract.py", "joey_glosario.py", "joey_hd_faltantes.py", "joey_upscale.py", "joey_upscale_fondos.py",
            "joey_upscale_ui.py", "joey_yga.py", "poc_convert.py", "fix_green.py"]
 CARPETAS = ["xbrz", "pocextract"]   # Joey HD: extractor del port de Shinigamy19 (MIT), viaja junto al .exe
+
+
+def leeme(linux=False):
+    launcher = "Power of Chaos HD Launcher" + ("" if linux else ".exe")
+    juego = "Power of Chaos HD" + (".x86_64" if linux else ".exe")
+    aviso_es = "" if linux else " Si Windows avisa de 'editor desconocido', pulsa 'Mas informacion' y 'Ejecutar de todos modos'."
+    aviso_en = "" if linux else " If Windows warns about an unknown publisher, click 'More info' and 'Run anyway'."
+    if linux:
+        aviso_es = " Necesita una tarjeta grafica con drivers Vulkan para pasar las imagenes a HD."
+        aviso_en = " HD upscaling needs a graphics card with Vulkan drivers."
+    return ("POWER OF CHAOS HD - BETA 0.5 (Yugi the Destiny, Kaiba the Revenge, Joey the Passion)\n\n"
+            "ESPANOL\n"
+            "Port de Shinigamy19 (MIT, ver LICENSE_Shinigamy19_MIT.txt) con graficos HD, lupa (Z), pausa (P en el duelo) y MAS OPCIONES (F10). Hecho con ayuda de IA.\n"
+            "1. Pon tus juegos originales en una carpeta (cada uno en su subcarpeta, con su exe, Data.dat y Voice.dat).\n"
+            "2. Abre '" + launcher + "'." + aviso_es + "\n"
+            "3. Elige la carpeta de los juegos y donde instalar, y pulsa INSTALAR (con los 3 juegos, cerca de una hora con una RTX 2060 y ~9 GB).\n"
+            "4. Juega con '" + juego + "' en la carpeta de instalacion.\n"
+            "Si ya tenias una version anterior, instala en una carpeta nueva para aprovechar el escalador nuevo.\n"
+            "No incluye material de Konami: todo sale de TUS juegos. Fuente de las cartas: Crimson Text (SIL OFL 1.1).\n\n"
+            "ENGLISH\n"
+            "Shinigamy19's port (MIT) with HD graphics, magnifier (Z), pause (P in duels) and MORE OPTIONS (F10). Made with the help of AI.\n"
+            "1. Put your original games in one folder (each in its own subfolder, with its exe, Data.dat and Voice.dat).\n"
+            "2. Run '" + launcher + "'." + aviso_en + "\n"
+            "3. Choose the games folder and where to install, and press INSTALL (all 3 games: about an hour on an RTX 2060, ~9 GB).\n"
+            "4. Play with '" + juego + "' in the install folder.\n"
+            "If you had an older version, install to a new folder to get the new upscaler.\n"
+            "Nothing from Konami is included: everything is built from YOUR games. Card font: Crimson Text (SIL OFL 1.1).\n")
 
 
 def main():
@@ -50,24 +80,24 @@ def main():
     carpeta_exe = os.path.join(trabajo, "dist", "Power of Chaos HD Launcher")
     if a.sin_pyinstaller:
         os.makedirs(carpeta_exe)
-        open(os.path.join(carpeta_exe, "Power of Chaos HD Launcher.exe"), "wb").write(b"")
+        open(os.path.join(carpeta_exe, EXE), "wb").write(b"")
     else:
-        r = subprocess.run([sys.executable, "-m", "pip", "install", "--user", "pyinstaller", "pillow", "numpy", "opencv-python", "pefile"])
+        r = subprocess.run([sys.executable, "-m", "pip", "install", "--user", "pyinstaller", "pillow", "numpy", "opencv-python-headless", "pefile"])
         if r.returncode != 0:
             sys.exit("No se pudieron instalar los paquetes")
         cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--noconsole", "--name", "Power of Chaos HD Launcher",
                "--distpath", os.path.join(trabajo, "dist"), "--workpath", os.path.join(trabajo, "work"),
                "--specpath", trabajo, "--collect-submodules", "PIL"]
         for ico in (os.path.join(RAIZ, "icono_exe.ico"), os.path.join(BASE, "icono_exe.ico")):
-            if os.path.exists(ico):
+            if WIN and os.path.exists(ico):
                 cmd += ["--icon", ico]
                 break
         for m in OCULTOS:
             cmd += ["--hidden-import", m]
         cmd.append(os.path.join(BASE, "launcher.py"))
         r = subprocess.run(cmd)
-        if r.returncode != 0 or not os.path.exists(os.path.join(carpeta_exe, "Power of Chaos HD Launcher.exe")):
-            sys.exit("PyInstaller no genero Power of Chaos HD Launcher.exe")
+        if r.returncode != 0 or not os.path.exists(os.path.join(carpeta_exe, EXE)):
+            sys.exit("PyInstaller no genero " + EXE)
     shutil.rmtree(SALIDA, ignore_errors=True)
     shutil.copytree(carpeta_exe, SALIDA)
     shutil.rmtree(trabajo, ignore_errors=True)
@@ -84,15 +114,15 @@ def main():
     if os.path.isdir(os.path.join(BASE, "fuentes_libres")):
         shutil.copytree(os.path.join(BASE, "fuentes_libres"), os.path.join(SALIDA, "fuentes_libres"))
     with open(os.path.join(SALIDA, "LEEME.txt"), "w", encoding="utf-8") as fh:
-        fh.write("POWER OF CHAOS HD - BETA 0.4 (Yugi the Destiny, Kaiba the Revenge y Joey the Passion)\n"
-                 "Juego completo del port de Shinigamy19 (MIT, ver LICENSE_Shinigamy19_MIT.txt) con graficos HD, lupa (Z), pausa (P en el duelo) y opciones (MAS OPCIONES en el titulo o F10).\n"
-                 "Hecho con ayuda de IA.\n\n"
-                 "1. Pon tus juegos originales en una carpeta (cada uno en su subcarpeta, con su exe, Data.dat y Voice.dat).\n"
-                 "2. Abre 'Power of Chaos HD Launcher.exe' (no necesita Python). Si Windows avisa de 'editor desconocido', pulsa 'Mas informacion' y 'Ejecutar de todos modos'.\n"
-                 "3. Elige la carpeta de los juegos y donde instalar, y pulsa INSTALAR (con los 3 juegos tarda varias horas).\n"
-                 "4. Al terminar queda Power of Chaos HD.exe: abre el selector de Yugi, Kaiba y Joey.\n"
-                 "Fuentes de las cartas: viene Crimson Text (libre, SIL OFL 1.1). Si tienes las fuentes TCG de Yu-Gi-Oh! (no se distribuyen), copialas en la carpeta 'fuentes'.\n"
-                 "No incluye material de Konami: todo sale de TUS juegos.\n")
+        fh.write(leeme(not WIN))
+    if not WIN:
+        for f in (os.path.join(SALIDA, EXE), os.path.join(SALIDA, "xbrz", "xbrz_cli"), os.path.join(SALIDA, "juego", "JoeyPassionHD.x86_64")):
+            os.chmod(f, 0o755)
+        tp = SALIDA + ".tar.gz"      # conserva los permisos de ejecucion
+        with tarfile.open(tp, "w:gz") as t:
+            t.add(SALIDA, "Power of Chaos HD")
+        print("Listo:", tp)
+        return
     zp = SALIDA + ".zip"
     with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED) as z:
         for raiz, _, fs in os.walk(SALIDA):

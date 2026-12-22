@@ -27,6 +27,14 @@ import time
 
 FROZEN = bool(getattr(sys, "frozen", False))   # .exe de PyInstaller: no hay Python aparte; cada etapa se ejecuta con el propio .exe
 AQUI = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
+if FROZEN and sys.platform.startswith("linux"):
+    # PyInstaller apunta LD_LIBRARY_PATH a sus librerias: los programas externos (Real-CUGAN, xBRZ, el juego)
+    # deben usar las del sistema. Solo afecta a los procesos que se abran desde aqui.
+    _orig = os.environ.pop("LD_LIBRARY_PATH_ORIG", None)
+    if _orig:
+        os.environ["LD_LIBRARY_PATH"] = _orig
+    else:
+        os.environ.pop("LD_LIBRARY_PATH", None)
 if FROZEN and len(sys.argv) > 2 and sys.argv[1] == "--run-script":
     # el launcher se llama a si mismo para ejecutar una etapa (equivale a "python script.py args")
     import runpy
@@ -630,6 +638,8 @@ def copiar_juego(c):
             if not (os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src)):
                 shutil.copyfile(src, dst)
                 n += 1
+            if ext == ".x86_64":
+                os.chmod(dst, 0o755)   # Linux: copyfile no conserva el permiso de ejecucion
     c["log"]("  juego copiado: %s (%d archivos)" % (GAME_EXE, n))
 
 
@@ -974,7 +984,7 @@ TXT = {
         "c_glos": "Glosario de verificación", "c_glos_s": "hojas PNG para comparar",
         "rapido": "Modo rápido de la IA (más rápido, pero carga más la tarjeta gráfica; si el PC se traba, desmárcalo)",
         "paleta": "Paleta de las cartas clásicas", "oscura": "Oscura", "clara": "Clara",
-        "desc": "Descargar e instalar lo que falte al iniciar (sin Real-ESRGAN las cartas salen con escalado normal · espacio necesario: ~9 GB con todo marcado)",
+        "desc": "Descargar e instalar lo que falte al iniciar (el escalador HD es Real-CUGAN; sin el, las imagenes quedan mas borrosas · espacio necesario: ~9 GB con todo marcado)",
         "poco_espacio": "En ese disco quedan %.1f GB libres y la instalacion completa necesita cerca de 9 GB. ¿Instalar de todos modos?",
         "prev": "Esta carpeta ya tiene una instalación anterior: se continúa o se actualiza; solo se vuelve a pedir lo que falte.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
@@ -995,7 +1005,7 @@ TXT = {
         "c_glos": "Verification glossary", "c_glos_s": "PNG sheets to compare",
         "rapido": "Fast AI mode (faster, but loads the graphics card more; untick it if the PC freezes)",
         "paleta": "Classic cards palette", "oscura": "Dark", "clara": "Light",
-        "desc": "Download and install what is missing on start (without Real-ESRGAN, cards use plain scaling · space needed: ~9 GB with everything ticked)",
+        "desc": "Download and install what is missing on start (the HD upscaler is Real-CUGAN; without it, images look blurrier · space needed: ~9 GB with everything ticked)",
         "poco_espacio": "That drive has %.1f GB free and the full install needs about 9 GB. Install anyway?",
         "prev": "This folder holds an earlier installation: it continues or updates; only what is missing is asked for again.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",

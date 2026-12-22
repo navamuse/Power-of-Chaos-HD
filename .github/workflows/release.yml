@@ -1,0 +1,84 @@
+name: Build release
+
+# Builds the packages people download, only from this repository's code:
+#   - Power.of.Chaos.HD.zip            Windows launcher (.exe) + game
+#   - Power.of.Chaos.HD.Linux.tar.gz   Linux launcher + game
+# Manual only. Files are kept as workflow artifacts; publishing is a separate manual step.
+# No data from the original games is involved: tools/empaquetar.py stops if any is found.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7-stable"
+  GODOT_TEMPLATES: "4.7.stable"
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        os: [windows, linux]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and export templates
+        run: |
+          set -euo pipefail
+          B="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}"
+          curl -fsSL -o g.zip "${B}_linux.x86_64.zip" && unzip -q g.zip -d "$RUNNER_TEMP/godot"
+          curl -fsSL -o t.tpz "${B}_export_templates.tpz"
+          D="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATES}"
+          mkdir -p "$D"
+          unzip -q -j t.tpz 'templates/windows_*x86_64*' 'templates/linux_*x86_64*' templates/version.txt -d "$D"
+          cat "$D/version.txt"
+          rm g.zip t.tpz
+      - name: Export the game and assemble the package
+        run: |
+          set -euo pipefail
+          G="$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          chmod +x "$G"
+          "$G" --headless --path . --import || true
+          python3 tools/empaquetar.py --godot "$G" ${{ matrix.os == 'linux' && '--linux' || '' }}
+          ls -la "dist/Power of Chaos HD/juego"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: dist/Power of Chaos HD/
+          if-no-files-found: error
+
+  launcher:
+    needs: game
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - { os: windows, runner: windows-latest, out: "Power of Chaos HD (exe).zip", name: "Power.of.Chaos.HD.zip" }
+          - { os: linux, runner: ubuntu-22.04, out: "Power of Chaos HD (exe).tar.gz", name: "Power.of.Chaos.HD.Linux.tar.gz" }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: Power of Chaos HD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the launcher
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          set -euo pipefail
+          python "Power of Chaos HD/construir_exe.py"
+          mv "${{ matrix.out }}" "${{ matrix.name }}"
+          sha256sum "${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ matrix.name }}
+          compression-level: 0
+          if-no-files-found: error
