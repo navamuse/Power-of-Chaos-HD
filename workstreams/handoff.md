@@ -75,3 +75,5 @@ type: project
 - Lentitud en Yugi/Kaiba (rendimiento.txt del usuario, 22-12: Joey 144 FPS estable, normal_duel cae a 12 FPS sin efecto activo). Descartado midiendo aqui: autoguardado, motor/CPU (3 ms por cuadro), acumulacion de nodos, lecturas de GPU (image_of). Causa PROBABLE, no demostrada en duelo: CanvasItemMaterial ADD creado por cuadro -> Godot borra y recompila el shader (prueba aislada: 2,1-2,8 ms -> 5,9-7,9 ms con mesa; con uno guardado vuelve a 2,1-2,4). Arreglo: Assets._keep_additive. Joey usa joey_fx (shader fijo).
 - rendimiento.txt ahora anota LENTO (<40 FPS), juego, capas/marcas/cadenas, codigo ms, dibujos y nodos. Si sigue: pedirlo.
 - OJO: 'codigo' en rendimiento.txt es TIME_PROCESS e incluye el dibujo; no separa scripts de GPU.
+
+- Cementerio: el usuario pidio la ventana ORIGINAL. Se quito el visor de Shinigamy19 (duel_graveyard_view.gd, commit fc9097f) que atrapaba el clic; ahora el motor abre su lista gravelist (duel_list_window.gd). Visto en pruebas en los 3 juegos (propio y rival en Joey, barra con mas de 5 cartas). Solo responde cuando el motor espera al jugador. Pendiente que el usuario lo confirme.
