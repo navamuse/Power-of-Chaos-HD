@@ -28,6 +28,7 @@ type: project
 4. Mandar cartas HD de juegos modernos con la MISMA ilustracion que en Power of Chaos (monstruos con caras/manos, alguna magica o trampa) para medir los modelos solo en la ilustracion (uso privado, no van al launcher ni a GitHub).
 5. Sesion de bugs: fondos verdes con las reacciones de Joey; duelo completo de Kaiba; cartas compartidas entre juegos; opciones en vivo en un duelo; lo que reporten en Quiver/GitHub.
 6. Beta 0.5 (titulo de ventana "Power of Chaos HD", rotura HD, arreglos de la sesion de bugs) -> nueva Release; opcional quitar "Pre-release".
+6b. PARA LA BETA 0.5: boton "ACTUALIZAR" en el launcher: copia el juego nuevo (exe+pck) a la instalacion, aplica los arreglos de datos (p. ej. fix_green) y rehace SOLO las etapas que cambiaron (cada etapa guarda su version en importado.json); si cambia el escalador, avisa y deja elegir si rehacer.
 7. Despues de los bugs/beta 0.5: version Linux (AppImage) pedida en el issue #1; luego otros sistemas.
 8. Opcional: mensaje a Shinigamy19 (ofrecido, en ingles); repo viejo joey-the-passion-hd con rutas personales (decidir).
 

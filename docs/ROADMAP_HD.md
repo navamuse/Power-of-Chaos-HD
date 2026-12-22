@@ -138,3 +138,5 @@ Según el plano del usuario (pizarra "Guía del nuevo launcher de Joey HD"):
 - Pedido en GitHub (issue #1, mrdeathjr28): version para Linux en AppImage.
 - Juego: exportar Godot para Linux (y empaquetar como AppImage). Launcher: adaptar rutas/nombres de exe y usar las versiones Linux de Real-ESRGAN/Real-CUGAN/xBRZ. Se puede probar directo en el entorno de Claude (es Linux).
 - Despues evaluar otros sistemas (p. ej. macOS) segun lo que pida la gente.
+
+- PARA LA BETA 0.5 (21-12-2026): boton "ACTUALIZAR" en el launcher (juego nuevo + arreglos de datos + solo las etapas que cambiaron segun su version en importado.json; si cambia el escalador, avisa y deja elegir).
