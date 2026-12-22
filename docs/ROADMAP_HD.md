@@ -34,7 +34,8 @@
 1. Probar Yugi y Kaiba. Si vuelve el bajón: `rendimiento.txt` antes de reabrir el juego.
 2. Arreglar lo que salga de esas pruebas.
 3. Instalación completa con el launcher publicado de la beta 0.5 en Windows.
-4. Botón ACTUALIZAR del launcher: juego nuevo y solo las etapas que cambiaron.
+4. **Actualizar sin mezclas (pedido del usuario, 22-12):** al instalar encima de una versión anterior, lo viejo desaparece y queda solo lo nuevo. Si ya hay una instalación, el botón INSTALAR pasa a decir ACTUALIZAR. Se rehace solo lo que cambió, y las partidas no se tocan.
+5. Cambiar en la página de la beta 0.5 las instrucciones para actualizar (texto listo en `docs/notas_beta_0.5.md`).
 
 Beta 0.5 para Windows y Linux publicada por el usuario (22-12-2026), con los textos corregidos.
 

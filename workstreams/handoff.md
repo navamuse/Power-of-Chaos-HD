@@ -10,7 +10,7 @@ type: project
 - Beta 0.5 (Windows y Linux) PUBLICADA por el usuario el 22-12-2026 01:36 (release v0.5-beta, Latest). Para las proximas: el armado deja un borrador y lo publica el usuario; la sesion de Claude no tiene permiso para crear, editar ni borrar releases (403) y no hay que saltarselo. El borrador lo creo el workflow Build release (Actions). Ya no hace falta CONSTRUIR_EXE.bat.
 - Probado: Linux aqui (ventana, instalacion con 6 cartas de limite, 24 imagenes de interfaz, los 3 juegos en demo). Windows solo prueba automatica (abre la ventana, el juego arranca); falta una instalacion completa con ese .exe.
 - Linux va en tar.gz; el issue #1 pedia AppImage (pendiente). Avisar en el issue: que lo decida/pegue el usuario.
-- Primero manana: resultado de Yugi y Kaiba (FPS). Ultima entrega: Actualizar_un_solo_exe.zip del commit aad35e3.
+- Primero manana: resultado de Yugi y Kaiba (FPS); despues, ACTUALIZAR SIN MEZCLAS (plan al final de este archivo). Ultima entrega: Actualizar_un_solo_exe.zip del commit aad35e3.
 - Las notas de abajo son el historial; si algo se contradice, manda el roadmap.
 
 ## Ultima sesion: 2026-12-19 (tarde)
@@ -89,3 +89,17 @@ type: project
 
 - Instalar ENCIMA de una version anterior (probado en Linux con datos reales, 6 s): con las 4 casillas HD desmarcadas reemplaza el juego, aplica fix_green y conserva PoC Data/saves. Con las casillas marcadas: las cartas se rehacen, pero la interfaz existente se SALTA (queda la del escalador viejo) -> mezcla. Para el boton ACTUALIZAR: basta exponer esto y ofrecer rehacer la interfaz (--rehacer).
 - Sin saber: que hace Quiver con su carpeta al actualizar (borra o mezcla).
+
+## MANANA: ACTUALIZAR SIN MEZCLAS (pedido 22-12, 01:45; NADA programado todavia)
+Pedido: "quiero que lo viejo desaparezca y vaya quedando lo nuevo cada que actualicemos".
+Plan (tools/launcher/launcher.py):
+- Guardar en importado.json la version y el motor (cugan/esrgan/sin-ia) con que se hizo cada etapa; constante VERSION por etapa.
+- Interfaz: hoy SALTA los PNG existentes (joey_upscale_ui.py sin --rehacer) y por eso se mezcla. Si la version cambio: generar en interfaz_hd_nueva (se puede cancelar y continuar), y al terminar cambiarla por la vieja y borrar la vieja.
+- Cartas: hoy se rehacen siempre. Si la version es la misma: joey_upscale.py --saltar y no repetir cartas_base/clasicas/glosario.
+- Al rehacer cartas_base: borrar PoC Data/hd_cache/cartas_texto (CardTextCache solo mira si el archivo existe y quedarian las viejas).
+- Port ("ya convertido"): reconvertir si cambia la version de poc_convert.
+- Juego: comparar por contenido (hash), no por tamano. Nunca tocar PoC Data/saves.
+- Instalaciones sin version: la interfaz es de Real-CUGAN solo si descargas.realcugan existe Y etapas.interfaz.segundos > 300 (si fue mas rapido, se salto y es la vieja).
+- Boton: INSTALAR -> ACTUALIZAR si existe importado.json en la carpeta elegida (def revisar), textos es/en y "prev".
+- Probar aqui: vieja con ESRGAN -> nueva, cancelar a la mitad, segunda vez sin cambios (debe tardar segundos), partidas intactas.
+Publicar: la sesion NO puede crear ni editar releases (403). El workflow "Build release" crea un borrador: que lo ejecute el USUARIO (Actions > Build release > Run workflow, tag v0.5.1-beta), no lanzarlo desde la sesion.
