@@ -7,6 +7,9 @@ type: project
 ## EMPEZAR AQUI (cierre 22-12-2026, 01:00)
 - Estado completo y orden de manana: seccion "Estado al 22-12-2026" al inicio de docs/ROADMAP_HD.md.
 - Confirmado: Joey sin tirones (torneo completo), cementerio original en Joey ("va bien").
+- PUBLICADA la beta 0.5 (22-12, Windows y Linux) por pedido del usuario: release v0.5-beta. Se arma sola en GitHub: Actions > Build release (tag) -> borrador -> publicar. Ya no hace falta CONSTRUIR_EXE.bat.
+- Probado: Linux aqui (ventana, instalacion con 6 cartas de limite, 24 imagenes de interfaz, los 3 juegos en demo). Windows solo prueba automatica (abre la ventana, el juego arranca); falta una instalacion completa con ese .exe.
+- Linux va en tar.gz; el issue #1 pedia AppImage (pendiente). Avisar en el issue: que lo decida/pegue el usuario.
 - Primero manana: resultado de Yugi y Kaiba (FPS). Ultima entrega: Actualizar_un_solo_exe.zip del commit aad35e3.
 - Las notas de abajo son el historial; si algo se contradice, manda el roadmap.
 

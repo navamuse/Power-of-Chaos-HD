@@ -33,9 +33,10 @@
 ### Mañana, en este orden
 1. Probar Yugi y Kaiba. Si vuelve el bajón: `rendimiento.txt` antes de reabrir el juego.
 2. Arreglar lo que salga de esas pruebas.
-3. Textos por corregir: la casilla del launcher que aún dice Real-ESRGAN, y el README (tiempo de instalación, escalador y fuentes).
+3. Instalación completa con el launcher publicado de la beta 0.5 en Windows.
 4. Botón ACTUALIZAR del launcher: juego nuevo y solo las etapas que cambiaron.
-5. Armar y publicar la beta 0.5 con sus notas.
+
+Publicada la beta 0.5 (22-12-2026) para Windows y Linux, con los textos corregidos.
 
 ### Por decidir
 - ¿Que el launcher genere las cartas con texto durante la instalación?
@@ -43,7 +44,7 @@
 - ¿Avisar a Shinigamy19 que su visor de cementerio salía vacío?
 
 ### Después de la beta 0.5
-- Linux (AppImage), pedido en el issue #1; luego otros sistemas.
+- Linux: la beta 0.5 va en tar.gz; falta el AppImage que pide el issue #1. Luego otros sistemas.
 - Pantalla ancha 16:9 al estilo de los Yu-Gi-Oh! modernos.
 
 ---
