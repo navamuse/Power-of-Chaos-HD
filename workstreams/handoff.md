@@ -32,6 +32,15 @@ type: project
 7. Despues de los bugs/beta 0.5: version Linux (AppImage) pedida en el issue #1; luego otros sistemas.
 8. Opcional: mensaje a Shinigamy19 (ofrecido, en ingles); repo viejo joey-the-passion-hd con rutas personales (decidir).
 
+### Bugs anotados 21-12 (noche)
+- CONFIRMADO por el usuario: rotura de cartas en HD arreglada; escena de Joey antes del duelo sin verde.
+- Efectos de particulas de SACRIFICIO y FUSION salen con pixeles malos. Pista: el efecto de invocacion especial/sacrificio
+  (duel_basic_effects.gd ~linea 54, "special_texture") corta la carta de Assets.image_of (baja resolucion), igual que la
+  rotura antes del arreglo -> aplicar el mismo arreglo (cortar de la carta HD con size_override). La fusion
+  (duel_special_effects.gd _fusion) usa sprites fusion_uzu/fusion_cir/fu_kira_*: revisar como quedaron en HD (xBRZ/CUGAN).
+- Instalacion con Real-CUGAN + xBRZ: ~65 min (antes 86). Pendiente el importado.json para ver tiempos por etapa.
+- Texto de la casilla de descargas aun dice "sin Real-ESRGAN...": cambiar a Real-CUGAN.
+
 ### Lo siguiente
 0. CAUSA ENCONTRADA (21-12): con el launcher .exe, poc_convert llamaba a fix_green con sys.executable (el propio .exe) y la clave verde de Joey nunca se aplicaba. Arreglado: llamada directa + clave siempre al final de la etapa port. FALTA que el usuario lo confirme. (Antes: algunos fondos de Joey salen verdes cuando aparece Joey con sus reacciones. Revisar la clave verde (fix_green.py, solo Joey) y como la capa HD aplica la transparencia del original a esas caras/fondos. Hacerlo junto con las reacciones de Joey.
 1. Resultados de la prueba: cache ("imagenes repetidas copiadas"), modo rapido (¿traba el PC?), revision final, selector, duelo completo de Kaiba, cartas compartidas, opciones en vivo en un duelo.
