@@ -56,3 +56,6 @@ type: project
 - Mano del rival (3 juegos): la causa real era que replay_viewer._card copiaba la imagen ORIGINAL para girarla; ahora gira la textura viva (flip). Visto en pruebas en los 3 juegos al cambiar en vivo. Pendiente que el usuario lo confirme.
 - Tiron cuando habla el rival tras el duelo (3 juegos): Game.warm_result_scene precarga la escena durante la pantalla de victoria. Pendiente que el usuario lo confirme.
 - Efecto de sacrificio/invocacion especial: la carta se corta de la imagen HD (duel_basic_effects). SIN ver en un duelo. Pendiente: sprites de fusion (fusion_uzu, fusion_cir, fu_kira_*).
+
+- Tirones en el duelo: CardTextBuilder (cartas con texto, ~770 tras una instalacion nueva) trababa el hilo principal; ahora se detiene en res://ui/duel/. Prueba: fotogramas >75 ms de 46 a 3. Pendiente que el usuario lo confirme.
+- Congelamiento de TODO el PC: NO reproducido (memoria estable ~400 MB en duelo de 1 min). autoload/lag_log.gd escribe PoC Data/rendimiento.txt; pedirselo al usuario si vuelve a pasar.

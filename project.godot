@@ -40,6 +40,7 @@ Lan="*res://autoload/lan.gd"
 PortOptions="*res://autoload/port_options.gd"
 Lupa="*res://autoload/lupa.gd"
 CardTextBuilder="*res://autoload/card_text_builder.gd"
+LagLog="*res://autoload/lag_log.gd"
 
 [cloud_sync]
 

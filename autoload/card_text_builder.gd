@@ -5,7 +5,7 @@ extends Node
 ## Mientras una carta no esta lista se ve la de cartas_hd.
 
 const LANGS := ["eng", "spa", "fra", "ger", "ita"]
-const PAUSE := 0.5    # segundos entre cartas: no frena el juego
+const PAUSE := 0.15   # segundos entre cartas (solo en menus: en el duelo se detiene)
 
 var running := false
 var total := 0
@@ -74,6 +74,13 @@ func restart() -> void:
 	_start()
 
 
+func _in_duel() -> bool:
+	var screen: Node = Game._screen
+	if screen == null or not is_instance_valid(screen) or screen.get_script() == null:
+		return false
+	return str(screen.get_script().resource_path).begins_with("res://ui/duel/")
+
+
 func _run() -> void:
 	running = true
 	while true:
@@ -93,6 +100,10 @@ func _run() -> void:
 			break
 		print("HD: generando %d cartas con texto (%s)" % [total, _lang])
 		while not queue.is_empty():
+			# Cada carta lee un PNG grande y la imagen de vuelta de la GPU en el hilo principal: en
+			# un duelo eran tirones continuos. Durante el duelo y sus escenas se espera.
+			while _in_duel():
+				await get_tree().create_timer(1.0, true, false, true).timeout
 			var stem: String = queue[0]
 			while not _prio.is_empty():
 				var p: String = _prio.pop_front()
