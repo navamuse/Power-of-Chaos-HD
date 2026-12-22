@@ -33,7 +33,7 @@ type: project
 8. Opcional: mensaje a Shinigamy19 (ofrecido, en ingles); repo viejo joey-the-passion-hd con rutas personales (decidir).
 
 ### Bugs anotados 21-12 (noche)
-- CONFIRMADO por el usuario: rotura de cartas en HD arreglada; escena de Joey antes del duelo sin verde.
+- CONFIRMADO por el usuario: rotura de cartas en HD arreglada; escena de Joey antes del duelo sin verde; reverso de la mano del rival con cartas clasicas.
 - Efectos de particulas de SACRIFICIO y FUSION salen con pixeles malos. Pista: el efecto de invocacion especial/sacrificio
   (duel_basic_effects.gd ~linea 54, "special_texture") corta la carta de Assets.image_of (baja resolucion), igual que la
   rotura antes del arreglo -> aplicar el mismo arreglo (cortar de la carta HD con size_override). La fusion
