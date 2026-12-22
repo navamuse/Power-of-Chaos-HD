@@ -27,6 +27,9 @@
 - Al cambiar cómo se hace una parte hay que subir su número en `VERSIONES` (tools/launcher/launcher.py); si no, la gente conserva lo viejo.
 - Probado: instalación vieja, corte a la mitad, un solo juego elegido, sin cambios (3 a 6 s), juego abierto, partidas intactas. Con pocas imágenes y en Linux; falta en Windows con una instalación completa.
 
+### Issue #2 (22-12): error al preparar Yugi, falta deck_y.txt
+- Reproducido aquí: una extracción cortada se reutilizaba a medias. Arreglado en poc_convert.py (`extraer`). Falta que quien lo reportó lo confirme; también podría ser otra edición de Yugi, y en ese caso ahora el mensaje lo dice.
+
 ### También quedó hecho
 - Pantalla "Preparando gráficos HD", una vez por juego, con caché rápida en disco.
 - Las cartas con texto solo se generan en los menús.

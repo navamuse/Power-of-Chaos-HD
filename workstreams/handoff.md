@@ -90,6 +90,8 @@ type: project
 - Instalar ENCIMA de una version anterior (probado en Linux con datos reales, 6 s): con las 4 casillas HD desmarcadas reemplaza el juego, aplica fix_green y conserva PoC Data/saves. Con las casillas marcadas: las cartas se rehacen, pero la interfaz existente se SALTA (queda la del escalador viejo) -> mezcla. Para el boton ACTUALIZAR: basta exponer esto y ofrecer rehacer la interfaz (--rehacer).
 - Sin saber: que hace Quiver con su carpeta al actualizar (borra o mezcla).
 
+## ISSUE #2 (deck_y.txt): arreglado en poc_convert.py (extraer + marca data_raw.completo); va en la 0.5.1; falta confirmacion de mrdeathjr28
+
 ## ACTUALIZAR SIN MEZCLAS: HECHO 22-12 (falta confirmacion del usuario en Windows)
 - tools/launcher/launcher.py: VERSIONES por parte (subir el numero al cambiar como se hace), version.txt dentro de cada carpeta de imagenes, interfaz_hd/completa.json (juegos y cantidad), carpeta_trabajo()/cambiar_carpeta() (<nombre>_nueva -> <nombre>), marcar_antiguas() para la beta 0.5 y anteriores, juego_abierto().
 - Un juego no elegido conserva su interfaz con marca propia (interfaz_hd/k/version.txt) y se rehace cuando se elija.

@@ -11,6 +11,8 @@
 - If the AI upscaler does not work on your PC, your current images are kept instead of being replaced by blurrier ones.
 - The launcher warns you at the start if the game is still open.
 
+**Fixed:** if preparing a game was interrupted, every retry failed with `FileNotFoundError ... deck_y.txt` (issue #2). It now starts that game again by itself, and tells you if the disk is full.
+
 **Coming from beta 0.4 (or a 0.4 updated to 0.5)?** Your interface images were made with the old upscaler, so this first update rebuilds them once (about an hour on an RTX 2060, more on slower cards). Leave a few GB free. In a hurry? Untick the 4 HD boxes to replace only the game.
 
 You need your own copies of the original games. This download contains no game files.
@@ -25,6 +27,8 @@ You need your own copies of the original games. This download contains no game f
 - Se puede cancelar y continuar después. Mientras tanto sigues jugando con las imágenes que tenías.
 - Si el escalador con IA no funciona en tu PC, se conservan tus imágenes en vez de cambiarlas por otras más borrosas.
 - El launcher avisa al empezar si el juego sigue abierto.
+
+**Arreglado:** si la preparación de un juego se cortaba, cada reintento fallaba con `FileNotFoundError ... deck_y.txt` (issue #2). Ahora ese juego se vuelve a preparar solo, y avisa si el disco está lleno.
 
 **¿Vienes de la beta 0.4 (o de una 0.4 actualizada a 0.5)?** Tu interfaz se hizo con el escalador anterior, así que esta primera vez se rehace (cerca de una hora en una RTX 2060, más con tarjetas más lentas). Deja unos GB libres. ¿Con prisa? Desmarca las 4 casillas de HD y solo se cambia el juego.
 

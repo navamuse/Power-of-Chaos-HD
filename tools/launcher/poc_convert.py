@@ -228,6 +228,23 @@ def memory_image(exe: Path) -> bytes:
     return bytes(img)
 
 
+def extraer(dat, archivo, destino: Path) -> None:
+    """Extrae un .dat completo. Una extraccion que se corto (se cancelo, se apago el PC, disco lleno) se borra y se
+    repite: antes se reutilizaba a medias y la conversion fallaba siempre (issue #2: falta y/file/deck_y.txt)."""
+    marca = destino.parent / (destino.name + ".completo")
+    if marca.exists() and destino.is_dir():
+        return
+    shutil.rmtree(destino, ignore_errors=True)
+    informe = dat.extract(archivo, destino)
+    if informe.failed:
+        nombre, error = informe.failed[0]
+        shutil.rmtree(destino, ignore_errors=True)
+        raise SystemExit("No se pudieron extraer %d de %d archivos de %s (%s: %s). Revisa el espacio en disco y que la copia "
+                         "del juego este completa / Could not extract the game files: check free disk space and your game copy"
+                         % (len(informe.failed), informe.total, archivo, nombre, error))
+    marca.write_text("ok")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--game", default="joey", choices=sorted(GAMES))
@@ -247,13 +264,11 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     work = Path(a.work or tempfile.mkdtemp())
     raw = work / "data_raw"
-    if not (raw / "bin#").exists():
-        dat.extract(a.data, raw)
+    extraer(dat, a.data, raw)
     vraws = []
     for i, v in enumerate(a.voice):
         vraw = work / ("voice_raw" if i == 0 else "voice_raw%d" % i)
-        if not vraw.exists():
-            dat.extract(v, vraw)
+        extraer(dat, v, vraw)
         vraws.append(vraw)
 
     inv_path = out / "inventory.json"
@@ -280,6 +295,9 @@ def main() -> int:
                 blob_strings(idx, raw / "bin#" / f"dlg_text{lang}.bin", n, lang), ensure_ascii=False), encoding="utf-8")
         inventory["common_from"] = game
 
+    if not (raw / letra / "file" / deck_txt).is_file():
+        raise SystemExit("Este Data.dat no trae %s/file/%s: parece otra edicion de %s o una copia modificada / "
+                         "this Data.dat looks like another edition or a modified copy" % (letra, deck_txt, game))
     files = out / game / "file"
     for ydc in files.glob("*.ydc"):
         (files / (ydc.stem + ".json")).write_text(json.dumps(ydc_json(ydc.read_bytes())))
