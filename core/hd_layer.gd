@@ -318,8 +318,9 @@ const CACHE_MAGIC := 0x31434448   # "HDC1"
 static func _cache_path(rel: String, source: String) -> String:
 	# El nombre depende tambien del ORIGEN (clasica / HD / con texto): si no, al cambiar a cartas
 	# clasicas se volvia a cargar la version normal guardada con el mismo nombre.
+	var mark := "k" if _leftover_key("/" + rel) != 0 else ""   # no reutilizar la que tenia el cuadro
 	return Paths.storage_dir.path_join("hd_cache/graficos").path_join(
-			rel.get_basename() + "@%d_%s.hdc" % [int(cap), source.md5_text().left(8)])
+			rel.get_basename() + "@%d_%s%s.hdc" % [int(cap), source.md5_text().left(8), mark])
 
 
 ## Graficos HD de un juego que todavia no estan en la cache (pantalla de preparacion).
@@ -343,7 +344,7 @@ static func missing_cache(game: String) -> Array[Dictionary]:
 
 ## Prepara uno y lo deja en disco, sin crear la textura. Se llama desde varios hilos.
 static func build_cache(item: Dictionary) -> void:
-	var base := Image.load_from_file(item["base_path"])
+	var base := load_base(item["base_path"])
 	if base == null:
 		return
 	var job := item.duplicate()
@@ -359,6 +360,47 @@ static func _finish(tex: ImageTexture, image: Image, size: Vector2i, id := -2) -
 	tex.set_image(image)
 	tex.set_size_override(size)
 	loaded += 1
+
+
+## Graficos que el importador deja con el color clave a la vista (cuadro verde o morado): carpeta y
+## nombre -> clave. Se quita al cargarlos, sin reinstalar. Los que ya vienen bien no cambian.
+const KEY_GREEN := ["deck_c/kabegami/waku_", "tutorial/fuki/tutorial_", "duel/detail/scroll_bar", "duel/effect/jyoga_ryusi"]
+const KEY_PURPLE := ["deck_c/kabegami/wakug_"]
+
+
+static func _leftover_key(path: String) -> int:
+	var rel := path.replace("\\", "/").to_lower()
+	for game: String in GAME_LETTER:
+		var at := rel.rfind("/" + game + "/")
+		if at < 0:
+			continue
+		var inside := rel.substr(at + game.length() + 2)
+		if KEY_GREEN.any(func(k: String) -> bool: return inside.begins_with(k)): return 1
+		if KEY_PURPLE.any(func(k: String) -> bool: return inside.begins_with(k)): return 2
+	return 0
+
+
+## Imagen original de un recurso, sin restos de color clave.
+static func load_base(path: String) -> Image:
+	var image := Image.load_from_file(path)
+	var key := _leftover_key(path) if image != null else 0
+	if key == 0:
+		return image
+	image.convert(Image.FORMAT_RGBA8)
+	var d := image.get_data()
+	for i in range(0, d.size(), 4):
+		var r := d[i]
+		var g := d[i + 1]
+		var b := d[i + 2]
+		var hit := (g >= 170 and g - maxi(r, b) > 110) if key == 1 \
+				else (absi(r - 212) <= 20 and absi(g - 39) <= 20 and absi(b - 255) <= 20)
+		if hit:
+			d[i] = 0
+			d[i + 1] = 0
+			d[i + 2] = 0
+			d[i + 3] = 0
+	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, d)
+	return image
 
 
 ## Transparencia del original llevada al tamano HD (bordes suaves) + quita el verde de la clave

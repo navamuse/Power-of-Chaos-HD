@@ -186,7 +186,7 @@ func texture(rel_path: String) -> Texture2D:
 			push_warning("Recurso no encontrado: %s" % rel_path)
 		return null
 	if not _textures.has(path):
-		var image := Image.load_from_file(path)
+		var image := HdLayer.load_base(path)
 		if image == null:
 			push_error("No se pudo cargar %s" % path)
 			return null
@@ -266,7 +266,7 @@ func _refresh(path: String) -> void:
 		var now := resolve(rel)
 		if now != "" and now != path and not _textures.has(now):
 			target = now
-	var image := Image.load_from_file(target)
+	var image := HdLayer.load_base(target)
 	if image == null:
 		return
 	if target != path:

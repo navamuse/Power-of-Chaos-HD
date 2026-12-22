@@ -1277,7 +1277,8 @@ func _render_sacrifice(s: Dictionary) -> void:
 		for point: Vector2 in s["points"]:
 			if e >= 0:
 				var t := DuelVisualMath.trunc_div(e, 8)
-				BasicEffects._asset(self, "eff_star%d_y" % (t & 1), point - Vector2(0, DuelVisualMath.trunc_div(t * t, 16)), 0x10000, star_alpha)
+				# Yugi 464fa4: vtable +0xb0, suma luz; el fondo negro de la estrella no se ve.
+				BasicEffects._additive(BasicEffects._asset(self, "eff_star%d_y" % (t & 1), point - Vector2(0, DuelVisualMath.trunc_div(t * t, 16)), 0x10000, star_alpha))
 			e -= 0x10
 
 

@@ -466,7 +466,13 @@ static func _fusion(owner: Node2D, event: Dictionary, frame: int) -> void:
 				if resource != 0:
 					var angle := n*128+trail*2-counter+int(state.rotation)
 					var pos := Vector2(400+((cosine(angle)*radius)>>16),300+((cosine(angle-128)*radius)>>16))
-					owner._asset("fu_kira_%s%d" % ["a" if resource<6 else "b",resource-2 if resource<6 else resource-5],pos)
+					var spark: Sprite2D = owner._asset("fu_kira_%s%d" % ["a" if resource<6 else "b",resource-2 if resource<6 else resource-5],pos)
+					# Yugi 43a000 los copia opacos (+0x08) con su fondo negro; aqui la mesa se ve detras y
+					# quedaba un cuadro. Sumar luz da lo mismo sobre negro y sin el cuadro.
+					if spark:
+						var spark_add := CanvasItemMaterial.new()
+						spark_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+						spark.material = spark_add
 		trail-=32
 		radius_tick+=32
 	if counter < 384:

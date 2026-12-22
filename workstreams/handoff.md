@@ -68,3 +68,6 @@ type: project
 - Falta que confirme: raton al volver al selector, efecto de sacrificio/invocacion especial. Pendiente de hacer: particulas de la fusion, texto del launcher (Real-ESRGAN -> Real-CUGAN).
 
 - Cementerio vacio (3 juegos): duel_graveyard_view.gd tenia invertidos destino y recorte en draw_texture_rect_region (error heredado del port base). Arreglado y visto en pruebas en los 3 juegos. Pendiente que el usuario lo confirme. Se puede avisar a Shinigamy19.
+
+- Particulas con cuadro negro (3 juegos): sacrificio eff_star*_y ahora suma luz como el exe (Yugi 464fa4, vtable +0xb0). Fusion fu_kira_*: el exe las copia opacas (Yugi 43a000, +0x08); aqui suman luz porque la mesa se ve detras (diferencia a proposito). Visto en pruebas. Pendiente que el usuario lo confirme.
+- Color clave a la vista en Yugi/Kaiba (HdLayer.load_base lo quita al cargar): marcos waku/wakug del constructor de mazos, globos del tutorial, barra de detalle y jyoga_ryusi de Kaiba. Pendiente que el usuario lo confirme.
