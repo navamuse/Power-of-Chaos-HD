@@ -69,7 +69,7 @@ func _write(what: String) -> void:
 		if duel is Object and is_instance_valid(duel) and duel.get("dialog_open") is Dictionary:
 			if not duel.dialog_open.is_empty(): effect += "+cuadro"
 			if not duel.list_open.is_empty(): effect += "+lista"
-	# codigo: ms por cuadro de scripts; si es bajo y va lento, lo que tarda es el dibujo (GPU/driver).
+	# codigo: TIME_PROCESS; OJO, incluye el dibujo del cuadro, no solo los scripts.
 	_file.store_line("%7.1fs  %-16s  %s/%s  efecto=%s  codigo=%.1f ms  dibujos=%d  nodos=%d  video=%d MB  ram_libre=%d MB  cartas=%d/%d  cola_hd=%d" % [
 		_last / 1000000.0, what, Game.current_game, where, effect,
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
