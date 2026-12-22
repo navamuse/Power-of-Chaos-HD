@@ -9,6 +9,9 @@ const MAX_LINES := 400
 var _last := 0
 var _next_state := 0
 var _lines := 0
+var _slow_from := 0
+var _slow_frames := 0
+var _next_slow := 0
 var _file: FileAccess
 
 
@@ -23,6 +26,16 @@ func _process(_delta: float) -> void:
 	_last = now
 	if first or _lines >= MAX_LINES:
 		return
+	# Lentitud sostenida (menos de 40 FPS durante un segundo), aunque ningun cuadro sea un tiron.
+	_slow_frames += 1
+	if now - _slow_from >= 1000000:
+		var fps := _slow_frames * 1000000.0 / (now - _slow_from)
+		_slow_from = now
+		_slow_frames = 0
+		if fps < 40.0 and now > _next_slow and DisplayServer.window_is_focused():
+			_next_slow = now + 3000000
+			_write("LENTO %d FPS" % fps)
+			return
 	if ms > LIMIT_MS:
 		_write("TIRON %d ms" % ms)
 	elif now >= _next_state:
@@ -48,11 +61,22 @@ func _write(what: String) -> void:
 		var visual: Variant = screen.get("_visual")
 		if visual is Object and is_instance_valid(visual) and visual.get("active") is Dictionary:
 			effect = "%s/%s" % [visual.active.get("mode", "-"), visual.active.get("kind", "-")]
-	_file.store_line("%7.1fs  %-16s  %s  efecto=%s  juego=%d MB  video=%d MB  ram_libre=%d MB  cartas=%d/%d  cola_hd=%d" % [
-		_last / 1000000.0, what, where, effect,
-		int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576),
+			for overlay in visual.get("overlays"):
+				effect += "+" + str(overlay["event"].get("mode", "?"))
+			if not visual.get("_sacrifice").is_empty(): effect += "+marcas%d" % visual.get("_sacrifice").size()
+			if not visual.get("_chain").is_empty(): effect += "+cadena%d" % visual.get("_chain").size()
+		var duel: Variant = screen.get("_duel")
+		if duel is Object and is_instance_valid(duel) and duel.get("dialog_open") is Dictionary:
+			if not duel.dialog_open.is_empty(): effect += "+cuadro"
+			if not duel.list_open.is_empty(): effect += "+lista"
+	# codigo: ms por cuadro de scripts; si es bajo y va lento, lo que tarda es el dibujo (GPU/driver).
+	_file.store_line("%7.1fs  %-16s  %s/%s  efecto=%s  codigo=%.1f ms  dibujos=%d  nodos=%d  video=%d MB  ram_libre=%d MB  cartas=%d/%d  cola_hd=%d" % [
+		_last / 1000000.0, what, Game.current_game, where, effect,
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
 		int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576),
-		int(OS.get_memory_info().get("available", 0) / 1048576),
+		int(OS.get_memory_info().get("free", 0) / 1048576),
 		CardTextBuilder.done, CardTextBuilder.total, HdLayer._queue.size()])
 	_file.flush()
 	_lines += 1

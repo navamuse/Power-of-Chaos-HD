@@ -71,3 +71,6 @@ type: project
 
 - Particulas con cuadro negro (3 juegos): sacrificio eff_star*_y ahora suma luz como el exe (Yugi 464fa4, vtable +0xb0). Fusion fu_kira_*: el exe las copia opacas (Yugi 43a000, +0x08); aqui suman luz porque la mesa se ve detras (diferencia a proposito). Visto en pruebas. Pendiente que el usuario lo confirme.
 - Color clave a la vista en Yugi/Kaiba (HdLayer.load_base lo quita al cargar): marcos waku/wakug del constructor de mazos, globos del tutorial, barra de detalle y jyoga_ryusi de Kaiba. Pendiente que el usuario lo confirme.
+
+- Lentitud en Yugi/Kaiba (rendimiento.txt del usuario, 22-12: Joey 144 FPS estable, normal_duel cae a 12 FPS sin efecto activo). Descartado midiendo aqui: autoguardado, motor/CPU (3 ms por cuadro), acumulacion de nodos, lecturas de GPU (image_of). Causa PROBABLE, no demostrada en duelo: CanvasItemMaterial ADD creado por cuadro -> Godot borra y recompila el shader (prueba aislada: 2,1-2,8 ms -> 5,9-7,9 ms con mesa; con uno guardado vuelve a 2,1-2,4). Arreglo: Assets._keep_additive. Joey usa joey_fx (shader fijo).
+- rendimiento.txt ahora anota LENTO (<40 FPS), juego, capas/marcas/cadenas, codigo ms, dibujos y nodos. Si sigue: pedirlo.

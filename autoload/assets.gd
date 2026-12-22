@@ -34,6 +34,16 @@ var _voice_packs := {}
 var _card_images := {}  # indice de carta -> nombre del arte (list_card.txt)
 
 
+## Material "sumar luz" que queda vivo siempre. Godot comparte el shader entre los CanvasItemMaterial
+## iguales y lo borra cuando se libera el ultimo: los efectos que crean uno por fotograma (brillos de
+## Yugi y Kaiba, panel de fases) lo recompilaban en cada cuadro y el duelo caia a unos 10 FPS.
+var _keep_additive := CanvasItemMaterial.new()
+
+
+func _init() -> void:
+	_keep_additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+
+
 func _ready() -> void:
 	reindex()
 
