@@ -56,7 +56,7 @@ def leeme(linux=False):
             "2. Abre '" + launcher + "'." + aviso_es + "\n"
             "3. Elige la carpeta de los juegos y donde instalar, y pulsa INSTALAR (con los 3 juegos, cerca de una hora con una RTX 2060 y ~9 GB).\n"
             "4. Juega con '" + juego + "' en la carpeta de instalacion.\n"
-            "Si ya tenias una version anterior, instala en una carpeta nueva para aprovechar el escalador nuevo.\n"
+            "Si ya tenias una version anterior: cierra el juego, elige la misma carpeta de instalacion y pulsa ACTUALIZAR. Tus partidas se conservan.\n"
             "No incluye material de Konami: todo sale de TUS juegos. Fuente de las cartas: Crimson Text (SIL OFL 1.1).\n\n"
             "ENGLISH\n"
             "Shinigamy19's port (MIT) with HD graphics, magnifier (Z), pause (P in duels) and MORE OPTIONS (F10). Made with the help of AI.\n"
@@ -64,7 +64,7 @@ def leeme(linux=False):
             "2. Run '" + launcher + "'." + aviso_en + "\n"
             "3. Choose the games folder and where to install, and press INSTALL (all 3 games: about an hour on an RTX 2060, ~9 GB).\n"
             "4. Play with '" + juego + "' in the install folder.\n"
-            "If you had an older version, install to a new folder to get the new upscaler.\n"
+            "If you had an older version: close the game, choose the same install folder and press UPDATE. Your saves are kept.\n"
             "Nothing from Konami is included: everything is built from YOUR games. Card font: Crimson Text (SIL OFL 1.1).\n")
 
 

@@ -16,7 +16,6 @@ Uso:  python launcher.py --juego "E:\\Joey The Passion" --salida "E:\\Joey The P
 Sin argumentos abre una ventana (necesita tkinter).
 """
 import argparse
-import filecmp
 import hashlib
 import json
 import os
@@ -801,6 +800,19 @@ NOMBRE_JUEGO = "Power of Chaos HD"   # un solo exe: abre el selector con Yugi, K
 GAME_EXE = NOMBRE_JUEGO + EXT_JUEGO
 
 
+def _iguales(a, b):
+    """Mismo contenido (no solo mismo tamano)."""
+    if os.path.getsize(a) != os.path.getsize(b):
+        return False
+    with open(a, "rb") as fa, open(b, "rb") as fb:
+        while True:
+            x = fa.read(1 << 20)
+            if x != fb.read(1 << 20):
+                return False
+            if not x:
+                return True
+
+
 def exes_instalados(salida):
     return [GAME_EXE] if os.path.isfile(os.path.join(salida, GAME_EXE)) else []
 
@@ -822,7 +834,7 @@ def copiar_juego(c):
         destinos = [NOMBRE_JUEGO + ext] if base == "JoeyPassionHD" else [f]
         for nombre in destinos:
             dst = os.path.join(c["salida"], nombre)
-            if not (os.path.exists(dst) and filecmp.cmp(src, dst, shallow=False)):   # por contenido, no por tamano
+            if not (os.path.exists(dst) and _iguales(src, dst)):   # por contenido, no por tamano
                 try:
                     shutil.copyfile(src, dst + ".nuevo")
                     os.replace(dst + ".nuevo", dst)
