@@ -280,6 +280,7 @@ func open_launcher() -> void:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Assets.release_unused()
 
 
 ## Al volver de otra pantalla (`focus` = opcion de la que se viene) no se repite la portada
@@ -293,6 +294,7 @@ func open_title(game: String, focus := "", launcher_cover: CanvasLayer = null) -
 		return
 	current_game = game
 	goto(load("res://ui/title/title_screen.gd").new(game, focus))
+	load("res://ui/launcher/hd_prepare.gd").start(game)
 	if launcher_cover != null:
 		# Cambiar EXPAND a KEEP bajo negro y descubrir solo el primer dibujo del titulo.
 		await get_tree().process_frame

@@ -235,6 +235,19 @@ func flush_textures() -> void:
 	_rel_of.clear()
 
 
+## Suelta las texturas que ya no usa ninguna pantalla (al volver al selector de juegos): sin esto
+## se acumulaban en memoria todas las imagenes HD de los tres juegos.
+func release_unused() -> int:
+	var freed := 0
+	for path: String in _textures.keys():
+		var tex: Texture2D = _textures[path]
+		if tex == null or tex.get_reference_count() <= 2:   # el diccionario y esta variable
+			_textures.erase(path)
+			_rel_of.erase(path)
+			freed += 1
+	return freed
+
+
 ## MAS OPCIONES en tiempo real: vuelve a preparar cada textura ya cargada EN SU SITIO (la misma
 ## textura que usa la pantalla), asi HD/original, cartas clasicas, nombres e idioma cambian al momento.
 func refresh_textures() -> void:

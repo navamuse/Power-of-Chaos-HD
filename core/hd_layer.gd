@@ -194,10 +194,7 @@ static func retexture(tex: ImageTexture, rel: String, base: Image, base_path := 
 	tex.set_meta("hd", true)
 	_job_id += 1
 	tex.set_meta("hd_job", _job_id)
-	# La cache depende tambien del ORIGEN (clasica / HD / con texto): si no, al cambiar a cartas
-	# clasicas se volvia a cargar la version normal guardada con el mismo nombre.
-	var cached := Paths.storage_dir.path_join("hd_cache/graficos").path_join(
-			rel.get_basename() + "@%d_%s.png" % [int(cap), source.md5_text().left(8)])
+	var cached := _cache_path(rel, source)
 	_enqueue({"tex": tex, "id": _job_id, "source": source, "base": base, "base_path": base_path, "keyed": keyed,
 			"cached": cached, "size": base.get_size()})
 	return true
@@ -250,28 +247,110 @@ static func _worker() -> void:
 
 
 static func _prepare(job: Dictionary) -> Image:
-	var cached: String = job["cached"]
-	var source: String = job["source"]
-	var base_path: String = job["base_path"]
-	var keyed: bool = job["keyed"]
-	var image: Image = null
-	if keyed and FileAccess.file_exists(cached) \
-			and FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(source) \
-			and (base_path == "" or FileAccess.get_modified_time(cached) >= FileAccess.get_modified_time(base_path)):
-		image = Image.load_from_file(cached)
+	var image := _load_cached(job)
 	if image == null:
-		image = Image.load_from_file(source)
+		image = Image.load_from_file(job["source"])
 		if image == null:
 			return null
 		var target := Vector2i(Vector2(job["size"]) * cap)
-		if image.get_width() > target.x or image.get_height() > target.y:
+		var reduced := image.get_width() > target.x or image.get_height() > target.y
+		if reduced:
 			image.resize(target.x, target.y, Image.INTERPOLATE_LANCZOS)
-		if keyed:
+		if job["keyed"]:
 			_apply_alpha(image, job["base"])
-			DirAccess.make_dir_recursive_absolute(cached.get_base_dir())
-			image.save_png(cached)
+		if reduced or job["keyed"]:
+			_save_cached(job["cached"], image)
 	image.generate_mipmaps()
 	return image
+
+
+## La cache vale si es mas nueva que la version HD y que el original.
+static func _cache_valid(cached: String, source: String, base_path: String) -> bool:
+	if not FileAccess.file_exists(cached):
+		return false
+	var time := FileAccess.get_modified_time(cached)
+	return time >= FileAccess.get_modified_time(source) \
+			and (base_path == "" or time >= FileAccess.get_modified_time(base_path))
+
+
+## Cache: ancho, alto, formato y los pixeles con ZSTD (se lee mucho mas rapido que un PNG).
+static func _load_cached(job: Dictionary) -> Image:
+	if not _cache_valid(job["cached"], job["source"], job["base_path"]):
+		return null
+	var file := FileAccess.open(job["cached"], FileAccess.READ)
+	if file == null or file.get_length() < 20 or file.get_32() != CACHE_MAGIC:
+		return null
+	var w := file.get_32()
+	var h := file.get_32()
+	var format := file.get_32()
+	var size := file.get_32()
+	if w == 0 or h == 0 or w > 8192 or h > 8192 or not format in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8] \
+			or size != w * h * (4 if format == Image.FORMAT_RGBA8 else 3):
+		return null
+	var data := file.get_buffer(file.get_length() - 20).decompress(size, FileAccess.COMPRESSION_ZSTD)
+	if data.size() != size:
+		return null
+	return Image.create_from_data(w, h, false, format, data)
+
+
+static func _save_cached(path: String, image: Image) -> void:
+	if not image.get_format() in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8]:
+		image.convert(Image.FORMAT_RGBA8)
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	# Con otro nombre y renombrar al final: cerrar el juego a medias no deja una cache rota.
+	var part := "%s.%d.part" % [path, OS.get_thread_caller_id()]
+	var file := FileAccess.open(part, FileAccess.WRITE)
+	if file == null:
+		return
+	var data := image.get_data()
+	for value: int in [CACHE_MAGIC, image.get_width(), image.get_height(), image.get_format(), data.size()]:
+		file.store_32(value)
+	file.store_buffer(data.compress(FileAccess.COMPRESSION_ZSTD))
+	var ok := file.get_error() == OK
+	file.close()
+	if not ok or DirAccess.rename_absolute(part, path) != OK:
+		DirAccess.remove_absolute(part)
+
+
+const CACHE_MAGIC := 0x31434448   # "HDC1"
+
+
+static func _cache_path(rel: String, source: String) -> String:
+	# El nombre depende tambien del ORIGEN (clasica / HD / con texto): si no, al cambiar a cartas
+	# clasicas se volvia a cargar la version normal guardada con el mismo nombre.
+	return Paths.storage_dir.path_join("hd_cache/graficos").path_join(
+			rel.get_basename() + "@%d_%s.hdc" % [int(cap), source.md5_text().left(8)])
+
+
+## Graficos HD de un juego que todavia no estan en la cache (pantalla de preparacion).
+static func missing_cache(game: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if root == "" or not GAME_LETTER.has(game):
+		return out
+	var prefix := "interfaz_hd/%s/" % GAME_LETTER[game]
+	for key: String in _index:
+		if not key.begins_with(prefix):
+			continue
+		var rel := game + "/" + key.trim_prefix(prefix)
+		var base_path := Paths.resources_path().path_join(rel)
+		if source_for(rel) == "" or not FileAccess.file_exists(base_path):
+			continue
+		var cached := _cache_path(rel, _index[key])
+		if not _cache_valid(cached, _index[key], base_path):
+			out.append({"source": _index[key], "base_path": base_path, "cached": cached})
+	return out
+
+
+## Prepara uno y lo deja en disco, sin crear la textura. Se llama desde varios hilos.
+static func build_cache(item: Dictionary) -> void:
+	var base := Image.load_from_file(item["base_path"])
+	if base == null:
+		return
+	var job := item.duplicate()
+	job["base"] = base
+	job["size"] = base.get_size()
+	job["keyed"] = base.detect_alpha() != Image.ALPHA_NONE
+	_prepare(job)
 
 
 static func _finish(tex: ImageTexture, image: Image, size: Vector2i, id := -2) -> void:

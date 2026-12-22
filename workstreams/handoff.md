@@ -59,3 +59,7 @@ type: project
 
 - Tirones en el duelo: CardTextBuilder (cartas con texto, ~770 tras una instalacion nueva) trababa el hilo principal; ahora se detiene en res://ui/duel/. Prueba: fotogramas >75 ms de 46 a 3. Pendiente que el usuario lo confirme.
 - Congelamiento de TODO el PC: NO reproducido (memoria estable ~400 MB en duelo de 1 min). autoload/lag_log.gd escribe PoC Data/rendimiento.txt; pedirselo al usuario si vuelve a pasar.
+
+- Preparacion previa de graficos HD (idea del usuario, "como compilar pipelines"): ui/launcher/hd_prepare.gd, una vez por juego, deja hd_cache/graficos/*.hdc (ZSTD). HdLayer guarda en cache TODA imagen reducida, no solo las transparentes. Assets.release_unused() suelta texturas al volver al selector. Probado aqui; pendiente que el usuario lo confirme.
+- Caso "todo el PC a ~3 FPS": causa sin confirmar. Pedir rendimiento.txt y foto del Administrador de tareas (columna GPU).
+- Idea ofrecida, sin respuesta: generar las cartas con texto en el launcher (beta 0.5).
