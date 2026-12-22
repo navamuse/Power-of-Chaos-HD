@@ -86,3 +86,6 @@ type: project
 - OJO: 'codigo' en rendimiento.txt es TIME_PROCESS e incluye el dibujo; no separa scripts de GPU.
 
 - Cementerio: el usuario pidio la ventana ORIGINAL. Se quito el visor de Shinigamy19 (duel_graveyard_view.gd, commit fc9097f) que atrapaba el clic; ahora el motor abre su lista gravelist (duel_list_window.gd). Visto en pruebas en los 3 juegos (propio y rival en Joey, barra con mas de 5 cartas). Solo responde cuando el motor espera al jugador. Pendiente que el usuario lo confirme.
+
+- Instalar ENCIMA de una version anterior (probado en Linux con datos reales, 6 s): con las 4 casillas HD desmarcadas reemplaza el juego, aplica fix_green y conserva PoC Data/saves. Con las casillas marcadas: las cartas se rehacen, pero la interfaz existente se SALTA (queda la del escalador viejo) -> mezcla. Para el boton ACTUALIZAR: basta exponer esto y ofrecer rehacer la interfaz (--rehacer).
+- Sin saber: que hace Quiver con su carpeta al actualizar (borra o mezcla).

@@ -6,7 +6,7 @@
 
 **Downloads:** `Power.of.Chaos.HD.zip` for Windows · `Power.of.Chaos.HD.Linux.tar.gz` for Linux (64-bit).
 
-**Updating from 0.4 without reinstalling (Windows):** copy `JoeyPassionHD.exe` and `JoeyPassionHD.pck` from the `juego` folder into your install folder, renamed to `Power of Chaos HD.exe` and `Power of Chaos HD.pck`. This brings the game fixes. For the new upscaler and Joey's green background fix, do a new install in another folder.
+**Updating from 0.4 in a few seconds:** open the new launcher, choose the same games folder and the same install folder, **untick the 4 HD boxes** and press INSTALL. The game is replaced, Joey's green backgrounds are fixed, and your cards and saves are kept. To redo the images with the new upscaler, install to a new folder instead.
 
 ## What's new since beta 0.4
 
@@ -58,7 +58,7 @@ Based on [Shinigamy19's port](https://github.com/Shinigamy19/power-of-chaos-port
 
 **Descargas:** `Power.of.Chaos.HD.zip` para Windows · `Power.of.Chaos.HD.Linux.tar.gz` para Linux (64 bits).
 
-**Actualizar desde la 0.4 sin reinstalar (Windows):** copia `JoeyPassionHD.exe` y `JoeyPassionHD.pck` de la carpeta `juego` a tu carpeta de instalación, con los nombres `Power of Chaos HD.exe` y `Power of Chaos HD.pck`. Eso trae los arreglos del juego. Para el escalador nuevo y el arreglo de los fondos verdes de Joey, instala de nuevo en otra carpeta.
+**Actualizar desde la 0.4 en segundos:** abre el launcher nuevo, elige la misma carpeta de los juegos y la misma carpeta de instalación, **desmarca las 4 casillas de HD** y pulsa INSTALAR. Se reemplaza el juego, se corrigen los fondos verdes de Joey y se conservan tus cartas y partidas. Para rehacer las imágenes con el escalador nuevo, instala en una carpeta nueva.
 
 ## Novedades desde la beta 0.4
 
