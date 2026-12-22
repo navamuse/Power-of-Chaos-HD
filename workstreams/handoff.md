@@ -66,3 +66,5 @@ type: project
 
 - CONFIRMADO por el usuario (22-12-2026): torneo completo sin los tirones feos con la actualizacion de la preparacion previa. Medido en su PC (R5 3600, RTX 2060, 1080p): 144 FPS / 6,9 ms, GPU 34 %, CPU 8 %, juego ~0,3 GB de video y ~0,8 GB de RAM.
 - Falta que confirme: raton al volver al selector, efecto de sacrificio/invocacion especial. Pendiente de hacer: particulas de la fusion, texto del launcher (Real-ESRGAN -> Real-CUGAN).
+
+- Cementerio vacio (3 juegos): duel_graveyard_view.gd tenia invertidos destino y recorte en draw_texture_rect_region (error heredado del port base). Arreglado y visto en pruebas en los 3 juegos. Pendiente que el usuario lo confirme. Se puede avisar a Shinigamy19.

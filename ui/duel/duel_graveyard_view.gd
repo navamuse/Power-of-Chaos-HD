@@ -227,7 +227,7 @@ func _draw() -> void:
 		if shown.size.x <= 0 or shown.size.y <= 0:
 			continue
 		var src := Rect2((shown.position - dest.position) * (Vector2(tex.get_size()) / CARD), shown.size * (Vector2(tex.get_size()) / CARD))
-		draw_texture_rect_region(tex, src, shown)
+		draw_texture_rect_region(tex, shown, src)
 	_draw_bar(grid)
 
 
