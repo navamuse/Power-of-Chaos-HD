@@ -907,12 +907,14 @@ def etapa_interfaz(c):
         if c.get("limite"):
             base += ["--limit", str(c["limite"])]
         modo = (motor_ia(c) or ["--sin-ia"]) + (["--xbrz", ruta_xbrz()] if ruta_xbrz() else [])
-        c["log"]("  %s: escalando la interfaz (puede tardar mucho con IA)..." % NOMBRE_EXE[juego])
+        repaso = modo_c == "seguir" and bool(_pngs(os.path.join(out, LETRA[juego])))
+        c["log"]("  %s: %s" % (NOMBRE_EXE[juego], "revisando la interfaz que ya tienes (solo se hace lo que falte)..." if repaso
+                 else "escalando la interfaz (puede tardar mucho con IA)..."))
         try:
             rapido = ["--rapido", "--lote", "20"] if c.get("rapido") else ["--lote", "5"]
             py(*(base + modo + rapido), contar=(out, total))
             if "--exe" in modo:
-                c["log"]("  %s: reparando las que salieron danadas" % NOMBRE_EXE[juego])
+                c["log"]("  %s: comprobando imagen por imagen; solo se rehacen las danadas (unos minutos)" % NOMBRE_EXE[juego])
                 py(*(base + modo + ["--reparar", "--lote", "5"]))
         except RuntimeError as e:
             if "--sin-ia" in modo:
