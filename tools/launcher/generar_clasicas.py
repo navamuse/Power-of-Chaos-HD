@@ -203,7 +203,6 @@ def main():
             if n % 50 == 0:
                 print(n, 'cartas...')
     if n:
-        w, h = Image.open(os.path.join(out, f)).size
         reverso(800, 1160).save(os.path.join(out, 'card_ura.png'))
     print('Listo:', n, 'cartas en', out)
 

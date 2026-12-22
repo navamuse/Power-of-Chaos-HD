@@ -90,16 +90,10 @@ type: project
 - Instalar ENCIMA de una version anterior (probado en Linux con datos reales, 6 s): con las 4 casillas HD desmarcadas reemplaza el juego, aplica fix_green y conserva PoC Data/saves. Con las casillas marcadas: las cartas se rehacen, pero la interfaz existente se SALTA (queda la del escalador viejo) -> mezcla. Para el boton ACTUALIZAR: basta exponer esto y ofrecer rehacer la interfaz (--rehacer).
 - Sin saber: que hace Quiver con su carpeta al actualizar (borra o mezcla).
 
-## MANANA: ACTUALIZAR SIN MEZCLAS (pedido 22-12, 01:45; NADA programado todavia)
-Pedido: "quiero que lo viejo desaparezca y vaya quedando lo nuevo cada que actualicemos".
-Plan (tools/launcher/launcher.py):
-- Guardar en importado.json la version y el motor (cugan/esrgan/sin-ia) con que se hizo cada etapa; constante VERSION por etapa.
-- Interfaz: hoy SALTA los PNG existentes (joey_upscale_ui.py sin --rehacer) y por eso se mezcla. Si la version cambio: generar en interfaz_hd_nueva (se puede cancelar y continuar), y al terminar cambiarla por la vieja y borrar la vieja.
-- Cartas: hoy se rehacen siempre. Si la version es la misma: joey_upscale.py --saltar y no repetir cartas_base/clasicas/glosario.
-- Al rehacer cartas_base: borrar PoC Data/hd_cache/cartas_texto (CardTextCache solo mira si el archivo existe y quedarian las viejas).
-- Port ("ya convertido"): reconvertir si cambia la version de poc_convert.
-- Juego: comparar por contenido (hash), no por tamano. Nunca tocar PoC Data/saves.
-- Instalaciones sin version: la interfaz es de Real-CUGAN solo si descargas.realcugan existe Y etapas.interfaz.segundos > 300 (si fue mas rapido, se salto y es la vieja).
-- Boton: INSTALAR -> ACTUALIZAR si existe importado.json en la carpeta elegida (def revisar), textos es/en y "prev".
-- Probar aqui: vieja con ESRGAN -> nueva, cancelar a la mitad, segunda vez sin cambios (debe tardar segundos), partidas intactas.
+## ACTUALIZAR SIN MEZCLAS: HECHO 22-12 (falta confirmacion del usuario en Windows)
+- tools/launcher/launcher.py: VERSIONES por parte (subir el numero al cambiar como se hace), version.txt dentro de cada carpeta de imagenes, interfaz_hd/completa.json (juegos y cantidad), carpeta_trabajo()/cambiar_carpeta() (<nombre>_nueva -> <nombre>), marcar_antiguas() para la beta 0.5 y anteriores, juego_abierto().
+- Un juego no elegido conserva su interfaz con marca propia (interfaz_hd/k/version.txt) y se rehace cuando se elija.
+- Al rehacer cartas_base se borra PoC Data/hd_cache/cartas_texto. PoC Data/saves nunca se toca.
+- Ventana probada con Python de uv (/tmp/vtk, trae Tk): HOME=... /tmp/vtk/bin/python launcher.py con DISPLAY=:99.
+- Notas para publicar: docs/notas_beta_0.5.1.md (el workflow ya las usa).
 Publicar: la sesion NO puede crear ni editar releases (403). El workflow "Build release" crea un borrador: que lo ejecute el USUARIO (Actions > Build release > Run workflow, tag v0.5.1-beta), no lanzarlo desde la sesion.

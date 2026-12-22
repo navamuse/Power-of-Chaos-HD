@@ -22,6 +22,11 @@
 | El mouse vuelve a verse en el selector | Los 3 | Salir de un juego al selector |
 | Fondos verdes o morados quitados | Los 3 | Constructor de mazos y tutorial; en Kaiba, además, desterrar una carta |
 
+### Actualizar sin mezclas (22-12, tarde): programado y probado aquí, falta que el usuario lo confirme
+- Botón ACTUALIZAR cuando la carpeta ya tiene el juego. Rehace solo lo que cambió de versión, aparte, y al terminar borra lo viejo.
+- Al cambiar cómo se hace una parte hay que subir su número en `VERSIONES` (tools/launcher/launcher.py); si no, la gente conserva lo viejo.
+- Probado: instalación vieja, corte a la mitad, un solo juego elegido, sin cambios (3 a 6 s), juego abierto, partidas intactas. Con pocas imágenes y en Linux; falta en Windows con una instalación completa.
+
 ### También quedó hecho
 - Pantalla "Preparando gráficos HD", una vez por juego, con caché rápida en disco.
 - Las cartas con texto solo se generan en los menús.

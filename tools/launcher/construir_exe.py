@@ -49,7 +49,7 @@ def leeme(linux=False):
     if linux:
         aviso_es = " Necesita una tarjeta grafica con drivers Vulkan para pasar las imagenes a HD."
         aviso_en = " HD upscaling needs a graphics card with Vulkan drivers."
-    return ("POWER OF CHAOS HD - BETA 0.5 (Yugi the Destiny, Kaiba the Revenge, Joey the Passion)\n\n"
+    return ("POWER OF CHAOS HD - BETA 0.5.1 (Yugi the Destiny, Kaiba the Revenge, Joey the Passion)\n\n"
             "ESPANOL\n"
             "Port de Shinigamy19 (MIT, ver LICENSE_Shinigamy19_MIT.txt) con graficos HD, lupa (Z), pausa (P en el duelo) y MAS OPCIONES (F10). Hecho con ayuda de IA.\n"
             "1. Pon tus juegos originales en una carpeta (cada uno en su subcarpeta, con su exe, Data.dat y Voice.dat).\n"

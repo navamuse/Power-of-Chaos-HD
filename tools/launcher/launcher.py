@@ -16,6 +16,7 @@ Uso:  python launcher.py --juego "E:\\Joey The Passion" --salida "E:\\Joey The P
 Sin argumentos abre una ventana (necesita tkinter).
 """
 import argparse
+import filecmp
 import hashlib
 import json
 import os
@@ -508,6 +509,155 @@ def motor_ia(c):
     return ["--exe", c["realesrgan"]] if c.get("realesrgan") else []
 
 
+# ---------------------------------------------------------------- actualizar sin mezclar versiones
+# Subir el numero cuando cambie COMO se hace una parte: al actualizar se rehace esa parte y se borra la vieja.
+VERSIONES = {"cartas": 1, "clasicas": 1, "interfaz": 1, "port": 1}
+MARCA = "version.txt"                             # va dentro de cada carpeta de imagenes
+CALIDAD = {"normal": 0, "esrgan": 1, "cugan": 2}  # para no cambiar algo bueno por algo peor
+
+
+def _motor(c):
+    m = motor_ia(c)
+    return "cugan" if "cugan" in m else ("esrgan" if m else "normal")
+
+
+def _leer_marca(d):
+    try:
+        return open(os.path.join(d, MARCA), encoding="utf-8").read().strip()
+    except OSError:
+        return ""
+
+
+def _poner_marca(d, marca):
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, MARCA), "w", encoding="utf-8") as f:
+        f.write(marca + "\n")
+
+
+def _pngs(d):
+    return [os.path.join(r, f) for r, _, fs in os.walk(d) for f in fs if f.lower().endswith(".png")]
+
+
+def _marca_actual(c, nombre, parte):
+    """Con que version se hizo la carpeta. Las instalaciones de la beta 0.5 y anteriores no lo guardaban: son de
+    Real-CUGAN solo si TODAS sus imagenes son posteriores a la descarga de Real-CUGAN. Si se borraron las
+    herramientas, se mira importado.json (una etapa de interfaz de segundos salto lo viejo: no cuenta)."""
+    d = os.path.join(c["salida"], nombre)
+    m = _leer_marca(d)
+    if m:
+        return m
+    if parte == "clasicas":
+        return ""
+    tool = os.path.join(c["salida"], "herramientas", "realcugan")
+    try:
+        if min(os.path.getmtime(p) for p in _pngs(d)) >= os.path.getmtime(tool):
+            return "%s-1-cugan" % parte
+    except (OSError, ValueError):
+        datos = c.get("datos") or {}
+        seg = datos.get("etapas", {}).get("interfaz", {}).get("segundos", 0)
+        if not os.path.isdir(tool) and "realcugan" in datos.get("descargas", {}) and (parte == "cartas" or seg > 300):
+            return "%s-1-cugan" % parte
+    return "%s-0-esrgan" % parte
+
+
+LETRA = {"yugi": "y", "kaiba": "k", "joey": "j"}   # carpeta de cada juego dentro de interfaz_hd
+COMPLETA = "completa.json"
+
+
+def _quitar_cortadas(d):
+    """Una imagen a medio escribir (se cancelo o se apago el PC) se borra para que se haga de nuevo."""
+    for p in _pngs(d):
+        try:
+            with open(p, "rb") as f:
+                f.seek(0, 2)
+                n = f.tell()
+                f.seek(max(0, n - 12))
+                bien = b"IEND" in f.read()
+            if not bien:
+                os.remove(p)
+        except OSError:
+            pass
+
+
+def _leer_completa(d):
+    try:
+        return json.load(open(os.path.join(d, COMPLETA), encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _se_puede_normal(c, nombre, parte):
+    """Al actualizar sin que funcione la IA: rehacer en normal solo si lo que hay ya era normal y de otra version."""
+    m = _marca_actual(c, nombre, parte)
+    return m.endswith("-normal") and m != "%s-%d-normal" % (parte, VERSIONES[parte])
+
+
+def juego_abierto(salida):
+    """Windows no deja escribir un .exe en uso: mejor avisar al empezar que despues de una hora."""
+    for exe in exes_instalados(salida):
+        try:
+            with open(os.path.join(salida, exe), "r+b"):
+                pass
+        except OSError:
+            return exe
+    return ""
+
+
+def marcar_antiguas(c):
+    """Al empezar, antes de descargar nada: deja anotada la version de las carpetas que aun no la tienen."""
+    for nombre, parte in (("cartas_hd", "cartas"), ("cartas_base", "cartas"), ("interfaz_hd", "interfaz")):
+        d = os.path.join(c["salida"], nombre)
+        if os.path.isdir(d) and not _leer_marca(d) and _pngs(d):
+            _poner_marca(d, _marca_actual(c, nombre, parte))
+
+
+def carpeta_trabajo(c, nombre, parte, marca):
+    """(carpeta donde trabajar, modo). modo: 'seguir' = misma version, solo lo que falte; 'nueva' = instalacion nueva;
+    'cambiar' = se hace aparte en <nombre>_nueva y al terminar reemplaza a la vieja; 'dejar' = no tocar."""
+    final = os.path.join(c["salida"], nombre)
+    nueva, vieja = final + "_nueva", final + "_vieja"
+    if os.path.isdir(vieja):   # se corto justo al cambiarlas
+        if os.path.isdir(final):
+            shutil.rmtree(vieja, ignore_errors=True)
+        else:
+            os.rename(vieja, final)
+    if not os.path.isdir(final) or not _pngs(final):
+        shutil.rmtree(nueva, ignore_errors=True)
+        _poner_marca(final, marca)
+        return final, "nueva"
+    if c.get("reparar"):
+        return final, "seguir"
+    _quitar_cortadas(final)
+    actual = _marca_actual(c, nombre, parte)
+    if actual == marca:
+        _poner_marca(final, marca)
+        shutil.rmtree(nueva, ignore_errors=True)
+        return final, "seguir"
+    if CALIDAD.get(actual.rsplit("-", 1)[-1], 0) > CALIDAD.get(marca.rsplit("-", 1)[-1], 0):
+        return final, "dejar"
+    if os.path.isdir(nueva) and _leer_marca(nueva) != marca:
+        shutil.rmtree(nueva, ignore_errors=True)
+    _quitar_cortadas(nueva)
+    _poner_marca(nueva, marca)
+    return nueva, "cambiar"
+
+
+def cambiar_carpeta(c, nombre):
+    """<nombre>_nueva pasa a ser <nombre> y la vieja se borra. Si algo la tiene abierta, todo queda como estaba."""
+    final = os.path.join(c["salida"], nombre)
+    try:
+        os.rename(final, final + "_vieja")
+    except OSError:
+        raise RuntimeError("No se pudo reemplazar %s: cierra el juego y las carpetas abiertas, y pulsa ACTUALIZAR de nuevo (lo ya hecho se conserva)" % nombre)
+    try:
+        os.rename(final + "_nueva", final)
+    except OSError:
+        os.rename(final + "_vieja", final)
+        raise RuntimeError("No se pudo reemplazar %s: cierra el juego y pulsa ACTUALIZAR de nuevo (lo ya hecho se conserva)" % nombre)
+    shutil.rmtree(final + "_vieja", ignore_errors=True)
+    c["log"]("  %s: reemplazada por la nueva; la vieja se borro" % nombre)
+
+
 def etapa_cartas_hd(c):
     asegurar_paquetes(c["log"])
     if not c.get("realesrgan") and c.get("descargar", True):
@@ -518,6 +668,17 @@ def etapa_cartas_hd(c):
     """Extrae las 777 cartas, las escala (Real-ESRGAN si se da --realesrgan; si no, escalado normal) -> cartas_hd,
     y rehace cada una SIN texto -> cartas_base (el juego dibuja el texto en el idioma elegido)."""
     dat = c["datos"]["archivos"]["Data.dat"]["ruta"]
+    marca = "cartas-%d-%s" % (VERSIONES["cartas"], _motor(c))
+    hd, modo_hd = carpeta_trabajo(c, "cartas_hd", "cartas", marca)
+    if modo_hd == "dejar":
+        c["log"]("  sin Real-CUGAN disponible: se conservan las cartas que ya tenias")
+        return
+    base, modo_base = carpeta_trabajo(c, "cartas_base", "cartas", marca)
+    c["cartas_iguales"] = (modo_hd == modo_base == "seguir" and not c.get("reparar")
+                           and len(_pngs(hd)) >= ESPERADAS["cartas_hd"] and len(_pngs(base)) >= ESPERADAS["cartas_base"])
+    if c["cartas_iguales"]:
+        c["log"]("  las cartas ya son de esta version: no se rehacen")
+        return
     tmp = os.path.join(c["salida"], "_tmp_card")
     os.makedirs(tmp, exist_ok=True)
     py(os.path.join(AQUI, "joey_extract.py"), dat, tmp, "--only", "card")
@@ -526,8 +687,6 @@ def etapa_cartas_hd(c):
         if any(f.lower().endswith(".bmp") for f in fs):
             bmps = raiz
             break
-    hd = os.path.join(c["salida"], "cartas_hd")
-    base = os.path.join(c["salida"], "cartas_base")
     args = [os.path.join(AQUI, "joey_upscale.py"), bmps, hd]
     ia = motor_ia(c)
     if ia:
@@ -537,16 +696,24 @@ def etapa_cartas_hd(c):
         c["log"]("  aviso: sin Real-ESRGAN las cartas salen con escalado normal (mas borrosas)")
     if c.get("limite"):
         args += ["--limit", str(c["limite"])]
-    if c.get("reparar"):
-        args += ["--saltar"]
+    if c.get("reparar") or modo_hd != "nueva":
+        args += ["--saltar"]   # misma version, o una actualizacion que se corto: solo las que falten
     c["log"]("  escalando cartas...")
     try:
         py(*args, contar=(hd, c.get("limite") or 777))
     except RuntimeError as e:
         if "--sin-ia" in args:
             raise
-        c["log"]("  Real-ESRGAN fallo (¿sin GPU con Vulkan?): %s" % str(e).splitlines()[-1])
+        c["log"]("  la IA fallo (¿sin GPU con Vulkan?): %s" % str(e).splitlines()[-1])
+        if modo_hd == "cambiar" and not _se_puede_normal(c, "cartas_hd", "cartas"):
+            shutil.rmtree(hd, ignore_errors=True)
+            shutil.rmtree(base, ignore_errors=True) if modo_base == "cambiar" else None
+            c["log"]("  se conservan las cartas que ya tenias")
+            shutil.rmtree(tmp, ignore_errors=True)
+            return
         c["log"]("  repito con escalado normal")
+        _poner_marca(hd, "cartas-%d-normal" % VERSIONES["cartas"])
+        _poner_marca(base, "cartas-%d-normal" % VERSIONES["cartas"])
         i = args.index("--exe")
         py(*(args[:i] + ["--sin-ia"] + args[i + 2:]), contar=(hd, c.get("limite") or 777))
     env = dict(os.environ, JOEY_FONTS=os.path.join(c["salida"], "fuentes"))
@@ -558,8 +725,14 @@ def etapa_cartas_hd(c):
         if r.returncode != 0:
             raise RuntimeError((r.stdout + r.stderr).strip()[-600:])
     n = len([f for f in os.listdir(base) if f.endswith(".png") and f != "hoja.png"])
-    c["log"]("  cartas_hd: %d | cartas_base: %d" % (len(os.listdir(hd)), n))
+    c["log"]("  cartas_hd: %d | cartas_base: %d" % (len(_pngs(hd)), n))
     shutil.rmtree(tmp, ignore_errors=True)
+    if modo_hd == "cambiar":
+        cambiar_carpeta(c, "cartas_hd")
+    if modo_base == "cambiar":
+        cambiar_carpeta(c, "cartas_base")
+    # El juego arma sus cartas con texto a partir de cartas_base: las viejas se borran y las vuelve a crear solo.
+    shutil.rmtree(os.path.join(c["salida"], "PoC Data", "hd_cache", "cartas_texto"), ignore_errors=True)
 
 
 def etapa_clasicas(c):
@@ -568,13 +741,24 @@ def etapa_clasicas(c):
     hd = os.path.join(c["salida"], "cartas_hd")
     if not os.path.isdir(hd) or not [f for f in os.listdir(hd) if f.endswith(".png")]:
         raise RuntimeError("Faltan las cartas HD: corre antes la etapa 4")
-    out = os.path.join(c["salida"], "cartas_clasicas")
+    marca = "clasicas-%d-%s-%s" % (VERSIONES["clasicas"], "clara" if c.get("claro") else "oscura",
+                                  _leer_marca(hd).rsplit("-", 1)[-1] or "normal")
+    out, modo = carpeta_trabajo(c, "cartas_clasicas", "clasicas", marca)
+    if modo == "dejar":   # distinta paleta o cartas: aqui no hay calidad que perder
+        out, modo = os.path.join(c["salida"], "cartas_clasicas_nueva"), "cambiar"
+        shutil.rmtree(out, ignore_errors=True)
+        _poner_marca(out, marca)
+    if modo == "seguir" and c.get("cartas_iguales", True) and not c.get("reparar") and len(_pngs(out)) >= ESPERADAS["cartas_clasicas"]:
+        c["log"]("  las cartas clasicas ya son de esta version: no se rehacen")
+        return
     env = dict(os.environ, JOEY_JSON=os.path.join(c["salida"], "cartas.json"), JOEY_FONTS=os.path.join(c["salida"], "fuentes"))
     args = PYCMD + [os.path.join(AQUI, "generar_clasicas.py"), hd, out] + (["--claro"] if c.get("claro") else [])
     r = _run(args, env=env)
     if r.returncode != 0:
         raise RuntimeError((r.stdout + r.stderr).strip()[-600:])
     c["log"]("  " + r.stdout.strip().splitlines()[-1])
+    if modo == "cambiar":
+        cambiar_carpeta(c, "cartas_clasicas")
 
 
 def etapa_glosario(c):
@@ -584,6 +768,9 @@ def etapa_glosario(c):
     hd = os.path.join(c["salida"], "cartas_hd")
     if not os.path.isdir(hd):
         raise RuntimeError("Faltan las cartas HD: corre antes la etapa 4")
+    if c.get("cartas_iguales") and not c.get("referencia") and _pngs(os.path.join(c["salida"], "glosario")):
+        c["log"]("  las cartas no cambiaron: se deja el glosario que hay")
+        return
     args = PYCMD + [os.path.join(AQUI, "joey_glosario.py"), hd, os.path.join(c["salida"], "glosario"),
             "--json", os.path.join(c["salida"], "cartas.json")]
     if c.get("referencia"):
@@ -635,8 +822,16 @@ def copiar_juego(c):
         destinos = [NOMBRE_JUEGO + ext] if base == "JoeyPassionHD" else [f]
         for nombre in destinos:
             dst = os.path.join(c["salida"], nombre)
-            if not (os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src)):
-                shutil.copyfile(src, dst)
+            if not (os.path.exists(dst) and filecmp.cmp(src, dst, shallow=False)):   # por contenido, no por tamano
+                try:
+                    shutil.copyfile(src, dst + ".nuevo")
+                    os.replace(dst + ".nuevo", dst)
+                except OSError:
+                    try:
+                        os.remove(dst + ".nuevo")
+                    except OSError:
+                        pass
+                    raise RuntimeError("No se pudo reemplazar %s: cierra el juego y pulsa ACTUALIZAR de nuevo" % nombre)
                 n += 1
             if ext == ".x86_64":
                 os.chmod(dst, 0o755)   # Linux: copyfile no conserva el permiso de ejecucion
@@ -669,13 +864,30 @@ def etapa_interfaz(c):
     """Escala con Real-ESRGAN toda la interfaz de cada juego (y\\, k\\, j\\, cursor\\ y mini\\: unas 7.000 imagenes
     con los 3) -> interfaz_hd, repara las danadas y rehace del original las 10 de Joey que la IA estropea."""
     asegurar_paquetes(c["log"])
-    out = os.path.join(c["salida"], "interfaz_hd")
     if not c.get("realesrgan") and c.get("descargar", True):
         try:
             c["realesrgan"] = asegurar_realesrgan(c)
         except Exception as e:
             c["log"]("  no pude descargar Real-ESRGAN (%s); sigo con escalado normal" % e)
+    marca = "interfaz-%d-%s" % (VERSIONES["interfaz"], _motor(c))
+    out, modo_c = carpeta_trabajo(c, "interfaz_hd", "interfaz", marca)
+    if modo_c == "dejar":
+        c["log"]("  sin Real-CUGAN disponible: se conserva la interfaz que ya tenias")
+        return
     juegos = c["datos"].get("juegos") or {"joey": c["datos"]["archivos"]}
+    if modo_c == "seguir" and not c.get("reparar"):
+        # Un juego que en otra actualizacion no se eligio conserva lo viejo, con su propia marca: ahora le toca.
+        for j in juegos:
+            d = os.path.join(out, LETRA[j])
+            if _leer_marca(d) not in ("", marca):
+                c["log"]("  %s: su interfaz es de una version anterior, se rehace" % NOMBRE_EXE[j])
+                shutil.rmtree(d, ignore_errors=True)
+        lista = _leer_completa(out)
+        if lista.get("marca") == marca and set(juegos) <= set(lista.get("juegos", [])) and len(_pngs(out)) >= lista.get("imagenes", 1):
+            c["log"]("  la interfaz ya es de esta version: no se rehace")
+            return
+    if modo_c == "cambiar":
+        c["log"]("  la interfaz es de una version anterior: se rehace aparte y al terminar reemplaza a la vieja")
     total = c.get("limite") or sum({"yugi": 2060, "kaiba": 2500, "joey": 2550}.get(j, 2500) for j in juegos)
     for juego, arch in juegos.items():
         dat = arch["Data.dat"]["ruta"]
@@ -693,11 +905,33 @@ def etapa_interfaz(c):
         except RuntimeError as e:
             if "--sin-ia" in modo:
                 raise
+            if modo_c == "cambiar" and not _se_puede_normal(c, "interfaz_hd", "interfaz"):
+                c["log"]("  la IA fallo (%s): se conserva la interfaz que ya tenias" % str(e).splitlines()[-1])
+                return
             c["log"]("  la IA fallo (%s); repito con escalado normal" % str(e).splitlines()[-1])
+            _poner_marca(out, "interfaz-%d-normal" % VERSIONES["interfaz"])
             py(*(base + ["--sin-ia"]), contar=(out, total))
         if juego == "joey":
             py(os.path.join(AQUI, "fix_manual.py"), dat, out)
-    n = sum(len(fs) for _, _, fs in os.walk(out))
+    n = len(_pngs(out))
+    if modo_c == "cambiar":
+        # Un juego instalado que esta vez no se eligio conserva lo suyo, marcado como viejo para cuando se elija.
+        final = os.path.join(c["salida"], "interfaz_hd")
+        vieja = _marca_actual(c, "interfaz_hd", "interfaz")
+        for j, letra in LETRA.items():
+            d = os.path.join(final, letra)
+            if j not in juegos and os.path.isdir(d):
+                shutil.rmtree(os.path.join(out, letra), ignore_errors=True)
+                shutil.copytree(d, os.path.join(out, letra))
+                _poner_marca(os.path.join(out, letra), _leer_marca(d) or vieja)
+                c["log"]("  %s: no se eligio esta vez, conserva su interfaz anterior" % NOMBRE_EXE[j])
+        cambiar_carpeta(c, "interfaz_hd")
+    final = os.path.join(c["salida"], "interfaz_hd")
+    antes = _leer_completa(final)
+    ya = [j for j in antes.get("juegos", []) if _leer_marca(os.path.join(final, LETRA[j])) in ("", marca)] if antes.get("marca") == marca else []
+    if _leer_marca(final) == marca:
+        json.dump({"marca": marca, "juegos": sorted(set(ya) | set(juegos)), "imagenes": len(_pngs(final))},
+                  open(os.path.join(final, COMPLETA), "w", encoding="utf-8"))
     c["log"]("  interfaz_hd: %d imagenes" % n)
 
 
@@ -730,6 +964,9 @@ def etapa_port(c):
         hechos = set(json.load(open(os.path.join(res, "inventory.json"), encoding="utf-8")).get("games", {}))
     except Exception:
         hechos = set()
+    if hechos and c["datos"].get("version_port", 1) != VERSIONES["port"]:
+        c["log"]("  los datos del juego son de una version anterior: se convierten de nuevo")
+        hechos = set()
     # orden: el comun (cartas y tablas) lo deja el ultimo con mas prioridad (Joey)
     for juego in [j for j in ("yugi", "kaiba", "joey") if j in juegos]:
         arch = juegos[juego]
@@ -758,6 +995,7 @@ def etapa_port(c):
         n = len(fix_green.run(res))
         if n:
             c["log"]("  quitado el verde de la clave en %d graficos de Joey" % n)
+    c["datos"]["version_port"] = VERSIONES["port"]
     with open(os.path.join(poc, "hd.cfg"), "w", encoding="utf-8") as f:
         f.write('[hd]\n\ndir="%s"\nenabled=true\n' % c["salida"].replace("\\", "/"))
     # Idioma del juego = idioma de texto elegido en el launcher (el port lo lee de content.cfg).
@@ -900,6 +1138,11 @@ def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite
     manif = os.path.join(salida, "importado.json")
     datos = json.load(open(manif, encoding="utf-8")) if os.path.exists(manif) else {}
     datos.setdefault("etapas", {})
+    abierto = juego_abierto(salida)
+    if abierto:
+        log("  ERROR: cierra %s antes de instalar o actualizar" % abierto)
+        progreso(0.0, "err:comprobar|Cierra el juego antes de actualizar / Close the game before updating")
+        return False
     juegos = detectar_juegos(juego)
     if juegos:
         log("Juegos encontrados: " + ", ".join(NOMBRE_EXE[j] for j in juegos))
@@ -907,6 +1150,7 @@ def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite
          "realesrgan": realesrgan, "limite": limite, "descargar": descargar, "claro": claro, "referencia": referencia,
          "rapido": rapido,
          "voice": voice, "idioma_texto": idioma_texto, "reparar": reparar}
+    marcar_antiguas(c)
     if reparar:
         log("[verificando]")
         progreso(0.0, "verificando")
@@ -986,7 +1230,7 @@ TXT = {
         "paleta": "Paleta de las cartas clásicas", "oscura": "Oscura", "clara": "Clara",
         "desc": "Descargar e instalar lo que falte al iniciar (el escalador HD es Real-CUGAN; sin el, las imagenes quedan mas borrosas · espacio necesario: ~9 GB con todo marcado)",
         "poco_espacio": "En ese disco quedan %.1f GB libres y la instalacion completa necesita cerca de 9 GB. ¿Instalar de todos modos?",
-        "prev": "Esta carpeta ya tiene una instalación anterior: se continúa o se actualiza; solo se vuelve a pedir lo que falte.",
+        "actualizar": "ACTUALIZAR", "prev": "Esta carpeta ya tiene el juego instalado. ACTUALIZAR pone el juego nuevo y rehace solo las imágenes que cambiaron; las viejas se borran al terminar. Tus partidas no se tocan.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
         "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
         "falta_data": "Elige la carpeta donde están tus juegos (Yugi, Kaiba y/o Joey)", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
@@ -1007,7 +1251,7 @@ TXT = {
         "paleta": "Classic cards palette", "oscura": "Dark", "clara": "Light",
         "desc": "Download and install what is missing on start (the HD upscaler is Real-CUGAN; without it, images look blurrier · space needed: ~9 GB with everything ticked)",
         "poco_espacio": "That drive has %.1f GB free and the full install needs about 9 GB. Install anyway?",
-        "prev": "This folder holds an earlier installation: it continues or updates; only what is missing is asked for again.",
+        "actualizar": "UPDATE", "prev": "The game is already installed in this folder. UPDATE installs the new game and rebuilds only the images that changed; the old ones are deleted at the end. Your saves are not touched.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
         "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
         "falta_data": "Pick the folder that holds your games (Yugi, Kaiba and/or Joey)", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
@@ -1380,7 +1624,9 @@ def ventana():
         info_juegos.config(text=("● " + t("encontrados") + ", ".join(NOMBRE_EXE[x] for x in j)) if j else ("● " + t("sin_juegos") if data.get() else ""),
                            fg=C["ok"] if j else C["bad"])
         s = carpeta_salida()
-        prev.config(text=t("prev") if os.path.exists(os.path.join(s, "importado.json")) else "")
+        instalado = os.path.exists(os.path.join(s, "importado.json"))
+        prev.config(text=t("prev") if instalado else "")
+        b_inicio.config(text=t("actualizar") if instalado else t("inicio"))
         actualizar_jugar()
         v = voz.get()
         if not v:
