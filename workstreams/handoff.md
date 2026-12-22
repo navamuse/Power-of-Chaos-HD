@@ -63,3 +63,6 @@ type: project
 - Preparacion previa de graficos HD (idea del usuario, "como compilar pipelines"): ui/launcher/hd_prepare.gd, una vez por juego, deja hd_cache/graficos/*.hdc (ZSTD). HdLayer guarda en cache TODA imagen reducida, no solo las transparentes. Assets.release_unused() suelta texturas al volver al selector. Probado aqui; pendiente que el usuario lo confirme.
 - Caso "todo el PC a ~3 FPS": causa sin confirmar. Pedir rendimiento.txt y foto del Administrador de tareas (columna GPU).
 - Idea ofrecida, sin respuesta: generar las cartas con texto en el launcher (beta 0.5).
+
+- CONFIRMADO por el usuario (22-12-2026): torneo completo sin los tirones feos con la actualizacion de la preparacion previa. Medido en su PC (R5 3600, RTX 2060, 1080p): 144 FPS / 6,9 ms, GPU 34 %, CPU 8 %, juego ~0,3 GB de video y ~0,8 GB de RAM.
+- Falta que confirme: raton al volver al selector, efecto de sacrificio/invocacion especial. Pendiente de hacer: particulas de la fusion, texto del launcher (Real-ESRGAN -> Real-CUGAN).
