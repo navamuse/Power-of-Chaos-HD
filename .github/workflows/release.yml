@@ -78,6 +78,48 @@ jobs:
         run: |
           set -euo pipefail
           python "Power of Chaos HD/construir_exe.py"
+          cat > smoke.py <<'PY'
+          # Opens what was just built: window, libraries, xBRZ and the exported game.
+          import os, subprocess, sys, time
+          win = sys.platform == "win32"
+          d = os.path.abspath("Power of Chaos HD (exe)")
+          exe = os.path.join(d, "Power of Chaos HD Launcher" + (".exe" if win else ""))
+          inner = os.path.abspath("inner.py")
+          open(inner, "w").write(
+              "import sys, tkinter, cv2, numpy, pefile\nfrom PIL import Image, ImageFont\n"
+              "sys.path.insert(0, sys.argv[2])\nimport pocextract\n"
+              "open(sys.argv[1], 'w').write('ok %s %s' % (cv2.__version__, tkinter.TkVersion))\n")
+          subprocess.run([exe, "--run-script", inner, "inner.txt", d], timeout=120)
+          print("libraries:", open("inner.txt").read())
+          x = subprocess.run([os.path.join(d, "xbrz", "xbrz_cli" + (".exe" if win else ""))], capture_output=True, timeout=60)
+          print("xbrz exit:", x.returncode, (x.stdout + x.stderr)[:200])
+          assert x.returncode in (0, 1, 2), x.returncode
+          g = os.path.join(d, "juego", "JoeyPassionHD" + (".exe" if win else ".x86_64"))
+          r = subprocess.run([g, "--headless", "--quit-after", "60"], capture_output=True, timeout=120)
+          print("game exit:", r.returncode, (r.stdout + r.stderr)[-600:].decode(errors="replace"))
+          assert r.returncode == 0
+          if win:
+              p = subprocess.Popen([exe])
+              time.sleep(20)
+              assert p.poll() is None, "the launcher window closed by itself"
+              err = os.path.join(d, "launcher_error.txt")
+              assert not os.path.exists(err), open(err).read()
+              import ctypes
+              found = []
+              cb = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+              def each(h, _):
+                  b = ctypes.create_unicode_buffer(200)
+                  ctypes.windll.user32.GetWindowTextW(ctypes.c_void_p(h), b, 200)
+                  pid = ctypes.c_ulong()
+                  ctypes.windll.user32.GetWindowThreadProcessId(ctypes.c_void_p(h), ctypes.byref(pid))
+                  if pid.value == p.pid and b.value: found.append(b.value)
+                  return True
+              ctypes.windll.user32.EnumWindows(cb(each), None)
+              print("windows:", found)
+              p.kill()
+              assert found
+          PY
+          python smoke.py
           mv "${{ matrix.out }}" "${{ matrix.name }}"
           sha256sum "${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
