@@ -1,5 +1,53 @@
 # Roadmap de la interfaz HD — Joey HD (sobre el port de Shinigamy19)
 
+## Estado al 22-12-2026 (sesión del 21 al 22 de diciembre)
+
+### Confirmado por el usuario
+- Rotura de cartas en HD.
+- Fondos verdes de Joey: reacciones y escena antes del duelo.
+- Tirones en Joey: torneo completo a 144 FPS sin tirones feos.
+- Cementerio original en Joey.
+
+### Visto en las capturas del usuario
+- La mano del rival usa el reverso clásico.
+
+### Hecho hoy, falta que el usuario lo confirme
+| Qué | Juegos | Cómo probarlo |
+|---|---|---|
+| Bajón a 12 FPS (arreglo probable, no reproducido aquí) | Yugi y Kaiba | Un duelo completo de cada uno mirando los FPS |
+| Tirón cuando el rival habla al terminar | Yugi y Kaiba | Ganar o perder un duelo |
+| Cementerio original | Yugi y Kaiba | Clic en el cementerio, clic derecho para cerrar |
+| Estrellas de sacrificio y fusión sin cuadro negro | Los 3 | Hacer un sacrificio y una fusión |
+| Carta en HD en las invocaciones especiales | Los 3 | Una invocación especial |
+| El mouse vuelve a verse en el selector | Los 3 | Salir de un juego al selector |
+| Fondos verdes o morados quitados | Los 3 | Constructor de mazos y tutorial; en Kaiba, además, desterrar una carta |
+
+### También quedó hecho
+- Pantalla "Preparando gráficos HD", una vez por juego, con caché rápida en disco.
+- Las cartas con texto solo se generan en los menús.
+- Se libera memoria al volver al selector.
+- `PoC Data/rendimiento.txt` anota tirones y bajas de FPS.
+- Launcher (21-12): Real-CUGAN y xBRZ. Instalación completa en unos 65 minutos (antes 86).
+- Borrador de las notas de la beta 0.5 (`docs/notas_beta_0.5.md`).
+
+### Mañana, en este orden
+1. Probar Yugi y Kaiba. Si vuelve el bajón: `rendimiento.txt` antes de reabrir el juego.
+2. Arreglar lo que salga de esas pruebas.
+3. Textos por corregir: la casilla del launcher que aún dice Real-ESRGAN, y el README (tiempo de instalación, escalador y fuentes).
+4. Botón ACTUALIZAR del launcher: juego nuevo y solo las etapas que cambiaron.
+5. Armar y publicar la beta 0.5 con sus notas.
+
+### Por decidir
+- ¿Que el launcher genere las cartas con texto durante la instalación?
+- ¿Opción de cartas "Fiel / Nítido"?
+- ¿Avisar a Shinigamy19 que su visor de cementerio salía vacío?
+
+### Después de la beta 0.5
+- Linux (AppImage), pedido en el issue #1; luego otros sistemas.
+- Pantalla ancha 16:9 al estilo de los Yu-Gi-Oh! modernos.
+
+---
+
 Actualizado: 17-12-2026.
 
 ## Cómo funciona

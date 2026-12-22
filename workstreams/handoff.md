@@ -4,6 +4,12 @@ description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
+## EMPEZAR AQUI (cierre 22-12-2026, 01:00)
+- Estado completo y orden de manana: seccion "Estado al 22-12-2026" al inicio de docs/ROADMAP_HD.md.
+- Confirmado: Joey sin tirones (torneo completo), cementerio original en Joey ("va bien").
+- Primero manana: resultado de Yugi y Kaiba (FPS). Ultima entrega: Actualizar_un_solo_exe.zip del commit aad35e3.
+- Las notas de abajo son el historial; si algo se contradice, manda el roadmap.
+
 ## Ultima sesion: 2026-12-19 (tarde)
 
 ### Hecho (programado; falta que el usuario lo confirme probando)

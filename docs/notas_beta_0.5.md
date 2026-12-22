@@ -13,13 +13,13 @@
 
 ### Performance
 - **"Preparing HD graphics" screen**, once per game: images are prepared before playing instead of in the middle of a duel.
-- Cards with rewritten text are no longer generated during duels, which caused constant stutter.
+- Cards with rewritten text are now generated only in the menus; doing it during duels caused constant stutter.
 - The scene where your rival talks after a duel is loaded in advance.
 - Unused images are released from memory when you return to the game selector.
 - Glow effects in Yugi and Kaiba no longer rebuild their shader over and over.
 
 ### Fixes in all 3 games
-- The graveyard opens in each game's original window again.
+- The graveyard opens in each game's original window again (left click to open, right click to close).
 - The rival's hand now uses the HD or classic card back.
 - Tribute and fusion sparkles no longer have a black square behind them.
 - Destroyed cards and special summons now use the HD card image.
@@ -58,13 +58,13 @@ Based on [Shinigamy19's port](https://github.com/Shinigamy19/power-of-chaos-port
 
 ### Rendimiento
 - **Pantalla "Preparando gráficos HD"**, una vez por juego: las imágenes se preparan antes de jugar y no en pleno duelo.
-- Las cartas con texto ya no se generan durante el duelo, que causaba tirones seguidos.
+- Las cartas con texto ahora se generan solo en los menús; hacerlo en el duelo causaba tirones seguidos.
 - La escena en que el rival habla al terminar el duelo se carga por adelantado.
 - Las imágenes que ya no se usan se liberan de la memoria al volver al selector de juegos.
 - Los brillos de Yugi y Kaiba ya no reconstruyen su shader una y otra vez.
 
 ### Arreglos en los 3 juegos
-- El cementerio se abre otra vez en la ventana original de cada juego.
+- El cementerio se abre otra vez en la ventana original de cada juego (clic para abrir, clic derecho para cerrar).
 - La mano del rival usa el reverso HD o el clásico.
 - Las estrellas del sacrificio y la fusión ya no tienen un cuadro negro detrás.
 - Las cartas destruidas y las invocaciones especiales usan la imagen HD.
