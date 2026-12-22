@@ -7,7 +7,7 @@ type: project
 ## EMPEZAR AQUI (cierre 22-12-2026, 01:00)
 - Estado completo y orden de manana: seccion "Estado al 22-12-2026" al inicio de docs/ROADMAP_HD.md.
 - Confirmado: Joey sin tirones (torneo completo), cementerio original en Joey ("va bien").
-- Beta 0.5 (Windows y Linux) en BORRADOR en GitHub (release v0.5-beta): la publica el usuario con Edit > Publish release; la sesion de Claude no tiene permiso para crear, editar ni borrar releases (403) y no hay que saltarselo. El borrador lo creo el workflow Build release (Actions). Ya no hace falta CONSTRUIR_EXE.bat.
+- Beta 0.5 (Windows y Linux) PUBLICADA por el usuario el 22-12-2026 01:36 (release v0.5-beta, Latest). Para las proximas: el armado deja un borrador y lo publica el usuario; la sesion de Claude no tiene permiso para crear, editar ni borrar releases (403) y no hay que saltarselo. El borrador lo creo el workflow Build release (Actions). Ya no hace falta CONSTRUIR_EXE.bat.
 - Probado: Linux aqui (ventana, instalacion con 6 cartas de limite, 24 imagenes de interfaz, los 3 juegos en demo). Windows solo prueba automatica (abre la ventana, el juego arranca); falta una instalacion completa con ese .exe.
 - Linux va en tar.gz; el issue #1 pedia AppImage (pendiente). Avisar en el issue: que lo decida/pegue el usuario.
 - Primero manana: resultado de Yugi y Kaiba (FPS). Ultima entrega: Actualizar_un_solo_exe.zip del commit aad35e3.

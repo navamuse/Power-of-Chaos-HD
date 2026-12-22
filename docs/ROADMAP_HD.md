@@ -36,7 +36,7 @@
 3. Instalación completa con el launcher publicado de la beta 0.5 en Windows.
 4. Botón ACTUALIZAR del launcher: juego nuevo y solo las etapas que cambiaron.
 
-Beta 0.5 para Windows y Linux lista en borrador (22-12-2026), con los textos corregidos; falta que el usuario la publique.
+Beta 0.5 para Windows y Linux publicada por el usuario (22-12-2026), con los textos corregidos.
 
 ### Por decidir
 - ¿Que el launcher genere las cartas con texto durante la instalación?
