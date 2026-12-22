@@ -54,7 +54,18 @@ static func normalize(event: Dictionary, duel: Duel) -> Dictionary:
 			var image := Assets.image_of(texture).duplicate() as Image
 			var quarter_turns := (flags & 1) + p * 2
 			for turn in quarter_turns: image.rotate_90(CLOCKWISE)
-			d["special_texture"] = ImageTexture.create_from_image(image)
+			var special := ImageTexture.create_from_image(image)
+			# HD: igual que la rotura, las franjas se cortan de la carta HD con el tamano logico
+			# del original; las filas y el rand() siguen saliendo de la imagen original.
+			if texture.has_meta("hd"):
+				var hd := texture.get_image()
+				if hd != null and hd.get_width() > texture.get_width():
+					hd = hd.duplicate() as Image
+					if hd.is_compressed(): hd.decompress()
+					for turn in quarter_turns: hd.rotate_90(CLOCKWISE)
+					special = ImageTexture.create_from_image(hd)
+					special.set_size_override(image.get_size())
+			d["special_texture"] = special
 			# 4394a0 -> 523740 pide _rand() por fila en cada fotograma dibujado entre c64 y c320:
 			# es el mismo rand() del CRT que usan las reglas, asi que el efecto avanza la
 			# aleatoriedad del duelo (traza Frida 2026-10-08: 2088 llamadas desde 52386c). El

@@ -1182,13 +1182,10 @@ func _card(card_id: int, center: Vector2, size: Vector2, face_up: bool, sideways
 	if size == HAND_SIZE and not sideways:
 		# Mantener la orientacion y el anclaje nativos, sin reducir la imagen.
 		if flipped:
-			var key := tex.get_instance_id()
-			if not _oriented_hand_textures.has(key):
-				var image: Image = Assets.image_of(tex).duplicate()
-				image.flip_x()
-				image.flip_y()
-				_oriented_hand_textures[key] = ImageTexture.create_from_image(image)
-			s.texture = _oriented_hand_textures[key]
+			# Girar al dibujar, no copiando la imagen: la copia salia del original de baja
+			# resolucion y la mano rival nunca mostraba el reverso HD ni el clasico.
+			s.flip_h = true
+			s.flip_v = true
 		s.rotation = 0
 		s.centered = false
 		s.offset = Vector2(-50,-72) / s.scale
@@ -1213,7 +1210,15 @@ func _native_card(card_id: int, center: Vector2, size: Vector2, face_up: bool, s
 	s.scale = size / tex.get_size()
 	s.position = center
 	s.rotation = (PI / 2 if sideways else 0.0) + (PI if flipped else 0.0)
-	if size == HAND_SIZE and not sideways:
+	if size == HAND_SIZE and not sideways and tex.has_meta("hd"):
+		# Con version HD o clasica: la textura viva (cambia en el momento), reducida con mipmaps.
+		s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		s.flip_h = flipped
+		s.flip_v = flipped
+		s.rotation = 0
+		s.centered = false
+		s.offset = Vector2(-50, -72) / s.scale
+	elif size == HAND_SIZE and not sideways:
 		#41f130 crea primero la orientacion0/180 y despues la cache a0x8000.
 		var key := "%s:%s" % [tex.get_instance_id(), flipped]
 		if not _native_hand_textures.has(key):

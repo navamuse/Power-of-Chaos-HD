@@ -52,3 +52,7 @@ type: project
 
 - Raton invisible al volver al selector: arreglado (el raton del sistema vuelve siempre cuando no hay cursor propio). Pendiente que el usuario lo pruebe.
 - Bajon de FPS cuando Joey habla tras ganar: no reproducido aqui (en el PC de pruebas la escena no va peor que el duelo). Preguntado al usuario si pasa siempre o solo la primera vez.
+
+- Mano del rival (3 juegos): la causa real era que replay_viewer._card copiaba la imagen ORIGINAL para girarla; ahora gira la textura viva (flip). Visto en pruebas en los 3 juegos al cambiar en vivo. Pendiente que el usuario lo confirme.
+- Tiron cuando habla el rival tras el duelo (3 juegos): Game.warm_result_scene precarga la escena durante la pantalla de victoria. Pendiente que el usuario lo confirme.
+- Efecto de sacrificio/invocacion especial: la carta se corta de la imagen HD (duel_basic_effects). SIN ver en un duelo. Pendiente: sprites de fusion (fusion_uzu, fusion_cir, fu_kira_*).

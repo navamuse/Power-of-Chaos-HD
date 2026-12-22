@@ -61,6 +61,7 @@ func setup(game_id: String, winner: int, duel_flags: int = 0, surrendered := fal
 	result = winner
 	_surrendered = surrendered
 	z_index = 70
+	Game.warm_result_scene(game, winner)
 	_lang = Assets.lang if Assets.exists("%s/duel/get/you_get_%s1.png" % [game, Assets.lang]) else "e"
 	_pending_record_flags = duel_flags
 	_state = 2

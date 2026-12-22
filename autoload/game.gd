@@ -611,6 +611,24 @@ func finish_normal_duel(game: String, winner: int) -> void:
 	goto(scene)
 
 
+## Carga por adelantado, de a una, las imagenes de la escena en que el rival habla tras el duelo
+## (los tres juegos). Sin esto todas las versiones HD se preparaban al entrar y daba un tiron.
+func warm_result_scene(game: String, winner: int) -> void:
+	if LauncherSettings.fast_play or not winner in [1, 2, 3]:
+		return
+	var dir := game + "/bust_up/"
+	var layout := Assets.layout(dir + str({2: "lose", 3: "draw"}.get(winner, "win")) + ".txt")
+	if layout == null:
+		return
+	for i in layout.items.size():
+		await get_tree().create_timer(0.15).timeout
+		if current_game != game:
+			return
+		var path := dir + layout.resource(i)
+		if Assets.exists(path):
+			Assets.texture(path)
+
+
 func open_card_list(game: String) -> void:
 	current_game = game
 	if game == "joey":
