@@ -4,7 +4,14 @@
 
 > Unofficial fan project, made with the help of AI. You need your own copies of the games: nothing from Konami is included.
 
+**Downloads:** `Power.of.Chaos.HD.zip` for Windows · `Power.of.Chaos.HD.Linux.tar.gz` for Linux (64-bit).
+
+**Updating from 0.4 without reinstalling (Windows):** copy `JoeyPassionHD.exe` and `JoeyPassionHD.pck` from the `juego` folder into your install folder, renamed to `Power of Chaos HD.exe` and `Power of Chaos HD.pck`. This brings the game fixes. For the new upscaler and Joey's green background fix, do a new install in another folder.
+
 ## What's new since beta 0.4
+
+### Linux
+- First Linux version: extract the tar.gz and run `Power of Chaos HD Launcher`. HD upscaling needs a graphics card with Vulkan drivers. It has had little testing, so please report any problem.
 
 ### Launcher
 - **New upscaler: Real-CUGAN.** Images stay closer to the original art, and the full install is faster (86 → about 65 minutes on an RTX 2060). Real-ESRGAN is kept as a fallback.
@@ -49,7 +56,14 @@ Based on [Shinigamy19's port](https://github.com/Shinigamy19/power-of-chaos-port
 
 > Proyecto no oficial de fans, hecho con ayuda de IA. Necesitas tus propias copias de los juegos: no se incluye nada de Konami.
 
+**Descargas:** `Power.of.Chaos.HD.zip` para Windows · `Power.of.Chaos.HD.Linux.tar.gz` para Linux (64 bits).
+
+**Actualizar desde la 0.4 sin reinstalar (Windows):** copia `JoeyPassionHD.exe` y `JoeyPassionHD.pck` de la carpeta `juego` a tu carpeta de instalación, con los nombres `Power of Chaos HD.exe` y `Power of Chaos HD.pck`. Eso trae los arreglos del juego. Para el escalador nuevo y el arreglo de los fondos verdes de Joey, instala de nuevo en otra carpeta.
+
 ## Novedades desde la beta 0.4
+
+### Linux
+- Primera versión para Linux: descomprime el tar.gz y abre `Power of Chaos HD Launcher`. Para pasar las imágenes a HD necesita una tarjeta gráfica con drivers Vulkan. Está poco probada, así que reporta cualquier problema.
 
 ### Launcher
 - **Nuevo escalador: Real-CUGAN.** Las imágenes quedan más fieles al dibujo original y la instalación completa es más rápida (de 86 a unos 65 minutos en una RTX 2060). Real-ESRGAN queda de respaldo.

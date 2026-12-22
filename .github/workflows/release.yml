@@ -3,11 +3,15 @@ name: Build release
 # Builds the packages people download, only from this repository's code:
 #   - Power.of.Chaos.HD.zip            Windows launcher (.exe) + game
 #   - Power.of.Chaos.HD.Linux.tar.gz   Linux launcher + game
-# Manual only. Files are kept as workflow artifacts; publishing is a separate manual step.
+# Manual only. The files end up in a DRAFT release (not public); publishing it is a separate manual step.
 # No data from the original games is involved: tools/empaquetar.py stops if any is found.
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the draft release (e.g. v0.5-beta)"
+        required: true
 
 permissions:
   contents: read
@@ -82,3 +86,29 @@ jobs:
           path: ${{ matrix.name }}
           compression-level: 0
           if-no-files-found: error
+
+  draft:
+    needs: launcher
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Power.of.Chaos.HD*
+          path: out
+          merge-multiple: true
+      - name: Create or refresh the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          ls -la out && (cd out && sha256sum *)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ] || { echo "$TAG is already public"; exit 1; }
+            gh release delete "$TAG" --yes
+          fi
+          gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" \
+            --title "Power of Chaos HD beta ${TAG//[!0-9.]/}" --notes-file docs/notas_beta_0.5.md
