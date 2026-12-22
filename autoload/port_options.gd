@@ -278,7 +278,10 @@ func close() -> void:
 	if _paused != null and is_instance_valid(_paused):
 		_paused.process_mode = _paused_mode
 	_paused = null
-	Input.mouse_mode = _mouse_mode
+	# La pantalla pudo cambiar con el panel abierto (idioma, salir): el raton se oculta solo si
+	# hay un cursor propio del juego dibujandose.
+	var cursor_script := load("res://ui/duel/duel_cursor_visual.gd")
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if cursor_script._mouse_owners > 0 else Input.MOUSE_MODE_VISIBLE
 
 
 ## Idioma al momento: el titulo se vuelve a dibujar en el idioma nuevo y el panel se reabre

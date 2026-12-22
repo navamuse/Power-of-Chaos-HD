@@ -49,3 +49,6 @@ type: project
 3. Repo viejo navamuse/joey-the-passion-hd: tiene docs/registro_sonidos_original_07-11.txt con rutas personales (pendiente decision del usuario).
 
 - Entrega de arreglos (pedido del usuario): mandar siempre solo dist/Actualizar_un_solo_exe.zip (Power of Chaos HD.exe + .pck, para copiar en C:\JOEY HD). El launcher se manda solo si cambia algo del launcher.
+
+- Raton invisible al volver al selector: arreglado (el raton del sistema vuelve siempre cuando no hay cursor propio). Pendiente que el usuario lo pruebe.
+- Bajon de FPS cuando Joey habla tras ganar: no reproducido aqui (en el PC de pruebas la escena no va peor que el duelo). Preguntado al usuario si pasa siempre o solo la primera vez.

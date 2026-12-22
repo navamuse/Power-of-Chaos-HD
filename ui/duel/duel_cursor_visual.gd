@@ -55,7 +55,12 @@ func _exit_tree() -> void:
 	if _owns_mouse:
 		_mouse_owners -= 1
 		_owns_mouse = false
-		if _mouse_owners == 0: Input.mouse_mode = _original_mouse_mode
+		# Sin ningun cursor propio en pantalla el raton del sistema siempre vuelve a verse: el modo
+		# guardado podia ser "oculto" (otro cursor o el panel de opciones lo tenian escondido) y
+		# entonces el selector de juegos se quedaba sin raton.
+		if _mouse_owners <= 0:
+			_mouse_owners = 0
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 static func resource_index(action_id: int, is_pressed: bool) -> int:
 	return action_id + 2 if action_id in range(1, 14) else 2 if is_pressed else 1

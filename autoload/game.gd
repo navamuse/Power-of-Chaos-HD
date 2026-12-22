@@ -275,6 +275,11 @@ func open_launcher() -> void:
 		goto(load("res://ui/launcher/launcher_android.gd").new() if Paths.has_data() else load("res://ui/launcher/android_content_setup.gd").new())
 	else:
 		goto(load("res://ui/launcher/content_setup.gd").new())
+		# El selector usa el raton del sistema: se asegura visible cuando la pantalla anterior
+		# (con su cursor propio) ya salio del arbol.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 ## Al volver de otra pantalla (`focus` = opcion de la que se viene) no se repite la portada
