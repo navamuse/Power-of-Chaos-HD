@@ -194,7 +194,10 @@ static func retexture(tex: ImageTexture, rel: String, base: Image, base_path := 
 	tex.set_meta("hd", true)
 	_job_id += 1
 	tex.set_meta("hd_job", _job_id)
-	var cached := Paths.storage_dir.path_join("hd_cache/graficos").path_join(rel.get_basename() + "@%d.png" % int(cap))
+	# La cache depende tambien del ORIGEN (clasica / HD / con texto): si no, al cambiar a cartas
+	# clasicas se volvia a cargar la version normal guardada con el mismo nombre.
+	var cached := Paths.storage_dir.path_join("hd_cache/graficos").path_join(
+			rel.get_basename() + "@%d_%s.png" % [int(cap), source.md5_text().left(8)])
 	_enqueue({"tex": tex, "id": _job_id, "source": source, "base": base, "base_path": base_path, "keyed": keyed,
 			"cached": cached, "size": base.get_size()})
 	return true

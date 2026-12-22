@@ -39,7 +39,7 @@ type: project
   rotura antes del arreglo -> aplicar el mismo arreglo (cortar de la carta HD con size_override). La fusion
   (duel_special_effects.gd _fusion) usa sprites fusion_uzu/fusion_cir/fu_kira_*: revisar como quedaron en HD (xBRZ/CUGAN).
 - Instalacion con Real-CUGAN + xBRZ: ~65 min (antes 86). Pendiente el importado.json para ver tiempos por etapa.
-- La MANO DEL RIVAL (reverso grande common/card/card_ura) no cambia al reverso de las clasicas (el mazo y las boca abajo si). Falta saber si es solo al cambiar en vivo o tambien en un duelo nuevo.
+- La MANO DEL RIVAL se ponia clasica y volvia al instante a la normal. Causa: la cache hd_cache/graficos guardaba la version normal y la clasica con el mismo nombre. Arreglado en core/hd_layer.gd (la cache lleva el origen en el nombre). Pendiente: que el usuario lo pruebe.
 - Texto de la casilla de descargas aun dice "sin Real-ESRGAN...": cambiar a Real-CUGAN.
 
 ### Lo siguiente
