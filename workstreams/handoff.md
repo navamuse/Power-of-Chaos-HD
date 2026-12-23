@@ -97,5 +97,6 @@ type: project
 - Un juego no elegido conserva su interfaz con marca propia (interfaz_hd/k/version.txt) y se rehace cuando se elija.
 - Al rehacer cartas_base se borra PoC Data/hd_cache/cartas_texto. PoC Data/saves nunca se toca.
 - Ventana probada con Python de uv (/tmp/vtk, trae Tk): HOME=... /tmp/vtk/bin/python launcher.py con DISPLAY=:99.
+- 22-12 21:03: el usuario actualizo en Windows, 6031 bien y 0 danadas. Despues se quito el repaso --reparar de la instalacion normal (solo en Verificar y reparar); ese cambio NO va en el zip de prueba que tiene.
 - Notas para publicar: docs/notas_beta_0.5.1.md (el workflow ya las usa).
 Publicar: la sesion NO puede crear ni editar releases (403). El workflow "Build release" crea un borrador: que lo ejecute el USUARIO (Actions > Build release > Run workflow, tag v0.5.1-beta), no lanzarlo desde la sesion.

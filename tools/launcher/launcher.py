@@ -913,7 +913,9 @@ def etapa_interfaz(c):
         try:
             rapido = ["--rapido", "--lote", "20"] if c.get("rapido") else ["--lote", "5"]
             py(*(base + modo + rapido), contar=(out, total))
-            if "--exe" in modo:
+            # Cada imagen ya se compara con la original al crearla (dano() en joey_upscale_ui.py, mas estricto que este
+            # repaso) y la revision final abre todas: el repaso lento queda solo para "Verificar y reparar".
+            if "--exe" in modo and c.get("reparar"):
                 c["log"]("  %s: comprobando imagen por imagen; solo se rehacen las danadas (unos minutos)" % NOMBRE_EXE[juego])
                 py(*(base + modo + ["--reparar", "--lote", "5"]))
         except RuntimeError as e:
