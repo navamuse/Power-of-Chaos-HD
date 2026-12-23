@@ -1,5 +1,29 @@
 # Roadmap de la interfaz HD — Joey HD (sobre el port de Shinigamy19)
 
+## Check del 22-12-2026, 22:35
+
+### Falta para publicar la 0.5.1
+- [ ] Usuario: confirmar que al salir desde Quiver ya no aparece "crashed".
+- [ ] Usuario: Build release con v0.5.1-beta, revisar el borrador y publicarlo.
+- [ ] Usuario: responder los issues #1 y #2 (dejarlos abiertos).
+
+### 0.5.2
+- [ ] AppImage para Linux (issue #1): ajustes del launcher fuera del archivo, armado en GitHub, prueba de instalar y abrir. Empezar cuando la 0.5.1 este publicada.
+- [ ] X roja de "Tests" en GitHub: faltan Pillow y numpy en la prueba de Python; revisar por que se cancela la de Godot.
+- [ ] Issue #2: confirmacion de mrdeathjr28.
+
+### Falta verlo jugando
+- [ ] Ojos Azules (Kaiba) y Ojos Rojos (Joey) sin cuadro de color.
+- [ ] Carta en HD en una invocacion especial.
+- [ ] Tutorial sin bordes verdes.
+
+### Por decidir
+- [ ] Filtro "solo cartas de Joey" en el constructor (extra, apagado).
+- [ ] Crear las cartas con texto al instalar.
+
+### Mas adelante
+- [ ] Pantalla ancha 16:9; mas sistemas; comparar con cartas de juegos modernos.
+
 ## Estado al 22-12-2026 (sesión del 21 al 22 de diciembre)
 
 ### Confirmado por el usuario

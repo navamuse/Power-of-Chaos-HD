@@ -92,6 +92,8 @@ type: project
 
 ## BUGS EN VIDEO 22-12 NOCHE: titulo de Yugi (yugi_title_puzzle.gdshader con graficos HD) y color clave de esquina (hd_layer.gd CORNER_DIRS/CORNER_KEYS). Enviados como exe+pck; falta que el usuario confirme. "Fijar deck" de Joey es asi en el original: preguntado si quiere un filtro extra.
 
+## SIGUIENTE: ver "Check del 22-12-2026, 22:35" en docs/ROADMAP_HD.md. AppImage (issue #1) va en la 0.5.2, despues de publicar la 0.5.1.
+
 ## ISSUE #2 (deck_y.txt): arreglado en poc_convert.py (extraer + marca data_raw.completo); va en la 0.5.1; falta confirmacion de mrdeathjr28
 
 ## ACTUALIZAR SIN MEZCLAS: HECHO 22-12 (confirmado por el usuario en Windows: 0:34)
