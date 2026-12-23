@@ -40,6 +40,10 @@
 
 - Contador de tiempo en el launcher (pedido 22-12): total y por etapa. Confirmado con su captura.
 
+### Caida al salir desde el selector (22-12, 22:03): arreglada, falta que el usuario lo confirme en Quiver
+- Pasaba si aun se generaban las cartas con texto: la tarea quedaba esperando y el motor la liberaba tras apagar GDScript. Reproducido 4 de 4; con el arreglo, 6 de 6 con Salir y 5 de 5 cerrando la ventana en otras pantallas.
+- Archivos: autoload/card_text_builder.gd (_wait/_wake/_stop) y core/joey_card_text.gd (_drawn/_closing). Regla: ninguna tarea larga debe quedar en await al cerrar.
+
 ### Issue #2 (22-12): error al preparar Yugi, falta deck_y.txt
 - Reproducido aquí: una extracción cortada se reutilizaba a medias. Arreglado en poc_convert.py (`extraer`). Falta que quien lo reportó lo confirme; también podría ser otra edición de Yugi, y en ese caso ahora el mensaje lo dice.
 

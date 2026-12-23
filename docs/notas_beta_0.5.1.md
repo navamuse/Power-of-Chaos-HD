@@ -8,6 +8,7 @@
 
 **Fixed**
 - Preparing a game failed forever if it had been interrupted (`deck_y.txt` error).
+- The game crashed on exit while it was still creating the cards with text.
 - Yugi: misplaced glow on the title screen.
 - Coloured boxes (purple, green, pink, blue) behind buttons, arrows, windows and summon texts in all 3 games.
 
@@ -23,6 +24,7 @@ You need your own copies of the original games. No game files are included.
 
 **Arreglado**
 - La preparación de un juego fallaba siempre si antes se había cortado (error `deck_y.txt`).
+- El juego se caía al salir si todavía estaba creando las cartas con texto.
 - Yugi: brillo corrido de lugar en el título.
 - Cuadros de color (morado, verde, rosado, azul) detrás de botones, flechas, ventanas y textos de invocación en los 3 juegos.
 

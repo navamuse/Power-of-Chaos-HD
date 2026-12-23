@@ -19,6 +19,33 @@ func _ready() -> void:
 	_start.call_deferred()
 
 
+# --- esperas que se pueden soltar al cerrar -----------------------------------------------------
+# Salir mientras se generaba una carta dejaba la tarea esperando un temporizador; el motor la liberaba
+# cuando ya habia apagado GDScript y el proceso se caia (Quiver Launcher lo mostraba como "crashed").
+signal _wake
+var _wake_at := 0
+var _stop := false
+
+
+func _wait(seconds: float) -> void:
+	if _stop:
+		return
+	_wake_at = Time.get_ticks_msec() + int(seconds * 1000.0)
+	await _wake
+
+
+func _process(_delta: float) -> void:
+	if _wake_at > 0 and Time.get_ticks_msec() >= _wake_at:
+		_wake_at = 0
+		_wake.emit()
+
+
+func _exit_tree() -> void:
+	_stop = true
+	_wake_at = 0
+	_wake.emit()
+
+
 func _start() -> void:
 	if not HdLayer._scanned:
 		HdLayer.setup(Paths.storage_dir)
@@ -103,7 +130,9 @@ func _run() -> void:
 			# Cada carta lee un PNG grande y la imagen de vuelta de la GPU en el hilo principal: en
 			# un duelo eran tirones continuos. Durante el duelo y sus escenas se espera.
 			while _in_duel():
-				await get_tree().create_timer(1.0, true, false, true).timeout
+				await _wait(1.0)
+				if _stop:
+					return
 			var stem: String = queue[0]
 			while not _prio.is_empty():
 				var p: String = _prio.pop_front()
@@ -120,13 +149,19 @@ func _run() -> void:
 					var target := out.path_join(stem + ".png")
 					var task := WorkerThreadPool.add_task(func() -> void: image.save_png(target))
 					while not WorkerThreadPool.is_task_completed(task):
-						await get_tree().process_frame
+						await _wait(0.0)
+						if _stop:
+							break   # la espera de abajo deja el PNG completo antes de cerrar
 					WorkerThreadPool.wait_for_task_completion(task)
+					if _stop:
+						return
 					Assets.forget_card(stem + ".png")
 			_ct.cache.clear()
 			_ct.order.clear()
 			done += 1
-			await get_tree().create_timer(0.05 if not _prio.is_empty() else PAUSE).timeout
+			await _wait(0.05 if not _prio.is_empty() else PAUSE)
+			if _stop:
+				return
 		if Assets.text_language() == _lang or Assets.text_language() not in LANGS:
 			break
 	running = false

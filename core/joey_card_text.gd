@@ -244,6 +244,20 @@ func compose(stem: String, _card: Dictionary, lang: String, nlang := "") -> Imag
 	return null
 
 
+signal _drawn
+var _closing := false
+
+
+func _on_drawn() -> void:
+	_drawn.emit()
+
+
+## Al cerrar el juego: una espera pendiente se libera cuando el motor ya apago GDScript y se cae.
+func _exit_tree() -> void:
+	_closing = true
+	_drawn.emit()
+
+
 # Dibuja la carta completa (Image 800x1160) y la guarda en cache. Usar con await.
 func prepare(stem: String, card: Dictionary, lang: String, nlang := "") -> bool:
 	if nlang == "":
@@ -270,7 +284,12 @@ func prepare(stem: String, card: Dictionary, lang: String, nlang := "") -> bool:
 	cv.sub = subtype_of(base)
 	vp.add_child(cv)
 	add_child(vp)
-	await RenderingServer.frame_post_draw
+	# Espera propia en vez de `await RenderingServer.frame_post_draw`: asi se puede soltar al cerrar.
+	if not RenderingServer.frame_post_draw.is_connected(_on_drawn):
+		RenderingServer.frame_post_draw.connect(_on_drawn, CONNECT_ONE_SHOT)
+	await _drawn
+	if _closing:
+		return false
 	var im := vp.get_texture().get_image()
 	vp.queue_free()
 	if im == null or im.is_empty():
