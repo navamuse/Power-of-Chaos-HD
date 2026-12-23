@@ -11,6 +11,7 @@
 - Quiver espera 48 horas antes de ofrecer una version a todos: la 0.5.1 sale alli cerca del 24-12 en la noche. No reemplazar sus archivos.
 
 ### 0.5.2
+- [ ] BUG (usuario, 22-12, 22:56): al cambiar el idioma, el titulo de Yugi queda solo con el fondo (title1), sin logo ni menu; el raton y MAS OPCIONES siguen visibles y va a 142 FPS. En su captura la imagen llena la ventana 16:9. Sin investigar: reproducir en los 3 juegos, con el idioma cambiado desde MAS OPCIONES y desde el selector, y mirar si title_screen.gd se queda en la fase "intro".
 - [ ] AppImage para Linux (issue #1): ajustes del launcher fuera del archivo, armado en GitHub, prueba de instalar y abrir. Empezar cuando la 0.5.1 este publicada.
 - [ ] X roja de "Tests" en GitHub: faltan Pillow y numpy en la prueba de Python; revisar por que se cancela la de Godot.
 - [ ] Issue #2: confirmacion de mrdeathjr28.
