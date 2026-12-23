@@ -35,6 +35,7 @@
 | Brillo del titulo corrido de lugar | Yugi | Mirar el centro del titulo |
 | Cuadro morado en ATRAS al pasar el mouse. Misma causa en 479 graficos (cuadros morados, verdes, rosados y azules) | Los 3 | Constructor de mazos; cementerio de Kaiba; invocar a Ojos Azules (Kaiba) y Ojos Rojos (Joey) |
 
+- Visto en sus videos de las 21:39: el brillo del titulo de Yugi y el ATRAS de Kaiba ya salen bien. El resto de los 479 graficos falta verlo jugando.
 - Causa de los cuadros: el original usa como transparente el pixel (0,0) de cada grafico (Kaiba 4854a0, 485eb0, 485c20); el conversor solo conocia unos pocos colores. Dudoso sin tocar: yugi/bust_up/gofu/gofu_#e02 (esquina blanca).
 - "Fijar deck" de Joey NO es un error: en el exe esa opcion (a54db4, 11 usos) solo cambia los mazos del rival y el nivel. Por decidir con el usuario: filtro extra "solo cartas de Joey" en el constructor, apagado de fabrica.
 
