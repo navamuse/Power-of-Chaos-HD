@@ -7,6 +7,7 @@
 - Fondos verdes de Joey: reacciones y escena antes del duelo.
 - Tirones en Joey: torneo completo a 144 FPS sin tirones feos.
 - Cementerio original en Joey.
+- El mouse vuelve a verse en el selector de juegos (22-12, 21:43).
 
 ### Visto en las capturas del usuario
 - La mano del rival usa el reverso clásico.
@@ -19,7 +20,6 @@
 | Cementerio original | Yugi y Kaiba | Clic en el cementerio, clic derecho para cerrar |
 | Estrellas de sacrificio y fusión sin cuadro negro | Los 3 | Hacer un sacrificio y una fusión |
 | Carta en HD en las invocaciones especiales | Los 3 | Una invocación especial |
-| El mouse vuelve a verse en el selector | Los 3 | Salir de un juego al selector |
 | Fondos verdes o morados quitados | Los 3 | Constructor de mazos y tutorial; en Kaiba, además, desterrar una carta |
 
 ### Actualizar sin mezclas (22-12): CONFIRMADO por el usuario en Windows (0:34 con la instalación completa, 6.031 bien y 0 dañadas; captura con el contador)
