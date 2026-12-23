@@ -38,6 +38,8 @@
 - Causa de los cuadros: el original usa como transparente el pixel (0,0) de cada grafico (Kaiba 4854a0, 485eb0, 485c20); el conversor solo conocia unos pocos colores. Dudoso sin tocar: yugi/bust_up/gofu/gofu_#e02 (esquina blanca).
 - "Fijar deck" de Joey NO es un error: en el exe esa opcion (a54db4, 11 usos) solo cambia los mazos del rival y el nivel. Por decidir con el usuario: filtro extra "solo cartas de Joey" en el constructor, apagado de fabrica.
 
+- Contador de tiempo en el launcher (pedido 22-12): total y por etapa. Probado aqui; falta que el usuario lo vea en Windows.
+
 ### Issue #2 (22-12): error al preparar Yugi, falta deck_y.txt
 - Reproducido aquí: una extracción cortada se reutilizaba a medias. Arreglado en poc_convert.py (`extraer`). Falta que quien lo reportó lo confirme; también podría ser otra edición de Yugi, y en ese caso ahora el mensaje lo dice.
 

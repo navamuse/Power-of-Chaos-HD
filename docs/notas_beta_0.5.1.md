@@ -10,6 +10,7 @@
 - You can cancel and continue later. Until it finishes, you keep playing with the images you had.
 - If the AI upscaler does not work on your PC, your current images are kept instead of being replaced by blurrier ones.
 - The launcher warns you at the start if the game is still open.
+- A timer shows how long the installation or update is taking, in total and for each step.
 
 **Fixed:** if preparing a game was interrupted, every retry failed with `FileNotFoundError ... deck_y.txt` (issue #2). It now starts that game again by itself, and tells you if the disk is full.
 
@@ -32,6 +33,7 @@ You need your own copies of the original games. This download contains no game f
 - Se puede cancelar y continuar después. Mientras tanto sigues jugando con las imágenes que tenías.
 - Si el escalador con IA no funciona en tu PC, se conservan tus imágenes en vez de cambiarlas por otras más borrosas.
 - El launcher avisa al empezar si el juego sigue abierto.
+- Un contador muestra cuánto va demorando la instalación o actualización, en total y por etapa.
 
 **Arreglado:** si la preparación de un juego se cortaba, cada reintento fallaba con `FileNotFoundError ... deck_y.txt` (issue #2). Ahora ese juego se vuelve a preparar solo, y avisa si el disco está lleno.
 

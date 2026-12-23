@@ -1248,7 +1248,7 @@ TXT = {
         "poco_espacio": "En ese disco quedan %.1f GB libres y la instalacion completa necesita cerca de 9 GB. ¿Instalar de todos modos?",
         "actualizar": "ACTUALIZAR", "prev": "Esta carpeta ya tiene el juego instalado. ACTUALIZAR pone el juego nuevo y rehace solo las imágenes que cambiaron; las viejas se borran al terminar. Tus partidas no se tocan.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
-        "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
+        "tiempo": "Tiempo:", "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
         "falta_data": "Elige la carpeta donde están tus juegos (Yugi, Kaiba y/o Joey)", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
         "voz_ok": "reconocido: ", "ver_log": "Ver registro ▸", "ocultar_log": "Ocultar registro ▾",
         "et": {1: "Comprobar", 2: "Tablas", 3: "Fuentes", 4: "Cartas HD", 5: "Clásicas", 6: "Interfaz", 7: "Glosario", 8: "Voz y ajustes", 9: "Datos del juego"}},
@@ -1269,7 +1269,7 @@ TXT = {
         "poco_espacio": "That drive has %.1f GB free and the full install needs about 9 GB. Install anyway?",
         "actualizar": "UPDATE", "prev": "The game is already installed in this folder. UPDATE installs the new game and rebuilds only the images that changed; the old ones are deleted at the end. Your saves are not touched.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
-        "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
+        "tiempo": "Time:", "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
         "falta_data": "Pick the folder that holds your games (Yugi, Kaiba and/or Joey)", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
         "voz_ok": "recognised: ", "ver_log": "Show log ▸", "ocultar_log": "Hide log ▾",
         "et": {1: "Check", 2: "Tables", 3: "Fonts", 4: "HD cards", 5: "Classic", 6: "Interface", 7: "Glossary", 8: "Voice & settings", 9: "Game data"}},
@@ -1279,6 +1279,13 @@ IDIOMAS = {"Español": "es", "English": "en"}
 C = {"bg": "#07130e", "p": "#0e2219", "p2": "#153327", "g": "#2fbf7a", "o": "#f39a1f", "t": "#e9f2ec", "m": "#8fb0a0",
      "ok": "#4fd68b", "bad": "#ee6a52", "line": "#2b5a46", "campo": "#06100b", "hd1": "#eaf5ee", "hd2": "#d3e9dc",
      "verde_osc": "#0a4a2e", "rojo": "#b3261e"}
+
+
+def reloj_txt(seg):
+    """75 -> 1:15; 3675 -> 1:01:15"""
+    seg = int(seg)
+    h, m, s = seg // 3600, seg // 60 % 60, seg % 60
+    return "%d:%02d:%02d" % (h, m, s) if h else "%d:%02d" % (m, s)
 
 
 def ventana():
@@ -1517,7 +1524,9 @@ def ventana():
     barra = ttk.Progressbar(pie, maximum=1000, style="V.Horizontal.TProgressbar"); barra.pack(fill="x", pady=(10, 4))
     lista = tk.Frame(pie, bg=C["bg"]); lista.pack(fill="x")
     chips = {}
-    etq = tk.Label(pie, bg=C["bg"], fg=C["m"], anchor="w", font=("Segoe UI", 9)); etq.pack(fill="x")
+    fila_t = tk.Frame(pie, bg=C["bg"]); fila_t.pack(fill="x")
+    reloj = tk.Label(fila_t, bg=C["bg"], fg=C["o"], anchor="e", font=("Segoe UI", 10, "bold")); reloj.pack(side="right")
+    etq = tk.Label(fila_t, bg=C["bg"], fg=C["m"], anchor="w", font=("Segoe UI", 9)); etq.pack(side="left", fill="x", expand=True)
     b_log = tk.Label(pie, bg=C["bg"], fg=C["o"], anchor="w", cursor="hand2", font=("Segoe UI", 9)); b_log.pack(fill="x")
     caja = tk.Text(pie, height=6, state="disabled", font=("Consolas", 9), bg=C["campo"], fg=C["t"], relief="flat", highlightthickness=1,
                    highlightbackground=C["line"])
@@ -1662,7 +1671,12 @@ def ventana():
         cola.put(("log", oculta(s)))
     def prog(f, txt=""):
         cola.put(("prog", f, oculta(txt)))
+    def marcar_tiempo():
+        """Tiempo total desde que se pulso el boton; se queda quieto al terminar."""
+        if estado.get("t0"):
+            reloj.config(text="%s  %s" % (t("tiempo"), reloj_txt((estado.get("t1") or time.monotonic()) - estado["t0"])))
     def bombeo():
+        marcar_tiempo()
         try:
             while True:
                 m = cola.get_nowait()
@@ -1684,7 +1698,8 @@ def ventana():
                         n_ = ids.get(nm)
                         if n_ and not malo:
                             estado["hechas"].add(n_); pintar_etapas()
-                            linea = "✓ %s — %s" % (t("et")[n_], t("et_ok"))
+                            ahora = time.monotonic()
+                            linea = "✓ %s — %s  (%s)" % (t("et")[n_], t("et_ok"), reloj_txt(ahora - estado.get("t_et", ahora)))
                             caja.config(state="normal"); caja.insert("end", linea + "\n"); caja.see("end"); caja.config(state="disabled")
                             etq.config(text="%d %%   ·   %s" % (int(m[1] * 100), linea))
                         elif n_:
@@ -1701,8 +1716,10 @@ def ventana():
                     if nom and nom != estado["actual"]:
                         if estado["actual"]:
                             estado["hechas"].add(estado["actual"])
-                        estado["actual"] = nom; pintar_etapas()
+                        estado["actual"] = nom; estado["t_et"] = time.monotonic(); pintar_etapas()
                 elif m[0] == "fin":
+                    estado["t1"] = m[2]; marcar_tiempo()
+                    caja.config(state="normal"); caja.insert("end", "%s %s\n" % (t("tiempo"), reloj_txt(estado["t1"] - estado.get("t0", estado["t1"])))); caja.see("end"); caja.config(state="disabled")
                     b_inicio.config(state="normal"); b_voces.config(state="normal"); b_rep.config(state="normal"); b_cancel.config(state="disabled")
                     if m[1]:
                         estado["hechas"] |= set(etapas_elegidas()); estado["actual"] = 0; pintar_etapas()
@@ -1744,7 +1761,7 @@ def ventana():
             ok = ejecutar(*args, **kw)
         except Exception as e:
             log("ERROR: %s" % e); ok = False
-        cola.put(("fin", ok))
+        cola.put(("fin", ok, time.monotonic()))
     def iniciar(solo=False, rep=False):
         if not detectar_juegos(data.get()):
             etq.config(text=t("falta_data")); return
@@ -1782,6 +1799,7 @@ def ventana():
         except Exception:
             pass
         estado["hechas"] = set(); estado["actual"] = 0; estado["fallo"] = None; pintar_etapas()
+        estado["t0"] = estado["t_et"] = time.monotonic(); estado["t1"] = None
         b_inicio.config(state="disabled"); b_voces.config(state="disabled"); b_rep.config(state="disabled"); b_cancel.config(state="normal")
         kw = dict(log=log, realesrgan=exe_hallado["ruta"], descargar=descargar.get(), rapido=rapido.get(), claro=(paleta.get() == "clara"),
                   progreso=prog, voice=vs, idioma_texto=IDIOMAS_TEXTO[texto.get()], reparar=bool(rep))
