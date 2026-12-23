@@ -3,9 +3,12 @@
 ## Check del 22-12-2026, 22:35
 
 ### Falta para publicar la 0.5.1
-- [ ] Usuario: confirmar que al salir desde Quiver ya no aparece "crashed".
+- [x] Salir desde Quiver ya no aparece como "crashed" (confirmado 22-12, 22:54).
 - [x] 0.5.1 publicada por el usuario (22-12, 22:45).
 - [ ] Usuario: responder los issues #1 y #2 (dejarlos abiertos).
+
+- [x] Usuario: actualizo con la 0.5.1 publicada su instalacion de Quiver (5:06 la primera vez, 6.031 bien, 0 danadas).
+- Quiver espera 48 horas antes de ofrecer una version a todos: la 0.5.1 sale alli cerca del 24-12 en la noche. No reemplazar sus archivos.
 
 ### 0.5.2
 - [ ] AppImage para Linux (issue #1): ajustes del launcher fuera del archivo, armado en GitHub, prueba de instalar y abrir. Empezar cuando la 0.5.1 este publicada.
@@ -64,7 +67,7 @@
 
 - Contador de tiempo en el launcher (pedido 22-12): total y por etapa. Confirmado con su captura.
 
-### Caida al salir desde el selector (22-12, 22:03): arreglada, falta que el usuario lo confirme en Quiver
+### Caida al salir desde el selector (22-12, 22:03): CONFIRMADO por el usuario en Quiver (22:54)
 - Pasaba si aun se generaban las cartas con texto: la tarea quedaba esperando y el motor la liberaba tras apagar GDScript. Reproducido 4 de 4; con el arreglo, 6 de 6 con Salir y 5 de 5 cerrando la ventana en otras pantallas.
 - Archivos: autoload/card_text_builder.gd (_wait/_wake/_stop) y core/joey_card_text.gd (_drawn/_closing). Regla: ninguna tarea larga debe quedar en await al cerrar.
 
