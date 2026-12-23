@@ -4,6 +4,14 @@ description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
+## CIERRE 22-12-2026, 23:12 (EMPEZAR AQUI)
+- Publicada la beta 0.5.1 (Windows y Linux). Confirmado por el usuario: ACTUALIZAR, contador, FPS en los 3 juegos, cementerio, sacrificio, fusion, titulo de Yugi, ATRAS de Kaiba, raton en el selector, salir desde Quiver.
+- Por confirmar: cambio de idioma (exe+pck enviado, NO esta en la 0.5.1), Ojos Azules, Ojos Rojos, invocacion especial en HD, tutorial, mano del rival clasica.
+- Siguiente (0.5.2): 1) confirmar el idioma, 2) AppImage (issue #1), 3) X roja de Tests, 4) respuesta de mrdeathjr28 en el issue #2. Crear docs/notas_beta_0.5.2.md y apuntar release.yml a ese archivo.
+- Quiver ofrece la 0.5.1 cerca del 24-12 en la noche: no reemplazar sus archivos.
+- La sesion no puede crear ni publicar releases: lo hace el usuario con Build release.
+- Por decidir: filtro "solo cartas de Joey"; cartas con texto al instalar. Mas adelante: 16:9, mas sistemas, online por Steam.
+
 ## EMPEZAR AQUI (cierre 22-12-2026, 01:00)
 - Estado completo y orden de manana: seccion "Estado al 22-12-2026" al inicio de docs/ROADMAP_HD.md.
 - Confirmado: Joey sin tirones (torneo completo), cementerio original en Joey ("va bien").
