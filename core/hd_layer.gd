@@ -318,7 +318,8 @@ const CACHE_MAGIC := 0x31434448   # "HDC1"
 static func _cache_path(rel: String, source: String) -> String:
 	# El nombre depende tambien del ORIGEN (clasica / HD / con texto): si no, al cambiar a cartas
 	# clasicas se volvia a cargar la version normal guardada con el mismo nombre.
-	var mark := "k" if _leftover_key("/" + rel) != 0 else ""   # no reutilizar la que tenia el cuadro
+	# No reutilizar la que tenia el cuadro de color.
+	var mark := "k" if _leftover_key("/" + rel) != 0 else ("c" if _corner_key("/" + rel) else "")
 	return Paths.storage_dir.path_join("hd_cache/graficos").path_join(
 			rel.get_basename() + "@%d_%s%s.hdc" % [int(cap), source.md5_text().left(8), mark])
 
@@ -380,11 +381,55 @@ static func _leftover_key(path: String) -> int:
 	return 0
 
 
+## El original toma como transparente el color del pixel (0,0) de CADA grafico, con igualdad exacta (Kaiba:
+## constructor 4854a0 = coordenada 0,0; 485eb0 guarda ese pixel como clave; 485c20 compara). El conversor solo
+## reconocia unos pocos colores, y estos quedaban con su cuadro. Carpetas donde pasa y colores de esquina que son clave.
+const CORNER_DIRS := {
+	"yugi": ["deck_c/card_koukan/font_maisuu", "deck_c/font/font_maisuu", "deck_c/export/bar_", "deck_c/export/select_",
+			"deck_c/export/w_", "deck_c/import/bar_", "deck_c/import/w_", "deck_c/overwrite/w_",
+			"deck_c/replay_", "deck_c/filter_small_", "deck_c/warning/bar_", "deck_c/warning/w_",
+			"duel/dialog/", "duel/effect/vija_skel", "duel/list/scroll_"],
+	"kaiba": ["deck_c/card_koukan/r_", "deck_c/card_koukan/wave_", "deck_c/export/select_", "deck_c/font/font_maisuu",
+			"deck_c/kabegami/back_", "deck_c/kabegami/yajirusi", "deck_c/warning/", "bust_up/blueeyes/bw_",
+			"bust_up/reaction/reaction09_1", "duel/dialog/level", "duel/effect/vija_skel", "duel/list/anm/",
+			"duel/match/match_bord", "deck_c/kabegami/export_", "deck_c/kabegami/import_"],
+	"joey": ["bust_up/summon/", "lan_duel/no_user", "list/scroll_box"],
+}
+const CORNER_KEYS := [0xbf11ff, 0xb541ff, 0xb600ff, 0xc600ff, 0xff63e3, 0xff00e7, 0xff00cc, 0xea00ff, 0xed1c24, 0x0000ff,
+		0x96ff00, 0x80ff00, 0x13ff00, 0x1aff03, 0x00ff18, 0x009600, 0x00f300, 0x0ee432, 0x46fa51, 0x36a300, 0x3472c9]
+
+
+static func _corner_key(path: String) -> bool:
+	var rel := path.replace("\\", "/").to_lower()
+	for game: String in CORNER_DIRS:
+		var at := rel.rfind("/" + game + "/")
+		if at >= 0:
+			var inside := rel.substr(at + game.length() + 2)
+			return CORNER_DIRS[game].any(func(k: String) -> bool: return inside.begins_with(k))
+	return false
+
+
+static func _remove_corner_key(image: Image) -> void:
+	var corner := image.get_pixel(0, 0)
+	if corner.a8 != 255 or not ((corner.r8 << 16) | (corner.g8 << 8) | corner.b8) in CORNER_KEYS:
+		return
+	image.convert(Image.FORMAT_RGBA8)
+	var pixels := image.get_data().to_int32_array()
+	var key := pixels[0]
+	for i in pixels.size():
+		if pixels[i] == key:
+			pixels[i] = 0
+	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, pixels.to_byte_array())
+	image.set_meta("corner_key", true)
+
+
 ## Imagen original de un recurso, sin restos de color clave.
 static func load_base(path: String) -> Image:
 	var image := Image.load_from_file(path)
 	var key := _leftover_key(path) if image != null else 0
 	if key == 0:
+		if image != null and _corner_key(path):
+			_remove_corner_key(image)
 		return image
 	image.convert(Image.FORMAT_RGBA8)
 	var d := image.get_data()
@@ -409,6 +454,10 @@ static func _apply_alpha(image: Image, base: Image) -> void:
 	image.convert(Image.FORMAT_RGBA8)
 	var mask := base.duplicate() as Image
 	mask.convert(Image.FORMAT_RGBA8)
+	# Clave de esquina: la IA mezclo ese color en el borde; ahi se usa el color del original sin la clave.
+	var recolor := base.has_meta("corner_key")
+	if recolor:
+		mask.fix_alpha_edges()
 	mask.resize(image.get_width(), image.get_height(), Image.INTERPOLATE_BILINEAR)
 	var d := image.get_data()
 	var m := mask.get_data()
@@ -420,8 +469,12 @@ static func _apply_alpha(image: Image, base: Image) -> void:
 			var r: int = d[i]
 			var g: int = d[i + 1]
 			var b: int = d[i + 2]
-			if a < 8 or (g >= 170 and g - maxi(r, b) > 110):
+			if a < 8 or (not recolor and g >= 170 and g - maxi(r, b) > 110):
 				a = 0
+			elif recolor:
+				d[i] = m[i]
+				d[i + 1] = m[i + 1]
+				d[i + 2] = m[i + 2]
 		if a == 0:
 			d[i] = 0
 			d[i + 1] = 0

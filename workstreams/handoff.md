@@ -90,6 +90,8 @@ type: project
 - Instalar ENCIMA de una version anterior (probado en Linux con datos reales, 6 s): con las 4 casillas HD desmarcadas reemplaza el juego, aplica fix_green y conserva PoC Data/saves. Con las casillas marcadas: las cartas se rehacen, pero la interfaz existente se SALTA (queda la del escalador viejo) -> mezcla. Para el boton ACTUALIZAR: basta exponer esto y ofrecer rehacer la interfaz (--rehacer).
 - Sin saber: que hace Quiver con su carpeta al actualizar (borra o mezcla).
 
+## BUGS EN VIDEO 22-12 NOCHE: titulo de Yugi (yugi_title_puzzle.gdshader con graficos HD) y color clave de esquina (hd_layer.gd CORNER_DIRS/CORNER_KEYS). Enviados como exe+pck; falta que el usuario confirme. "Fijar deck" de Joey es asi en el original: preguntado si quiere un filtro extra.
+
 ## ISSUE #2 (deck_y.txt): arreglado en poc_convert.py (extraer + marca data_raw.completo); va en la 0.5.1; falta confirmacion de mrdeathjr28
 
 ## ACTUALIZAR SIN MEZCLAS: HECHO 22-12 (falta confirmacion del usuario en Windows)

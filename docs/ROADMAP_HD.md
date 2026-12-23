@@ -29,6 +29,15 @@
 - El usuario actualizó su instalación completa en Windows (22-12, 21:03): terminó con 6.031 imágenes de interfaz bien y 0 dañadas. Falta que confirme sus partidas y una segunda actualización (debe tardar muy poco).
 - El repaso imagen por imagen era lo más lento y sobraba (cada imagen ya se comprueba al crearse): queda solo en "Verificar y reparar".
 
+### Errores que mando el usuario en video (22-12, noche): arreglados, falta que los confirme
+| Que | Juego | Como probarlo |
+|---|---|---|
+| Brillo del titulo corrido de lugar | Yugi | Mirar el centro del titulo |
+| Cuadro morado en ATRAS al pasar el mouse. Misma causa en 479 graficos (cuadros morados, verdes, rosados y azules) | Los 3 | Constructor de mazos; cementerio de Kaiba; invocar a Ojos Azules (Kaiba) y Ojos Rojos (Joey) |
+
+- Causa de los cuadros: el original usa como transparente el pixel (0,0) de cada grafico (Kaiba 4854a0, 485eb0, 485c20); el conversor solo conocia unos pocos colores. Dudoso sin tocar: yugi/bust_up/gofu/gofu_#e02 (esquina blanca).
+- "Fijar deck" de Joey NO es un error: en el exe esa opcion (a54db4, 11 usos) solo cambia los mazos del rival y el nivel. Por decidir con el usuario: filtro extra "solo cartas de Joey" en el constructor, apagado de fabrica.
+
 ### Issue #2 (22-12): error al preparar Yugi, falta deck_y.txt
 - Reproducido aquí: una extracción cortada se reutilizaba a medias. Arreglado en poc_convert.py (`extraer`). Falta que quien lo reportó lo confirme; también podría ser otra edición de Yugi, y en ese caso ahora el mensaje lo dice.
 
