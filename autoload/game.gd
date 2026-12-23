@@ -210,6 +210,9 @@ func _start_scene_wipe(old_frame: Texture2D, screen: Node, effect := 0x13, waves
 	if not is_instance_valid(screen) or screen != _screen or not screen.is_inside_tree():
 		for wave in waves: wave.free()
 		return
+	if PortOptions._panel != null:   # MAS OPCIONES ya la tiene detenida: sin transicion
+		for wave in waves: wave.free()
+		return
 	var previous_mode := screen.process_mode
 	screen.process_mode = Node.PROCESS_MODE_DISABLED
 	if screen.has_method("_process"):

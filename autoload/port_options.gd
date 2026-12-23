@@ -242,8 +242,15 @@ func open() -> void:
 	# La pantalla de abajo queda en pausa: no recibe los clics del panel ni sigue el duelo.
 	var screen: Node = Game._screen
 	if screen != null and is_instance_valid(screen) and _paused == null and Game.duel_mode != 3:
+		# La transicion entre pantallas tambien la detiene: se termina antes. Si no, el panel guardaba
+		# "detenida" como estado normal y al cerrarlo quedaba congelada (cambio de idioma).
+		if is_instance_valid(Game._scene_wipe):
+			Game._scene_wipe.finish()
+			Game._scene_wipe = null
 		_paused = screen
 		_paused_mode = screen.process_mode
+		if _paused_mode == Node.PROCESS_MODE_DISABLED:
+			_paused_mode = Node.PROCESS_MODE_INHERIT
 		screen.process_mode = Node.PROCESS_MODE_DISABLED
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
