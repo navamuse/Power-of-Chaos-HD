@@ -94,7 +94,7 @@ type: project
 
 ## ISSUE #2 (deck_y.txt): arreglado en poc_convert.py (extraer + marca data_raw.completo); va en la 0.5.1; falta confirmacion de mrdeathjr28
 
-## ACTUALIZAR SIN MEZCLAS: HECHO 22-12 (falta confirmacion del usuario en Windows)
+## ACTUALIZAR SIN MEZCLAS: HECHO 22-12 (confirmado por el usuario en Windows: 0:34)
 - tools/launcher/launcher.py: VERSIONES por parte (subir el numero al cambiar como se hace), version.txt dentro de cada carpeta de imagenes, interfaz_hd/completa.json (juegos y cantidad), carpeta_trabajo()/cambiar_carpeta() (<nombre>_nueva -> <nombre>), marcar_antiguas() para la beta 0.5 y anteriores, juego_abierto().
 - Un juego no elegido conserva su interfaz con marca propia (interfaz_hd/k/version.txt) y se rehace cuando se elija.
 - Al rehacer cartas_base se borra PoC Data/hd_cache/cartas_texto. PoC Data/saves nunca se toca.

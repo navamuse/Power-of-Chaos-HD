@@ -22,7 +22,7 @@
 | El mouse vuelve a verse en el selector | Los 3 | Salir de un juego al selector |
 | Fondos verdes o morados quitados | Los 3 | Constructor de mazos y tutorial; en Kaiba, además, desterrar una carta |
 
-### Actualizar sin mezclas (22-12, tarde): programado y probado aquí, falta que el usuario lo confirme
+### Actualizar sin mezclas (22-12): CONFIRMADO por el usuario en Windows (0:34 con la instalación completa, 6.031 bien y 0 dañadas; captura con el contador)
 - Botón ACTUALIZAR cuando la carpeta ya tiene el juego. Rehace solo lo que cambió de versión, aparte, y al terminar borra lo viejo.
 - Al cambiar cómo se hace una parte hay que subir su número en `VERSIONES` (tools/launcher/launcher.py); si no, la gente conserva lo viejo.
 - Probado: instalación vieja, corte a la mitad, un solo juego elegido, sin cambios (3 a 6 s), juego abierto, partidas intactas. Con pocas imágenes y en Linux.
@@ -38,7 +38,7 @@
 - Causa de los cuadros: el original usa como transparente el pixel (0,0) de cada grafico (Kaiba 4854a0, 485eb0, 485c20); el conversor solo conocia unos pocos colores. Dudoso sin tocar: yugi/bust_up/gofu/gofu_#e02 (esquina blanca).
 - "Fijar deck" de Joey NO es un error: en el exe esa opcion (a54db4, 11 usos) solo cambia los mazos del rival y el nivel. Por decidir con el usuario: filtro extra "solo cartas de Joey" en el constructor, apagado de fabrica.
 
-- Contador de tiempo en el launcher (pedido 22-12): total y por etapa. Probado aqui; falta que el usuario lo vea en Windows.
+- Contador de tiempo en el launcher (pedido 22-12): total y por etapa. Confirmado con su captura.
 
 ### Issue #2 (22-12): error al preparar Yugi, falta deck_y.txt
 - Reproducido aquí: una extracción cortada se reutilizaba a medias. Arreglado en poc_convert.py (`extraer`). Falta que quien lo reportó lo confirme; también podría ser otra edición de Yugi, y en ese caso ahora el mensaje lo dice.

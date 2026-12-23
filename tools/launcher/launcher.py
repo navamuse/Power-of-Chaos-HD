@@ -1095,7 +1095,8 @@ def verificar_instalacion(c, borrar=True):
             c["log"]("  falta %s: se vuelve a crear" % f)
             if f == "cartas.json":
                 etapas.add(2)
-    c["log"]("  se revisara/rehara: " + (", ".join(ETAPAS[n] for n in sorted(etapas)) or "nada") + (" (la interfaz solo escala lo que falte)" if 6 in etapas else ""))
+    if borrar:   # solo en "Verificar y reparar"; en la revision final no se rehace nada
+        c["log"]("  se revisara/rehara: " + (", ".join(ETAPAS[n] for n in sorted(etapas)) or "nada") + (" (la interfaz solo escala lo que falte)" if 6 in etapas else ""))
     return etapas, informe
 
 
