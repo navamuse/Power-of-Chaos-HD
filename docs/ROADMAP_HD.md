@@ -7,7 +7,7 @@
 - Fondos verdes de Joey: reacciones y escena antes del duelo.
 - Tirones en Joey: torneo completo a 144 FPS sin tirones feos.
 - Cementerio original en Joey y en Yugi (Yugi: 22-12, 21:48).
-- Yugi sin bajones de FPS: un duelo completo (22-12, 21:54).
+- Yugi y Kaiba sin bajones de FPS: un duelo completo de cada uno (22-12, 21:54 y 22:00).
 - Partículas de fusión sin píxeles malos (22-12, 21:56; el mismo efecto sirve a los 3 juegos).
 - Sacrificio de monstruo sin píxeles malos, en Yugi (22-12, 21:48).
 - El mouse vuelve a verse en el selector de juegos (22-12, 21:43).
@@ -18,8 +18,6 @@
 ### Hecho hoy, falta que el usuario lo confirme
 | Qué | Juegos | Cómo probarlo |
 |---|---|---|
-| Bajón a 12 FPS (arreglo probable, no reproducido aquí) | Kaiba | Un duelo completo mirando los FPS |
-| Tirón cuando el rival habla al terminar | Kaiba | Ganar o perder un duelo |
 | Cementerio original | Kaiba | Clic en el cementerio, clic derecho para cerrar |
 | Estrellas de sacrificio sin cuadro negro | Kaiba y Joey | Hacer un sacrificio |
 | Carta en HD en las invocaciones especiales | Los 3 | Una invocación especial |
