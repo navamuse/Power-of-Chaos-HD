@@ -295,13 +295,15 @@ def main() -> int:
                 blob_strings(idx, raw / "bin#" / f"dlg_text{lang}.bin", n, lang), ensure_ascii=False), encoding="utf-8")
         inventory["common_from"] = game
 
-    if not (raw / letra / "file" / deck_txt).is_file():
-        raise SystemExit("Este Data.dat no trae %s/file/%s: parece otra edicion de %s o una copia modificada / "
-                         "this Data.dat looks like another edition or a modified copy" % (letra, deck_txt, game))
     files = out / game / "file"
+    # Se lee la copia ya convertida, siempre en minusculas: en Linux importa, y otra edicion puede traer Deck_y.txt.
+    if not (files / deck_txt).is_file():
+        hay = sorted(p.name for p in files.glob("deck*")) if files.is_dir() else []
+        raise SystemExit("Este Data.dat no trae %s/file/%s (hay: %s): parece otra edicion de %s o una copia modificada / "
+                         "this Data.dat looks like another edition or a modified copy" % (letra, deck_txt, ", ".join(hay[:12]) or "-", game))
     for ydc in files.glob("*.ydc"):
         (files / (ydc.stem + ".json")).write_text(json.dumps(ydc_json(ydc.read_bytes())))
-    starter = deck_txt_json((raw / letra / "file" / deck_txt).read_bytes())
+    starter = deck_txt_json((files / deck_txt).read_bytes())
     for name in ("starter_deck", "rival_deck"):
         (files / f"{name}.json").write_text(json.dumps(starter))
 

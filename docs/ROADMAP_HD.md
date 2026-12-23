@@ -45,6 +45,7 @@
 - Archivos: autoload/card_text_builder.gd (_wait/_wake/_stop) y core/joey_card_text.gd (_drawn/_closing). Regla: ninguna tarea larga debe quedar en await al cerrar.
 
 ### Issue #2 (22-12): error al preparar Yugi, falta deck_y.txt
+- La captura muestra solo Yugi en Linux y fallo en el ultimo paso. Tambien se cubrio que otra edicion guarde Deck_y.txt con mayusculas (solo falla en Linux).
 - Reproducido aquí: una extracción cortada se reutilizaba a medias. Arreglado en poc_convert.py (`extraer`). Falta que quien lo reportó lo confirme; también podría ser otra edición de Yugi, y en ese caso ahora el mensaje lo dice.
 
 ### También quedó hecho
