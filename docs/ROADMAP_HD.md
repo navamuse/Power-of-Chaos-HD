@@ -4,7 +4,7 @@
 
 ### Falta para publicar la 0.5.1
 - [ ] Usuario: confirmar que al salir desde Quiver ya no aparece "crashed".
-- [ ] Usuario: Build release con v0.5.1-beta, revisar el borrador y publicarlo.
+- [x] 0.5.1 publicada por el usuario (22-12, 22:45).
 - [ ] Usuario: responder los issues #1 y #2 (dejarlos abiertos).
 
 ### 0.5.2
