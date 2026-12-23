@@ -1,8 +1,8 @@
 name: Build release
 
 # Builds the packages people download, only from this repository's code:
-#   - Power.of.Chaos.HD.zip            Windows launcher (.exe) + game
-#   - Power.of.Chaos.HD.Linux.tar.gz   Linux launcher + game
+#   - Power.of.Chaos.HD.<version>.zip            Windows launcher (.exe) + game
+#   - Power.of.Chaos.HD.<version>.Linux.tar.gz   Linux launcher + game
 # Manual only. The files end up in a DRAFT release (not public); publishing it is a separate manual step.
 # No data from the original games is involved: tools/empaquetar.py stops if any is found.
 
@@ -147,6 +147,10 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
+          V="${TAG//[!0-9.]/}"
+          [ -n "$V" ] || { echo "The tag needs a version, e.g. v0.5.1-beta"; exit 1; }
+          mv out/Power.of.Chaos.HD.zip "out/Power.of.Chaos.HD.$V.zip"
+          mv out/Power.of.Chaos.HD.Linux.tar.gz "out/Power.of.Chaos.HD.$V.Linux.tar.gz"
           ls -la out && (cd out && sha256sum *)
           if gh release view "$TAG" >/dev/null 2>&1; then
             [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ] || { echo "$TAG is already public"; exit 1; }
