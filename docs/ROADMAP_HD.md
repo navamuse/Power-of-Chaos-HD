@@ -6,10 +6,10 @@
 - Rotura de cartas en HD.
 - Fondos verdes de Joey: reacciones y escena antes del duelo.
 - Tirones en Joey: torneo completo a 144 FPS sin tirones feos.
-- Cementerio original en Joey y en Yugi (Yugi: 22-12, 21:48).
+- Cementerio original en los 3 juegos (22-12, 22:01).
 - Yugi y Kaiba sin bajones de FPS: un duelo completo de cada uno (22-12, 21:54 y 22:00).
 - Partículas de fusión sin píxeles malos (22-12, 21:56; el mismo efecto sirve a los 3 juegos).
-- Sacrificio de monstruo sin píxeles malos, en Yugi (22-12, 21:48).
+- Sacrificio de monstruo sin píxeles malos en los 3 juegos (22-12, 22:01).
 - El mouse vuelve a verse en el selector de juegos (22-12, 21:43).
 
 ### Visto en las capturas del usuario
@@ -18,8 +18,6 @@
 ### Hecho hoy, falta que el usuario lo confirme
 | Qué | Juegos | Cómo probarlo |
 |---|---|---|
-| Cementerio original | Kaiba | Clic en el cementerio, clic derecho para cerrar |
-| Estrellas de sacrificio sin cuadro negro | Kaiba y Joey | Hacer un sacrificio |
 | Carta en HD en las invocaciones especiales | Los 3 | Una invocación especial |
 | Fondos verdes o morados quitados | Los 3 | Constructor de mazos y tutorial; en Kaiba, además, desterrar una carta |
 
