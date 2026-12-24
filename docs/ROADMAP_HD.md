@@ -10,6 +10,11 @@
 - [x] Usuario: actualizo con la 0.5.1 publicada su instalacion de Quiver (5:06 la primera vez, 6.031 bien, 0 danadas).
 - Quiver espera 48 horas antes de ofrecer una version a todos: la 0.5.1 sale alli cerca del 24-12 en la noche. No reemplazar sus archivos.
 
+### BLOQUEA LA 0.5.2: bajon en Joey (24-12, 20:00)
+- [ ] rendimiento.txt del usuario: Yugi a 144 FPS; Joey a 11 FPS fijos (89 ms) desde los 20 s de duelo, en cualquier momento y con pocos dibujos. No se reproduce aqui (ni con su ruta Yugi > selector > Joey, ni con cartas clasicas); el codigo solo gasta 2-5 ms. Aqui no se crean sombreadores por cuadro.
+- [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
+- [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
+
 ### PARA PUBLICAR LA PROXIMA VERSION (anotado 24-12, 19:10)
 Notas listas en docs/notas_beta_0.5.2.md (ingles y espanol).
 Antes, que el usuario confirme:
