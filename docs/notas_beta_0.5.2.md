@@ -15,6 +15,7 @@
 
 **New: widescreen and pause menu**
 - The option that used to stretch the picture is now **Expanded**: in duels the card panel sits at the left edge, the field is in the middle of the screen and the right side is decorated with the material of each game's board. Nothing is stretched. It is the default.
+- The right side shows your rival and a board with the turn and the cards each player has in hand, deck and graveyard. You can turn it off in MORE OPTIONS > VIDEO.
 - Pause button in duels, now on PC too.
 - New in the pause menu: exit to menu and exit to game select. The duel is saved and you can resume it from the game selector.
 
@@ -43,6 +44,7 @@ You need your own copies of the original games. No game files are included.
 
 **Nuevo: pantalla ancha y menú de pausa**
 - La opción que antes estiraba la imagen ahora es **Expandida**: en los duelos la carta va al borde izquierdo, el campo al medio de la pantalla y la derecha se decora con el material del tablero de cada juego. Nada se deforma. Viene activada.
+- A la derecha se ve a tu rival y un cuadro con el turno y las cartas de cada uno en la mano, el mazo y el cementerio. Se puede apagar en MÁS OPCIONES > IMAGEN.
 - Botón de pausa en los duelos, ahora también en PC.
 - Nuevo en el menú de pausa: salir al menú y salir al selector de juego. El duelo queda guardado y se retoma desde el selector.
 

@@ -12,6 +12,7 @@ var _viewport := SubViewport.new()
 var _window: Window
 ## Formato "stretch" (nombre historico): centrado con decoracion propia en vez de la imagen de fondo.
 var _decor: Node2D
+var _strip: Node2D
 
 func _init(duel: Node, overlay_key := "") -> void:
 	_duel = duel
@@ -50,6 +51,10 @@ func _ready() -> void:
 	_decor = preload("res://ui/duel/side_decor.gd").new()
 	_decor.game = str(_duel.get("game")) if is_instance_valid(_duel) and "game" in _duel else Game.current_game
 	add_child(_decor)
+	if preload("res://ui/duel/rival_strip.gd").fits(_duel):
+		_strip = preload("res://ui/duel/rival_strip.gd").new()
+		_strip.duel = _duel
+		add_child(_strip)
 	refresh_style()
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shade.visible = false
@@ -123,6 +128,9 @@ func _layout() -> void:
 		var left := area.size.x / 2.0 - 525.0
 		_container.position.x = area.position.x + (0.0 if left < 16.0 else minf(left, area.size.x - 800.0))
 	if _decor != null: _decor.place(area, Rect2(_container.position, Vector2(800, 600)))
+	if _strip != null:
+		var from := _container.position.x + 810.0   # tras el marco
+		_strip.place(Rect2(from, _container.position.y, area.end.x - from, 600.0))
 	var density := maxf(_window.get_stretch_transform().get_scale().y, 1.0)
 	var pixels := Vector2i((Vector2(800, 600) * density).round())
 	_viewport.size = pixels

@@ -42,6 +42,7 @@ const TXT := {
 	"aspect_original": {"s": "Original (4:3)", "e": "Original (4:3)", "f": "Originale (4:3)", "g": "Original (4:3)", "i": "Originale (4:3)"},
 	"aspect_overlay": {"s": "4:3 con fondo", "e": "4:3 with background", "f": "4:3 avec fond", "g": "4:3 mit Hintergrund", "i": "4:3 con sfondo"},
 	"fpsshow": {"s": "Mostrar FPS", "e": "Show FPS", "f": "Afficher les IPS", "g": "FPS anzeigen", "i": "Mostra FPS"},
+	"strip": {"s": "Rival y contadores al costado", "e": "Rival and counters at the side", "f": "Rival et compteurs sur le côté", "g": "Rivale und Zähler am Rand", "i": "Rivale e contatori a lato"},
 	"quality": {"s": "Gráficos", "e": "Graphics", "f": "Graphismes", "g": "Grafik", "i": "Grafica"},
 	"quality_hd": {"s": "HD", "e": "HD", "f": "HD", "g": "HD", "i": "HD"},
 	"quality_orig": {"s": "Originales", "e": "Original", "f": "Originaux", "g": "Original", "i": "Originali"},
@@ -269,7 +270,11 @@ func _place_touch_buttons(screen: Node) -> void:
 	if _touch_lens == null:
 		return
 	_touch_lens.visible = (duel or path.ends_with("deck_editor.gd") or path.ends_with("card_list.gd")) and not panel_open()
-	_touch_lens.position = Vector2(x, view.position.y + (84 if duel else 14))
+	if duel and strip >= 150.0:   # las dos en fila: debajo va el retrato del rival
+		_touch_pause.position.x = end + strip / 2.0 - 64.0
+		_touch_lens.position = Vector2(end + strip / 2.0 + 8.0, view.position.y + 14)
+	else:
+		_touch_lens.position = Vector2(x, view.position.y + (84 if duel else 14))
 	if Lupa.touch_on and not _touch_lens.visible:
 		Lupa.set_touch(false)
 	_touch_lens.on = Lupa.touch_on
@@ -593,6 +598,8 @@ func _video_tab() -> VBoxContainer:
 			LauncherSettings.aspect = v
 			LauncherSettings.save_preferences()
 			Game.apply_aspect_live()))
+	_row(tab, "strip", _choice([true, false], ["Sí" if Assets.lang == "s" else "On", "No"], bool(get_value("rival_strip", true)),
+		func(v: bool) -> void: _save_opt("rival_strip", v)))
 	_row(tab, "fpsshow", _choice([false, true], ["No", "Sí" if Assets.lang == "s" else "On"], bool(get_value("fpsshow", false)),
 		func(v: bool) -> void: _save_opt("fpsshow", v)))
 	_row(tab, "quality", _choice(["hd", "orig"], [_t("quality_hd"), _t("quality_orig")], str(get_value("quality", "hd")),
