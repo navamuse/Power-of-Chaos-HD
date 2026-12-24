@@ -25,15 +25,29 @@ func _ready() -> void:
 	_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", 24)
+	_label.add_theme_font_size_override("font_size", 40)
 	add_child(_label)
+	# Ventana chica: que se siga viendo el launcher con su avance.
+	var window := get_window()
+	window.mode = Window.MODE_WINDOWED
+	window.min_size = Vector2i.ZERO
+	window.size = Vector2i(400, 300)
+	window.position = DisplayServer.screen_get_usable_rect(window.current_screen).position + Vector2i(40, 60)
 	_run()
 
 
 func _say(text: String, fraction := -1.0) -> void:
 	_label.text = "Power of Chaos HD - Android\n\n" + text
 	if fraction >= 0.0:
-		print("ANDROID %d" % int(fraction * 100.0))
+		_report("%d" % int(fraction * 100.0))
+
+
+## El launcher no puede leer la consola del juego en Windows: el avance va tambien a un archivo.
+func _report(text: String) -> void:
+	print("ANDROID " + text)
+	var file := FileAccess.open(target + ".progreso", FileAccess.WRITE)
+	if file != null:
+		file.store_string(text)
 
 
 func _run() -> void:
@@ -62,6 +76,7 @@ func _run() -> void:
 	var ok := _pack()
 	_remove(_temp)
 	print("ANDROID-FIN %s archivos=%d fallos=%d" % ["bien" if ok else "error", _files.size(), _failed])
+	_report("fin %s %d %d" % ["bien" if ok else "error", _files.size(), _failed])
 	get_tree().quit(0 if ok else 1)
 
 

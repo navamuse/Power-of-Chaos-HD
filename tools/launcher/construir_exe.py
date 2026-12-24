@@ -109,6 +109,8 @@ def main():
         if os.path.exists(s):
             shutil.copyfile(s, os.path.join(SALIDA, f))
     shutil.copytree(os.path.join(BASE, "juego"), os.path.join(SALIDA, "juego"))
+    if os.path.isdir(os.path.join(BASE, "android")):   # APK sin datos de los juegos
+        shutil.copytree(os.path.join(BASE, "android"), os.path.join(SALIDA, "android"))
     shutil.copytree(os.path.join(BASE, "fuentes"), os.path.join(SALIDA, "fuentes"),
                     ignore=shutil.ignore_patterns("Yu-Gi-Oh*", "Stone Serif*", "*.import"))   # las TCG nunca viajan
     if os.path.isdir(os.path.join(BASE, "fuentes_libres")):
