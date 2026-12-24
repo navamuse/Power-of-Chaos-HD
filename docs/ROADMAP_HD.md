@@ -12,7 +12,7 @@
 
 ### 0.5.2
 - [ ] Cambiar el idioma desde MAS OPCIONES congelaba el titulo (sin menu, puntero quieto) en los 3 juegos. ARREGLADO en el codigo (port_options.gd open(), game.gd _start_scene_wipe): la transicion y el panel detenian la pantalla a la vez. Reproducido 3 de 3 antes y 0 de 6 despues. Falta que el usuario lo confirme; va en la 0.5.2.
-- [ ] AppImage para Linux (issue #1): ajustes del launcher fuera del archivo, armado en GitHub, prueba de instalar y abrir. Empezar cuando la 0.5.1 este publicada.
+- [ ] (despues, el usuario prioriza Android desde el 24-12) AppImage para Linux (issue #1): ajustes del launcher fuera del archivo, armado en GitHub, prueba de instalar y abrir. Empezar cuando la 0.5.1 este publicada.
 - [ ] X roja de "Tests" en GitHub: faltan Pillow y numpy en la prueba de Python; revisar por que se cancela la de Godot.
 - [ ] Issue #2: mrdeathjr28 probo la 0.5.1 (24-12): NO era una preparacion cortada, su Yugi es otra edicion sin deck_y.txt. Hecho: el mazo inicial se lee del exe (identico al .txt en los 3 juegos) y la edicion se comprueba al empezar. Falta saber si su exe tiene las tablas donde el motor las espera: pedirle lista de archivos y sha256.
 
