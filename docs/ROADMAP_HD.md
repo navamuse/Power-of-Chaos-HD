@@ -44,7 +44,8 @@ Para subirla:
 - [ ] Issue #2: mrdeathjr28 probo la 0.5.1 (24-12): NO era una preparacion cortada, su Yugi es otra edicion sin deck_y.txt. Hecho: el mazo inicial se lee del exe (identico al .txt en los 3 juegos) y la edicion se comprueba al empezar. Falta saber si su exe tiene las tablas donde el motor las espera: pedirle lista de archivos y sha256.
 
 ### Falta verlo jugando
-- [ ] Ojos Azules (Kaiba) y Ojos Rojos (Joey) sin cuadro de color.
+- [x] Ojos Rojos (Joey): animacion bien (usuario, 24-12, 20:57).
+- [ ] Ojos Azules (Kaiba) sin cuadro de color.
 - [ ] Carta en HD en una invocacion especial.
 - [ ] Tutorial sin bordes verdes.
 
