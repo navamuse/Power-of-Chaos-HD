@@ -38,7 +38,7 @@ const TXT := {
 	"fps": {"s": "Límite de FPS", "e": "FPS limit", "f": "Limite d'IPS", "g": "FPS-Limit", "i": "Limite FPS"},
 	"monitor": {"s": "Del monitor (V-Sync)", "e": "Monitor (V-Sync)", "f": "Écran (V-Sync)", "g": "Monitor (V-Sync)", "i": "Monitor (V-Sync)"},
 	"aspect": {"s": "Imagen", "e": "Picture", "f": "Image", "g": "Bild", "i": "Immagine"},
-	"aspect_stretch": {"s": "Centrada con decoración", "e": "Centered with decoration", "f": "Centrée avec décor", "g": "Zentriert mit Dekor", "i": "Centrata con decorazioni"},
+	"aspect_stretch": {"s": "Expandida", "e": "Expanded", "f": "Étendue", "g": "Erweitert", "i": "Estesa"},
 	"aspect_original": {"s": "Original (4:3)", "e": "Original (4:3)", "f": "Originale (4:3)", "g": "Original (4:3)", "i": "Originale (4:3)"},
 	"aspect_overlay": {"s": "4:3 con fondo", "e": "4:3 with background", "f": "4:3 avec fond", "g": "4:3 mit Hintergrund", "i": "4:3 con sfondo"},
 	"fpsshow": {"s": "Mostrar FPS", "e": "Show FPS", "f": "Afficher les IPS", "g": "FPS anzeigen", "i": "Mostra FPS"},
@@ -67,6 +67,11 @@ const TXT := {
 	"hdnone": {"s": "No encontrada", "e": "Not found", "f": "Introuvable", "g": "Nicht gefunden", "i": "Non trovata"},
 	"hdhelp": {"s": "La carpeta que tiene interfaz_hd, cartas_hd, cartas_base y cartas.json.", "e": "The folder with interfaz_hd, cartas_hd, cartas_base and cartas.json.", "f": "Le dossier avec interfaz_hd, cartas_hd, cartas_base et cartas.json.", "g": "Der Ordner mit interfaz_hd, cartas_hd, cartas_base und cartas.json.", "i": "La cartella con interfaz_hd, cartas_hd, cartas_base e cartas.json."},
 	"paused": {"s": "CONFIGURACIÓN", "e": "SETTINGS", "f": "PARAMÈTRES", "g": "EINSTELLUNGEN", "i": "IMPOSTAZIONI"},
+	"to_menu": {"s": "SALIR AL MENÚ", "e": "EXIT TO MENU", "f": "MENU PRINCIPAL", "g": "ZUM MENÜ", "i": "ESCI AL MENU"},
+	"to_games": {"s": "SALIR AL SELECTOR DE JUEGO", "e": "EXIT TO GAME SELECT", "f": "CHOIX DU JEU", "g": "ZUR SPIELAUSWAHL", "i": "SCELTA DEL GIOCO"},
+	"sure": {"s": "¿SEGURO? PULSA OTRA VEZ", "e": "SURE? PRESS AGAIN", "f": "SÛR ? APPUIE ENCORE", "g": "SICHER? NOCHMAL DRÜCKEN", "i": "SICURO? PREMI ANCORA"},
+	"kept": {"s": "El duelo queda guardado: se retoma en el selector, con «Continuar».", "e": "The duel is saved: resume it from the game selector with \"Continue\".", "f": "Le duel est sauvegardé : reprends-le depuis le choix du jeu, avec « Continue ».", "g": "Das Duell wird gespeichert: in der Spielauswahl mit „Continue“ fortsetzen.", "i": "Il duello viene salvato: riprendilo dalla scelta del gioco con «Continue»."},
+	"lost": {"s": "Este duelo no se guarda: si sales, se pierde.", "e": "This duel is not saved: it is lost if you leave.", "f": "Ce duel n'est pas sauvegardé : il sera perdu.", "g": "Dieses Duell wird nicht gespeichert und geht verloren.", "i": "Questo duello non viene salvato: uscendo si perde."},
 	"resume": {"s": "SEGUIR", "e": "RESUME", "f": "REPRENDRE", "g": "WEITER", "i": "RIPRENDI"},
 	"keys": {"s": "Z: lupa · P: pausa en el duelo · F10: opciones", "e": "Z: magnifier · P: pause in duel · F10: options", "f": "Z : loupe · P : pause · F10 : options", "g": "Z: Lupe · P: Pause · F10: Optionen", "i": "Z: lente · P: pausa · F10: opzioni"},
 	"back": {"s": "VOLVER", "e": "BACK", "f": "RETOUR", "g": "ZURÜCK", "i": "INDIETRO"},
@@ -123,11 +128,19 @@ func _ready() -> void:
 	Assets.voice_override = str(get_value("voice", ""))
 	_build_button()
 	_build_fps()
+	_touch_pause = TouchButton.new("pause")
+	add_child(_touch_pause)
 	if _mobile():
-		_touch_pause = TouchButton.new("pause")
 		_touch_lens = TouchButton.new("lens")
-		add_child(_touch_pause)
 		add_child(_touch_lens)
+	else:   # en PC se pulsa con el raton; la lupa sigue en la tecla Z
+		_touch_pause.mouse_filter = Control.MOUSE_FILTER_STOP
+		_touch_pause.mouse_entered.connect(func() -> void: _touch_pause.on = true)
+		_touch_pause.mouse_exited.connect(func() -> void: _touch_pause.on = false)
+		_touch_pause.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_touch_pause.on = false
+				open())
 	_apply_volumes.call_deferred()
 
 
@@ -240,18 +253,22 @@ func takes_touch(event: InputEvent) -> bool:
 	return false
 
 
-## Arriba a la izquierda, en el margen si la imagen lo deja.
+## Arriba al medio de la franja derecha. Sin franja (4:3), en el telefono van arriba a la izquierda y
+## en PC no se muestran: taparian el tablero y la tecla P sigue sirviendo.
 func _place_touch_buttons(screen: Node) -> void:
-	if _touch_pause == null:
-		return
 	var path := str(screen.get_script().resource_path) if screen != null and is_instance_valid(screen) and screen.get_script() != null else ""
 	var duel := _in_duel()
 	var view := get_viewport().get_visible_rect()
-	var margin := game_rect().position.x - view.position.x
-	var x := view.position.x + (maxf(10.0, (margin - 56.0) / 2.0) if margin >= 66.0 else 6.0)
-	_touch_pause.visible = duel and not panel_open()
-	_touch_lens.visible = (duel or path.ends_with("deck_editor.gd") or path.ends_with("card_list.gd")) and not panel_open()
+	var end := game_rect().end.x
+	if is_instance_valid(Game._screen_host) and is_instance_valid(screen) and screen.is_inside_tree():
+		end = Game._screen_host._container.position.x + 800.0
+	var strip := view.end.x - end
+	var x := end + (strip - 56.0) / 2.0 if strip >= 66.0 else view.position.x + 6.0
+	_touch_pause.visible = duel and not panel_open() and (strip >= 66.0 or _mobile())
 	_touch_pause.position = Vector2(x, view.position.y + 14)
+	if _touch_lens == null:
+		return
+	_touch_lens.visible = (duel or path.ends_with("deck_editor.gd") or path.ends_with("card_list.gd")) and not panel_open()
 	_touch_lens.position = Vector2(x, view.position.y + (84 if duel else 14))
 	if Lupa.touch_on and not _touch_lens.visible:
 		Lupa.set_touch(false)
@@ -372,9 +389,19 @@ func open() -> void:
 	var back := Button.new()
 	back.text = _t("resume") if pausing else _t("back")
 	_style(back)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(close)
-	column.add_child(back)
+	if pausing:
+		var exits := HBoxContainer.new()
+		exits.alignment = BoxContainer.ALIGNMENT_CENTER
+		exits.add_theme_constant_override("separation", 10)
+		column.add_child(exits)
+		exits.add_child(back)
+		back.add_theme_font_size_override("font_size", 16)
+		for target: String in ["to_menu", "to_games"]:
+			_exit_button(exits, target, note)
+	else:
+		back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		column.add_child(back)
 	# La pantalla de abajo queda en pausa: no recibe los clics del panel ni sigue el duelo.
 	var screen: Node = Game._screen
 	if screen != null and is_instance_valid(screen) and _paused == null and Game.duel_mode != 3:
@@ -395,6 +422,44 @@ func open() -> void:
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_center.call_deferred()
+
+
+## Salidas del duelo. Piden pulsar dos veces: un toque sin querer no corta la partida.
+func _exit_button(row: HBoxContainer, target: String, note: Label) -> void:
+	var button := Button.new()
+	button.text = _t(target)
+	_style(button)
+	button.add_theme_font_size_override("font_size", 16)
+	button.pressed.connect(func() -> void:
+		if not button.has_meta("sure"):
+			for other in row.get_children():   # solo una queda a la espera
+				if other.has_meta("sure"):
+					other.remove_meta("sure")
+					other.text = _t(other.get_meta("target"))
+			button.set_meta("sure", true)
+			button.custom_minimum_size.x = button.size.x
+			button.text = _t("sure")
+			note.text = _t("kept" if Game._screen.get("checkpoint_enabled") else "lost")
+			note.add_theme_color_override("font_color", GOLD)
+			return
+		_leave_duel(target))
+	button.set_meta("target", target)
+	row.add_child(button)
+
+
+func _leave_duel(target: String) -> void:
+	var screen: Node = Game._screen
+	if screen.has_method("_save_checkpoint"):
+		screen._save_checkpoint(true)
+	close()
+	if Lan.active():
+		Lan.close()
+	Game.joey_demo = false
+	Audio.stop_music()
+	if target == "to_games":
+		Game.open_launcher()
+	else:
+		Game.open_title(Game.current_game)
 
 
 func _center() -> void:

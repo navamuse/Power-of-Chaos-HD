@@ -107,6 +107,7 @@ func _sync_shade(alpha: float, band_progress: float) -> void:
 func refresh_style() -> void:
 	_decor.visible = LauncherSettings.aspect == "stretch"
 	_background.visible = not _decor.visible and _background.texture != null
+	if _container.is_inside_tree(): _layout()
 
 
 func _layout() -> void:
@@ -116,6 +117,11 @@ func _layout() -> void:
 	_shade.position = area.position
 	_shade.size = area.size
 	_container.position = area.position + (area.size - Vector2(800, 600)) * 0.5
+	if LauncherSettings.aspect == "stretch" and Game._is_duel_viewer(_duel):
+		# Expandida (boceto del usuario, 24-12-2026): la carta al borde izquierdo y el campo, con
+		# centro en x = 525, al medio de la pantalla. En 16:9 cuadra solo, sin mover ninguna pieza.
+		var left := area.size.x / 2.0 - 525.0
+		_container.position.x = area.position.x + (0.0 if left < 16.0 else minf(left, area.size.x - 800.0))
 	if _decor != null: _decor.place(area, Rect2(_container.position, Vector2(800, 600)))
 	var density := maxf(_window.get_stretch_transform().get_scale().y, 1.0)
 	var pixels := Vector2i((Vector2(800, 600) * density).round())
