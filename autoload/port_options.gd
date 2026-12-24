@@ -8,7 +8,8 @@ const FILE := "joey_hd.cfg"
 const LANGS := ["spa", "eng", "fra", "ger", "ita"]
 const LANG_NAMES := {"spa": "Español", "eng": "English", "fra": "Français", "ger": "Deutsch", "ita": "Italiano"}
 const LETTER := {"spa": "s", "eng": "e", "fra": "f", "ger": "g", "ita": "i"}
-const VOICE_NAMES := {"s": "Español", "e": "English", "g": "Deutsch", "f": "Français", "i": "Italiano"}
+const VOICE_NAMES := {"s": "Español", "e": "English", "g": "Deutsch", "f": "Français", "i": "Italiano", "j": "日本語"}
+const GAME_NAMES := {"yugi": "Yugi", "kaiba": "Kaiba", "joey": "Joey"}
 const RES_OPTS := ["1280x720", "1366x768", "1600x900", "1920x1080", "2560x1440", "3840x2160", "1024x768", "1280x960", "1600x1200"]
 const GOLD := Color(0.98, 0.84, 0.45)
 const GOLD_DIM := Color(0.85, 0.7, 0.4, 0.7)
@@ -50,6 +51,15 @@ const TXT := {
 	"vol_music": {"s": "Música", "e": "Music", "f": "Musique", "g": "Musik", "i": "Musica"},
 	"vol_sfx": {"s": "Efectos", "e": "Effects", "f": "Effets", "g": "Effekte", "i": "Effetti"},
 	"vol_voice": {"s": "Voces", "e": "Voices", "f": "Voix", "g": "Stimmen", "i": "Voci"},
+	"voice_add": {"s": "Agregar voces…", "e": "Add voices…", "f": "Ajouter des voix…", "g": "Stimmen hinzufügen…", "i": "Aggiungi voci…"},
+	"voice_more": {"s": "Otro idioma", "e": "Another language", "f": "Autre langue", "g": "Andere Sprache", "i": "Altra lingua"},
+	"voice_help": {"s": "Elige el Voice.dat de tu copia en otro idioma.", "e": "Pick the Voice.dat from your copy in another language.", "f": "Choisis le Voice.dat de ta copie dans une autre langue.", "g": "Wähle die Voice.dat deiner Kopie in einer anderen Sprache.", "i": "Scegli il Voice.dat della tua copia in un'altra lingua."},
+	"voice_busy": {"s": "Agregando voces… %d %%", "e": "Adding voices… %d %%", "f": "Ajout des voix… %d %%", "g": "Stimmen werden hinzugefügt… %d %%", "i": "Aggiunta voci… %d %%"},
+	"voice_done": {"s": "Voces agregadas: ", "e": "Voices added: ", "f": "Voix ajoutées : ", "g": "Stimmen hinzugefügt: ", "i": "Voci aggiunte: "},
+	"voice_format": {"s": "Ese archivo no es un Voice.dat de Power of Chaos.", "e": "That file is not a Power of Chaos Voice.dat.", "f": "Ce fichier n'est pas un Voice.dat de Power of Chaos.", "g": "Diese Datei ist keine Voice.dat von Power of Chaos.", "i": "Questo file non è un Voice.dat di Power of Chaos."},
+	"voice_open": {"s": "No se pudo abrir el archivo.", "e": "The file could not be opened.", "f": "Impossible d'ouvrir le fichier.", "g": "Die Datei konnte nicht geöffnet werden.", "i": "Impossibile aprire il file."},
+	"voice_read": {"s": "El archivo está incompleto o dañado.", "e": "The file is incomplete or damaged.", "f": "Le fichier est incomplet ou endommagé.", "g": "Die Datei ist unvollständig oder beschädigt.", "i": "Il file è incompleto o danneggiato."},
+	"voice_space": {"s": "No se pudieron guardar las voces (¿falta espacio?).", "e": "The voices could not be saved (not enough space?).", "f": "Impossible d'enregistrer les voix (espace insuffisant ?).", "g": "Die Stimmen konnten nicht gespeichert werden (zu wenig Speicher?).", "i": "Impossibile salvare le voci (spazio insufficiente?)."},
 	"qualnote": {"s": "Los cambios se aplican al momento.", "e": "Changes apply instantly.", "f": "Les changements s'appliquent immédiatement.", "g": "Änderungen gelten sofort.", "i": "Le modifiche si applicano subito."},
 	"hddir": {"s": "Carpeta HD", "e": "HD folder", "f": "Dossier HD", "g": "HD-Ordner", "i": "Cartella HD"},
 	"hdpick": {"s": "Elegir carpeta…", "e": "Choose folder…", "f": "Choisir un dossier…", "g": "Ordner wählen…", "i": "Scegli cartella…"},
@@ -122,6 +132,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _voice_thread != null:
+		_voice_thread.wait_to_finish()
 	HdLayer.shutdown()
 
 
@@ -260,6 +272,8 @@ func _process(_delta: float) -> void:
 			_center()
 	_button.text = _t("more")
 	_place_touch_buttons(screen)
+	if _voice_thread != null:
+		_show_voice_status()
 	_fps_label.visible = bool(get_value("fpsshow", false))
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
@@ -475,13 +489,6 @@ func _game_tab() -> VBoxContainer:
 			CardTextBuilder.restart()
 			Assets.refresh_textures()
 			_relang.call_deferred()))
-	var voices: Array = Assets.voice_languages(Game.current_game)
-	if voices.size() > 1:
-		var current: String = Assets.voice_override if Assets.voice_override != "" else Assets.voice_language(Game.current_game)
-		_row(tab, "voice", _choice(voices, voices.map(func(v): return VOICE_NAMES.get(v, v)), current,
-			func(v: String) -> void:
-				Assets.voice_override = v
-				_save_opt("voice", v)))
 	_row(tab, "names", _choice([true, false], [_t("names_eng"), _t("names_loc")], CardDB.ENGLISH_NAMES,
 		func(v: bool) -> void:
 			CardDB.ENGLISH_NAMES = v
@@ -609,7 +616,99 @@ func _sound_tab() -> VBoxContainer:
 			_save_opt(key, v)
 			_apply_volumes())
 		_row(tab, key, slider)
+	_voice_rows(tab)
 	return tab
+
+
+# --- voces --------------------------------------------------------------------------------
+
+var _voice_thread: Thread
+var _voice_status: Label
+var _voice_text := ""
+var _voice_ok := true
+var _voice_progress := 0.0
+
+
+func _voice_rows(tab: VBoxContainer) -> void:
+	var voices: Array = Assets.voice_languages(Game.current_game)
+	if not voices.is_empty():
+		var current: String = Assets.voice_override if voices.has(Assets.voice_override) else Assets.voice_language(Game.current_game)
+		_row(tab, "voice", _choice(voices, voices.map(func(v): return VOICE_NAMES.get(v, v)), current,
+			func(v: String) -> void:
+				Assets.voice_override = v
+				_save_opt("voice", v)))
+	var add := Button.new()
+	add.text = _t("voice_add")
+	_style(add)
+	add.disabled = _voice_thread != null
+	add.pressed.connect(_pick_voices)
+	_row(tab, "voice_more", add)
+	_voice_status = Label.new()
+	_voice_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_voice_status.add_theme_font_size_override("font_size", 14)
+	tab.add_child(_voice_status)
+	_show_voice_status()
+
+
+func _show_voice_status() -> void:
+	if not is_instance_valid(_voice_status):
+		return
+	_voice_status.text = _t("voice_busy") % int(_voice_progress * 100.0) if _voice_thread != null \
+			else (_voice_text if _voice_text != "" else _t("voice_help"))
+	_voice_status.add_theme_color_override("font_color", GOLD_DIM if _voice_text == "" or _voice_thread != null \
+			else (Color(0.6, 1, 0.6) if _voice_ok else Color(1, 0.55, 0.45)))
+
+
+func _pick_voices() -> void:
+	var dialog := FileDialog.new()
+	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.use_native_dialog = true
+	dialog.title = "Voice.dat"
+	if not _mobile():   # el selector de Android no conoce los .dat y los dejaria grises
+		dialog.filters = PackedStringArray(["*.dat ; Voice.dat"])
+	dialog.file_selected.connect(func(path: String) -> void:
+		dialog.queue_free()
+		add_voices(path))
+	dialog.canceled.connect(dialog.queue_free)
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(760, 480))
+
+
+## Copia las voces en segundo plano: el panel sigue respondiendo.
+func add_voices(path: String) -> void:
+	if _voice_thread != null:
+		return
+	_voice_progress = 0.0
+	_voice_thread = Thread.new()
+	var storage: String = Paths.storage_dir
+	_voice_thread.start(func() -> void:
+		var result := Assets.VoiceImport.run(path, storage, func(f: float) -> void: _voice_progress = f)
+		_voices_added.call_deferred(result))
+	_reopen_sound()
+
+
+func _voices_added(result: Dictionary) -> void:
+	_voice_thread.wait_to_finish()
+	_voice_thread = null
+	_voice_ok = result["ok"]
+	if _voice_ok:
+		Assets.add_voices()
+		var names := []
+		for pair: Array in result["added"]:
+			names.append("%s (%s)" % [GAME_NAMES[pair[0]], VOICE_NAMES.get(pair[1], pair[1])])
+			# Quedan elegidas al momento: para eso se agregaron.
+			Assets.voice_override = pair[1]
+			_save_opt("voice", pair[1])
+		_voice_text = _t("voice_done") + ", ".join(names)
+	else:
+		_voice_text = _t("voice_" + str(result["error"]))
+	_reopen_sound()
+
+
+func _reopen_sound() -> void:
+	if panel_open() and _last_tab == 2:
+		open()
 
 
 func _apply_volumes() -> void:

@@ -68,6 +68,28 @@ func reindex() -> void:
 	var voices: Variant = read_json("voice_manifest.json")
 	if voices is Dictionary:
 		_voice_packs = voices.get("games", {})
+	add_voices()
+
+
+const VoiceImport := preload("res://core/voice_import.gd")
+
+
+## Voces agregadas por el jugador (core/voice_import.gd): se suman a las del juego.
+func add_voices() -> void:
+	var root := VoiceImport.root(Paths.storage_dir)
+	if not DirAccess.dir_exists_absolute(root):
+		return
+	_scan(root, "")
+	for game: String in VoiceImport.GAMES:
+		if not Paths.has_game(game) or not DirAccess.dir_exists_absolute(root.path_join(game + "/voice")):
+			continue
+		var letters := DirAccess.get_directories_at(root.path_join(game + "/voice"))
+		if letters.is_empty():
+			continue
+		var pack: Dictionary = _voice_packs.get_or_add(game, {"languages": [], "default": letters[0]})
+		for letter in letters:
+			if letter not in pack["languages"]:
+				pack["languages"].append(letter)
 
 
 ## Joey HD: idioma de voces elegido en MAS OPCIONES ("" = el del texto).

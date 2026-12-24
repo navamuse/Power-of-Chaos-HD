@@ -65,6 +65,7 @@ func _run() -> void:
 	_remove(_temp)
 	DirAccess.make_dir_recursive_absolute(_temp)
 	_collect()
+	_collect_voices()
 	var group := WorkerThreadPool.add_group_task(_work, _jobs.size(), maxi(1, OS.get_processor_count() - 1))
 	while not WorkerThreadPool.is_group_task_completed(group):
 		_say("Imagenes / Images\n%d / %d" % [_done, _jobs.size()], 0.3 + 0.6 * _done / maxf(1.0, _jobs.size()))
@@ -98,6 +99,20 @@ func _collect() -> void:
 							"to": "hd/cartas_clasicas/" + rel.get_file().to_lower().get_basename() + ".webp"})
 		else:
 			_files[DOWN + rel] = data.path_join(rel)
+
+
+## Voces agregadas en PC (SONIDO > Agregar voces): viajan como si vinieran con el juego.
+func _collect_voices() -> void:
+	var root := Assets.VoiceImport.root(Paths.storage_dir)
+	for rel in _list(root, ""):
+		if rel.get_extension().to_lower() == "wav":
+			_files[DOWN + rel] = root.path_join(rel)
+	if not Assets._voice_packs.is_empty():
+		var path := _temp.path_join("voice_manifest.json")
+		var out := FileAccess.open(path, FileAccess.WRITE)
+		out.store_string(JSON.stringify({"games": Assets._voice_packs}))
+		out.close()
+		_files[DOWN + "voice_manifest.json"] = path
 
 
 func _source(rel: String) -> String:

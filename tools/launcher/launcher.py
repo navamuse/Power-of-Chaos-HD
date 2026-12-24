@@ -1197,12 +1197,14 @@ def crear_android(salida, log=print, progreso=None):
     if abierto:
         log("ERROR: cierra el juego (%s) y vuelve a intentarlo" % abierto); return False
     # Un juego mas viejo que este launcher no sabe crear el paquete: se abriria sin hacer nada.
-    ext = os.path.splitext(GAME_EXE)[1]
-    for e in (ext, ".pck"):
-        nuevo = os.path.join(AQUI, "juego", "JoeyPassionHD" + e)
-        puesto = os.path.join(salida, NOMBRE_JUEGO + e)
-        if os.path.isfile(nuevo) and not (os.path.isfile(puesto) and _iguales(nuevo, puesto)):
-            log("ERROR: el juego instalado es de otra version. Pulsa ACTUALIZAR y despues crea el paquete"); return False
+    # (No se compara con el del launcher: el juego puede ser mas nuevo, si se actualizo aparte.)
+    try:
+        with open(os.path.join(salida, NOMBRE_JUEGO + ".pck"), "rb") as fh:
+            sabe = b"core/android_export" in fh.read()
+    except OSError:
+        sabe = False
+    if not sabe:
+        log("ERROR: el juego instalado es de una version anterior. Pulsa ACTUALIZAR y despues crea el paquete"); return False
     libre = shutil.disk_usage(salida).free / 1024 ** 3
     if libre < 3:
         log("ERROR: hacen falta unos 3 GB libres (hay %.1f GB)" % libre); return False
