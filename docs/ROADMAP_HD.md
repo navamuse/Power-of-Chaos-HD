@@ -10,6 +10,18 @@
 - [x] Usuario: actualizo con la 0.5.1 publicada su instalacion de Quiver (5:06 la primera vez, 6.031 bien, 0 danadas).
 - Quiver espera 48 horas antes de ofrecer una version a todos: la 0.5.1 sale alli cerca del 24-12 en la noche. No reemplazar sus archivos.
 
+### PARA PUBLICAR LA PROXIMA VERSION (anotado 24-12, 19:10)
+Notas listas en docs/notas_beta_0.5.2.md (ingles y espanol).
+Antes, que el usuario confirme:
+- [ ] Android: MAS OPCIONES responde, cartas clasicas, pausa y lupa, un duelo completo y los FPS.
+- [ ] Voces en ingles con su Voice.dat real (telefono o PC).
+- [ ] Boton "Crear para Android" en Windows.
+- [ ] Cambio de idioma en PC sin que se congele el titulo.
+Para subirla:
+- [ ] El usuario corre Actions > Build release > Run workflow con la etiqueta v0.5.2-beta. Deja un borrador.
+- [ ] Agregar a mano PowerOfChaosHD.apk al borrador: GitHub no lo arma, porque se firma con la llave privada. NUNCA subir la llave ni un .pck del telefono.
+- [ ] Claude revisa el borrador; el usuario lo publica.
+
 ### ANDROID (prioridad del usuario desde el 24-12)
 - [x] Primera prueba: paquete creado en su PC (15.264 archivos, 0 fallos) y el usuario confirma que funciona en su telefono (24-12).
 - [ ] 0.6.1-alpha (falta que el usuario lo pruebe): MAS OPCIONES se trababa al abrir una lista; botones tactiles de pausa y lupa; boton atras cierra el panel; cartas clasicas que no se abrian en el telefono.

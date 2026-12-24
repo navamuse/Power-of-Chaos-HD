@@ -9,6 +9,8 @@ type: project
 - Paquete: core/android_export.gd ("exe" -- --export-android=RUTA). HD a 2x en webp dentro de res://data/hd con listo.json; HdLayer.ready = solo leer.
 - Launcher: crear_android() llama al juego instalado con --export-android y lee el avance de <pck>.progreso; deja todo en <salida>/Para el telefono. El APK viaja en android/ del paquete.
 - Toques: core/mobile_pointer.gd se queda con todos; PortOptions.takes_touch() aparta los del panel, pausa y lupa (con el panel abierto se activa emulate_mouse_from_touch).
+- Voces: core/voice_import.gd + port_options.gd _voice_rows; Assets.add_voices(). Se guardan en PoC Data/voces y van en el paquete de Android.
+- Publicar: lista "PARA PUBLICAR LA PROXIMA VERSION" en docs/ROADMAP_HD.md.
 - Simular: --platform=android --mobile-controls=true --storage=carpeta con content/bundled_data.pck, --resolution 1600x720.
 
 ## 24-12: ISSUE #2 = otra edicion de Yugi (sin deck_y.txt). poc_convert.py deck_exe_json/exe_conocido y launcher.py comprobar_edicion. Esperando sus datos. Notas en docs/notas_beta_0.5.2.md.
