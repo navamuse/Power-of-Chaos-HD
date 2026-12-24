@@ -74,6 +74,9 @@ func _notification(what: int) -> void:
 
 
 func _android_back() -> void:
+	if PortOptions.back():   # el boton atras cierra primero el panel o la lupa
+		_android_back_queued = false
+		return
 	_key(KEY_ESCAPE, true, true)
 	_key(KEY_ESCAPE, false, true)
 	_android_back_queued = false

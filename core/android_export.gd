@@ -95,7 +95,7 @@ func _collect() -> void:
 				var classic: String = HdLayer._index.get("cartas_clasicas/" + rel.get_file().to_lower(), "")
 				if classic != "" and (rel.begins_with("common/card/") or rel.get_file().to_lower() == "card_ura.png"):
 					_jobs.append({"base": data.path_join(rel.replace("common/mini/", "common/card/")), "source": classic,
-							"to": "hd/cartas_clasicas/" + rel.get_file().to_lower()})
+							"to": "hd/cartas_clasicas/" + rel.get_file().to_lower().get_basename() + ".webp"})
 		else:
 			_files[DOWN + rel] = data.path_join(rel)
 

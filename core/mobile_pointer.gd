@@ -227,6 +227,8 @@ func cancel() -> void:
 ## a clics sintéticos, menús o desplazamiento según la pantalla activa (duelo, editor de
 ## mazos, lista de cartas). Con un menú abierto también se aceptan clics de ratón.
 func _input(event: InputEvent) -> void:
+	# MAS OPCIONES y sus botones reciben los toques directamente, sin pasar por el duelo.
+	if PortOptions.takes_touch(event): return
 	if event is InputEventScreenDrag:
 		get_viewport().set_input_as_handled()
 		# Solo el dedo que inició el gesto mueve el puntero.

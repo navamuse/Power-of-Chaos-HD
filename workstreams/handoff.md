@@ -8,6 +8,7 @@ type: project
 - APK: preset "Android HD" (com.navamuse.powerofchaoshd, sin gradle). Armar: plantillas de Godot + apt apksigner zipalign adb + SDK falso /tmp/apk/sdk; script /tmp/apk/armar.sh. La clave de firma NO esta en el repo: el usuario tiene Llave_Android_PRIVADA.zip (sin ella no se puede actualizar la app).
 - Paquete: core/android_export.gd ("exe" -- --export-android=RUTA). HD a 2x en webp dentro de res://data/hd con listo.json; HdLayer.ready = solo leer.
 - Launcher: crear_android() llama al juego instalado con --export-android y lee el avance de <pck>.progreso; deja todo en <salida>/Para el telefono. El APK viaja en android/ del paquete.
+- Toques: core/mobile_pointer.gd se queda con todos; PortOptions.takes_touch() aparta los del panel, pausa y lupa (con el panel abierto se activa emulate_mouse_from_touch).
 - Simular: --platform=android --mobile-controls=true --storage=carpeta con content/bundled_data.pck, --resolution 1600x720.
 
 ## 24-12: ISSUE #2 = otra edicion de Yugi (sin deck_y.txt). poc_convert.py deck_exe_json/exe_conocido y launcher.py comprobar_edicion. Esperando sus datos. Notas en docs/notas_beta_0.5.2.md.

@@ -258,9 +258,18 @@ static func _worker() -> void:
 			_finish.call_deferred(job["tex"], image, job["size"], job["id"])
 
 
+## Los primeros paquetes traen las cartas clasicas en webp con nombre .png: se mira el contenido.
+static func _load_ready(path: String) -> Image:
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var image := Image.new()
+	if bytes.size() > 12 and bytes.slice(0, 4).get_string_from_ascii() == "RIFF":
+		return image if image.load_webp_from_buffer(bytes) == OK else null
+	return image if image.load_png_from_buffer(bytes) == OK else null
+
+
 static func _prepare(job: Dictionary) -> Image:
 	if ready:
-		var done := Image.load_from_file(job["source"])
+		var done := _load_ready(job["source"])
 		if done != null:
 			done.generate_mipmaps()
 		return done

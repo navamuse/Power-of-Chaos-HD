@@ -62,7 +62,37 @@ const TXT := {
 	"back": {"s": "VOLVER", "e": "BACK", "f": "RETOUR", "g": "ZURÜCK", "i": "INDIETRO"},
 }
 
+## Botones redondos para el telefono: pausa (P) y lupa (Z).
+class TouchButton extends Control:
+	var kind := ""
+	var on := false:
+		set(value):
+			if on != value:
+				on = value
+				queue_redraw()
+	func _init(name_kind: String) -> void:
+		kind = name_kind
+		size = Vector2(56, 56)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+	func _draw() -> void:
+		var c := size / 2.0
+		var ink := Color.WHITE if on else GOLD
+		draw_circle(c, 26, Color(0.5, 0.3, 0.1, 0.9) if on else Color(0.12, 0.07, 0.03, 0.7))
+		draw_arc(c, 26, 0, TAU, 48, ink, 2, true)
+		if kind == "pause":
+			draw_rect(Rect2(c + Vector2(-9, -10), Vector2(6, 20)), ink)
+			draw_rect(Rect2(c + Vector2(3, -10), Vector2(6, 20)), ink)
+		else:
+			draw_arc(c + Vector2(-3, -3), 9, 0, TAU, 32, ink, 3, true)
+			draw_line(c + Vector2(4, 4), c + Vector2(12, 12), ink, 4, true)
+
 var _config := ConfigFile.new()
+var _touch_pause: TouchButton
+var _touch_lens: TouchButton
+var _touch_target: Control    # boton pulsado con el dedo
+var _touch_finger := -1
+var _lens_finger := -1
 var _button: Button
 var _panel: PanelContainer
 var _fps_label: Label
@@ -83,6 +113,11 @@ func _ready() -> void:
 	Assets.voice_override = str(get_value("voice", ""))
 	_build_button()
 	_build_fps()
+	if _mobile():
+		_touch_pause = TouchButton.new("pause")
+		_touch_lens = TouchButton.new("lens")
+		add_child(_touch_pause)
+		add_child(_touch_lens)
 	_apply_volumes.call_deferred()
 
 
@@ -128,6 +163,89 @@ func _build_fps() -> void:
 	add_child(_fps_label)
 
 
+static func _mobile() -> bool:
+	return OS.has_feature("mobile") or Paths.cmdline_value("mobile-controls") == "true"
+
+
+func panel_open() -> bool:
+	return _panel != null and _panel.visible
+
+
+## Boton atras de Android. true si se uso para cerrar algo de aqui.
+func back() -> bool:
+	if panel_open():
+		close()
+		return true
+	if _touch_lens != null and Lupa.touch_on:
+		Lupa.set_touch(false)
+		return true
+	return false
+
+
+## La capa tactil (core/mobile_pointer.gd) se queda con todos los toques y los convierte en clics
+## para la pantalla del juego. Aqui se apartan los del panel, sus botones y la lupa.
+## Con el panel abierto el toque llega como raton emulado: sin eso, al abrir una lista desplegable
+## (que es otra ventana) ya no respondia nada.
+func takes_touch(event: InputEvent) -> bool:
+	if not (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return false
+	if panel_open():
+		return true
+	if event is InputEventScreenTouch and event.pressed:
+		for button: Control in [_button, _touch_pause, _touch_lens]:
+			if button != null and button.visible and button.get_global_rect().grow(6).has_point(event.position):
+				_touch_target = button
+				_touch_finger = event.index
+				get_viewport().set_input_as_handled()
+				return true
+		if Lupa.touch_on:
+			_lens_finger = event.index
+			Lupa.touch_at(event.position)
+			get_viewport().set_input_as_handled()
+			return true
+		return false
+	if event.index == _touch_finger:
+		get_viewport().set_input_as_handled()
+		if event is InputEventScreenTouch:
+			var target := _touch_target
+			_touch_finger = -1
+			_touch_target = null
+			if target != null and not event.canceled and target.visible \
+					and target.get_global_rect().grow(12).has_point(event.position):
+				if target == _touch_lens:
+					Lupa.set_touch(not Lupa.touch_on)
+				else:
+					open()
+		return true
+	if event.index == _lens_finger:
+		get_viewport().set_input_as_handled()
+		if event is InputEventScreenTouch:
+			_lens_finger = -1
+			Lupa.touch_end()
+		elif Lupa.touch_on:
+			Lupa.touch_at(event.position)
+		return true
+	return false
+
+
+## Arriba a la izquierda, en el margen si la imagen lo deja.
+func _place_touch_buttons(screen: Node) -> void:
+	if _touch_pause == null:
+		return
+	var path := str(screen.get_script().resource_path) if screen != null and is_instance_valid(screen) and screen.get_script() != null else ""
+	var duel := _in_duel()
+	var view := get_viewport().get_visible_rect()
+	var margin := game_rect().position.x - view.position.x
+	var x := view.position.x + (maxf(10.0, (margin - 56.0) / 2.0) if margin >= 66.0 else 6.0)
+	_touch_pause.visible = duel and not panel_open()
+	_touch_lens.visible = (duel or path.ends_with("deck_editor.gd") or path.ends_with("card_list.gd")) and not panel_open()
+	_touch_pause.position = Vector2(x, view.position.y + 14)
+	_touch_lens.position = Vector2(x, view.position.y + (84 if duel else 14))
+	if Lupa.touch_on and not _touch_lens.visible:
+		Lupa.set_touch(false)
+	_touch_lens.on = Lupa.touch_on
+
+
 func _process(_delta: float) -> void:
 	var screen: Node = Game._screen
 	var on_title := screen != null and is_instance_valid(screen) and screen.get_script() != null \
@@ -141,6 +259,7 @@ func _process(_delta: float) -> void:
 			_layout_key = key
 			_center()
 	_button.text = _t("more")
+	_place_touch_buttons(screen)
 	_fps_label.visible = bool(get_value("fpsshow", false))
 	if _fps_label.visible:
 		_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
@@ -212,6 +331,8 @@ func open() -> void:
 	title.add_theme_font_size_override("font_size", 24)
 	column.add_child(title)
 	var tabs := TabContainer.new()
+	if _mobile():
+		tabs.add_theme_font_size_override("font_size", 22)
 	tabs.custom_minimum_size = Vector2(580, 340)   # cabe en 800x600 con titulo, notas y VOLVER
 	column.add_child(tabs)
 	tabs.add_child(_scroll(_game_tab()))
@@ -233,6 +354,7 @@ func open() -> void:
 	keys.add_theme_color_override("font_color", GOLD_DIM)
 	keys.add_theme_font_size_override("font_size", 13)
 	column.add_child(keys)
+	keys.visible = not _mobile()
 	var back := Button.new()
 	back.text = _t("resume") if pausing else _t("back")
 	_style(back)
@@ -252,6 +374,10 @@ func open() -> void:
 		if _paused_mode == Node.PROCESS_MODE_DISABLED:
 			_paused_mode = Node.PROCESS_MODE_INHERIT
 		screen.process_mode = Node.PROCESS_MODE_DISABLED
+	if is_instance_valid(Game._mobile_pointer):
+		Game._mobile_pointer.cancel()
+		Input.emulate_mouse_from_touch = true
+	Lupa.set_touch(false)
 	_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_center.call_deferred()
@@ -282,6 +408,8 @@ func close() -> void:
 		return
 	_panel.queue_free()
 	_panel = null
+	if is_instance_valid(Game._mobile_pointer):
+		Input.emulate_mouse_from_touch = false
 	if _paused != null and is_instance_valid(_paused):
 		_paused.process_mode = _paused_mode
 	_paused = null
@@ -320,7 +448,7 @@ func _row(tab: Container, key: String, control: Control) -> void:
 	label.add_theme_color_override("font_color", GOLD)
 	label.add_theme_font_size_override("font_size", 18)
 	row.add_child(label)
-	control.custom_minimum_size = Vector2(260, 32)
+	control.custom_minimum_size = Vector2(260, 46 if _mobile() else 32)
 	row.add_child(control)
 	tab.add_child(row)
 
@@ -329,6 +457,10 @@ func _choice(items: Array, labels: Array, current: Variant, on_pick: Callable) -
 	var option := OptionButton.new()
 	for i in items.size():
 		option.add_item(str(labels[i]), i)
+	if _mobile():   # mas grande: se elige con el dedo
+		option.add_theme_font_size_override("font_size", 19)
+		option.get_popup().add_theme_font_size_override("font_size", 21)
+		option.get_popup().add_theme_constant_override("v_separation", 18)
 	option.selected = maxi(0, items.find(current))
 	option.item_selected.connect(func(i: int) -> void: on_pick.call(items[i]))
 	return option
@@ -376,6 +508,36 @@ func _video_tab() -> VBoxContainer:
 		mode = "exclusive"
 	elif window.mode == Window.MODE_FULLSCREEN:
 		mode = "borderless"
+	if not _mobile():   # ventana y resolucion no existen en el telefono
+		_window_rows(tab, window, mode)
+	var rates: Array = LauncherSettings.FRAME_RATES.duplicate()
+	_row(tab, "fps", _choice(rates, rates.map(func(r): return _t("monitor") if r == 0 else str(r)), LauncherSettings.frame_rate,
+		func(v: int) -> void:
+			LauncherSettings.frame_rate = v
+			LauncherSettings.save_preferences()))
+	var aspects: Array = LauncherSettings.ASPECTS.duplicate()
+	_row(tab, "aspect", _choice(aspects, aspects.map(func(a): return _t("aspect_" + a)), LauncherSettings.aspect,
+		func(v: String) -> void:
+			LauncherSettings.aspect = v
+			LauncherSettings.save_preferences()
+			Game.apply_aspect_live()))
+	_row(tab, "fpsshow", _choice([false, true], ["No", "Sí" if Assets.lang == "s" else "On"], bool(get_value("fpsshow", false)),
+		func(v: bool) -> void: _save_opt("fpsshow", v)))
+	_row(tab, "quality", _choice(["hd", "orig"], [_t("quality_hd"), _t("quality_orig")], str(get_value("quality", "hd")),
+		func(v: String) -> void:
+			_save_opt("quality", v)
+			HdLayer.set_enabled(v == "hd")))
+	if not HdLayer.ready and not _mobile():
+		_hd_rows(tab)
+	_row(tab, "cards", _choice(["default", "classic"], [_t("cards_default"), _t("cards_classic")], str(get_value("cards", "default")),
+		func(v: String) -> void:
+			_save_opt("cards", v)
+			HdLayer.classic = v == "classic"
+			Assets.refresh_textures()))
+	return tab
+
+
+func _window_rows(tab: VBoxContainer, window: Window, mode: String) -> void:
 	_row(tab, "winmode", _choice(["window", "borderless", "exclusive"],
 		[_t("winmode_window"), _t("winmode_borderless"), _t("winmode_exclusive")], mode,
 		func(v: String) -> void:
@@ -394,30 +556,6 @@ func _video_tab() -> VBoxContainer:
 				window.mode = Window.MODE_WINDOWED
 				window.size = Vector2i(int(parts[0]), int(parts[1]))
 				window.move_to_center()))
-	var rates: Array = LauncherSettings.FRAME_RATES.duplicate()
-	_row(tab, "fps", _choice(rates, rates.map(func(r): return _t("monitor") if r == 0 else str(r)), LauncherSettings.frame_rate,
-		func(v: int) -> void:
-			LauncherSettings.frame_rate = v
-			LauncherSettings.save_preferences()))
-	var aspects: Array = LauncherSettings.ASPECTS.duplicate()
-	_row(tab, "aspect", _choice(aspects, aspects.map(func(a): return _t("aspect_" + a)), LauncherSettings.aspect,
-		func(v: String) -> void:
-			LauncherSettings.aspect = v
-			LauncherSettings.save_preferences()
-			Game.apply_aspect_live()))
-	_row(tab, "fpsshow", _choice([false, true], ["No", "Sí" if Assets.lang == "s" else "On"], bool(get_value("fpsshow", false)),
-		func(v: bool) -> void: _save_opt("fpsshow", v)))
-	_row(tab, "quality", _choice(["hd", "orig"], [_t("quality_hd"), _t("quality_orig")], str(get_value("quality", "hd")),
-		func(v: String) -> void:
-			_save_opt("quality", v)
-			HdLayer.set_enabled(v == "hd")))
-	_hd_rows(tab)
-	_row(tab, "cards", _choice(["default", "classic"], [_t("cards_default"), _t("cards_classic")], str(get_value("cards", "default")),
-		func(v: String) -> void:
-			_save_opt("cards", v)
-			HdLayer.classic = v == "classic"
-			Assets.refresh_textures()))
-	return tab
 
 
 ## Carpeta HD: muestra la actual y cuantos archivos encontro; el boton abre el selector de carpetas.

@@ -21,6 +21,8 @@ void fragment() {
 """
 
 var zoom := 3.0
+var touch_on := false      # telefono: encendida con su boton, sigue al dedo
+var _finger := Vector2.ZERO
 var _box: ColorRect
 var _mat: ShaderMaterial
 
@@ -56,6 +58,21 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+func set_touch(on: bool) -> void:
+	touch_on = on
+	_box.visible = false
+
+
+func touch_at(point: Vector2) -> void:
+	_finger = point
+	_box.visible = true
+	_update()
+
+
+func touch_end() -> void:
+	_box.visible = false
+
+
 func _process(_delta: float) -> void:
 	if _box.visible:
 		_update()
@@ -63,10 +80,15 @@ func _process(_delta: float) -> void:
 
 func _update() -> void:
 	var viewport := get_viewport()
-	var mouse := viewport.get_mouse_position()
+	var mouse := _finger if touch_on else viewport.get_mouse_position()
 	var size := viewport.get_visible_rect().size
 	var box := Vector2(SIZE, SIZE)
-	_box.position = (mouse - box * 0.5).clamp(Vector2.ZERO, size - box)
+	var corner := mouse - box * 0.5
+	if touch_on:   # al lado del dedo, para que no la tape
+		corner.y = mouse.y - box.y - 40.0
+		if corner.y < 0.0:
+			corner = Vector2(mouse.x + 60.0 if mouse.x + 60.0 + box.x < size.x else mouse.x - box.x - 60.0, 0.0)
+	_box.position = corner.clamp(Vector2.ZERO, size - box)
 	# Coordenadas de la textura de pantalla (0..1) del centro y del medio lado del recuadro.
 	_mat.set_shader_parameter("center_uv", mouse / size)
 	_mat.set_shader_parameter("half_uv", box * 0.5 / size)
