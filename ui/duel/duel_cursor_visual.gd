@@ -51,6 +51,13 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	_refresh()
 
+## Cambiar el formato en vivo mueve la pantalla a otro marco: el puntero vuelve a ser su dueno.
+func _enter_tree() -> void:
+	if not is_node_ready() or _waves_only or not hide_system_mouse or _owns_mouse: return
+	_mouse_owners += 1
+	_owns_mouse = true
+	if not PortOptions.panel_open(): Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
 func _exit_tree() -> void:
 	if _owns_mouse:
 		_mouse_owners -= 1

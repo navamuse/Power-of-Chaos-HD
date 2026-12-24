@@ -38,7 +38,7 @@ const TXT := {
 	"fps": {"s": "Límite de FPS", "e": "FPS limit", "f": "Limite d'IPS", "g": "FPS-Limit", "i": "Limite FPS"},
 	"monitor": {"s": "Del monitor (V-Sync)", "e": "Monitor (V-Sync)", "f": "Écran (V-Sync)", "g": "Monitor (V-Sync)", "i": "Monitor (V-Sync)"},
 	"aspect": {"s": "Imagen", "e": "Picture", "f": "Image", "g": "Bild", "i": "Immagine"},
-	"aspect_stretch": {"s": "Estirada", "e": "Stretched", "f": "Étirée", "g": "Gestreckt", "i": "Allungata"},
+	"aspect_stretch": {"s": "Centrada con decoración", "e": "Centered with decoration", "f": "Centrée avec décor", "g": "Zentriert mit Dekor", "i": "Centrata con decorazioni"},
 	"aspect_original": {"s": "Original (4:3)", "e": "Original (4:3)", "f": "Originale (4:3)", "g": "Original (4:3)", "i": "Originale (4:3)"},
 	"aspect_overlay": {"s": "4:3 con fondo", "e": "4:3 with background", "f": "4:3 avec fond", "g": "4:3 mit Hintergrund", "i": "4:3 con sfondo"},
 	"fpsshow": {"s": "Mostrar FPS", "e": "Show FPS", "f": "Afficher les IPS", "g": "FPS anzeigen", "i": "Mostra FPS"},

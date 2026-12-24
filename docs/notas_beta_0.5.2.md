@@ -13,6 +13,9 @@
 - MORE OPTIONS > SOUND: voice language selector.
 - **Add voices**: pick the `Voice.dat` from your copy in another language, on PC or Android. Each `Voice.dat` belongs to one game.
 
+**New: widescreen look**
+- The option that used to stretch the picture now keeps the game centered with its original proportions and decorates the sides with the material of each game's board. It is the default.
+
 **Fixed**
 - Changing the language in MORE OPTIONS froze the title screen (all 3 games).
 - Editions of the games without the `deck_y.txt` file: the starting deck is now read from your own game exe.
@@ -35,6 +38,9 @@ You need your own copies of the original games. No game files are included.
 **Nuevo: voces**
 - MÁS OPCIONES > SONIDO: selector de idioma de voces.
 - **Agregar voces**: elige el `Voice.dat` de tu copia en otro idioma, en PC o Android. Cada `Voice.dat` es de un solo juego.
+
+**Nuevo: pantallas anchas**
+- La opción que antes estiraba la imagen ahora deja el juego centrado, con sus proporciones originales, y decora los costados con el material del tablero de cada juego. Viene activada.
 
 **Arreglado**
 - Cambiar el idioma en MÁS OPCIONES congelaba la pantalla del título (los 3 juegos).

@@ -10,6 +10,8 @@ var _shade_material := ShaderMaterial.new()
 var _container := SubViewportContainer.new()
 var _viewport := SubViewport.new()
 var _window: Window
+## Formato "stretch" (nombre historico): centrado con decoracion propia en vez de la imagen de fondo.
+var _decor: Node2D
 
 func _init(duel: Node, overlay_key := "") -> void:
 	_duel = duel
@@ -41,11 +43,14 @@ func _ready() -> void:
 	if _background.texture == null:
 		_background.visible = false  # sin fondo ni arte: el margen queda oscuro
 	_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	# Estirar el arte a toda la ventana: es el marco decorativo y el centro queda
-	# tapado por el area de juego de todos modos.
-	_background.stretch_mode = TextureRect.STRETCH_SCALE
+	# Llena la ventana recortando lo que sobra: nada se deforma.
+	_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_background)
+	_decor = preload("res://ui/duel/side_decor.gd").new()
+	_decor.game = str(_duel.get("game")) if is_instance_valid(_duel) and "game" in _duel else Game.current_game
+	add_child(_decor)
+	refresh_style()
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shade.visible = false
 	_shade_material.shader = preload("res://ui/duel/duel_start_shade.gd").SHADER
@@ -65,7 +70,24 @@ func _ready() -> void:
 	_viewport.add_child(_duel)
 	_process(0.0)
 
+## La manita del juego solo se dibuja dentro del cuadro: sobre los costados se muestra el raton
+## del sistema, para que no desaparezca.
+var _mouse_outside := false
+
+func _watch_mouse() -> void:
+	if OS.has_feature("mobile"): return
+	var outside := not Rect2(_container.position, Vector2(800, 600)).has_point(_window.get_mouse_position())
+	if outside and Input.mouse_mode == Input.MOUSE_MODE_HIDDEN:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_mouse_outside = true
+	elif not outside and _mouse_outside:
+		_mouse_outside = false
+		if load("res://ui/duel/duel_cursor_visual.gd")._mouse_owners > 0 and not PortOptions.panel_open():
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+
+
 func _process(_delta: float) -> void:
+	_watch_mouse()
 	# El duelo puede liberarse antes que este envoltorio (cambio de escena o prueba).
 	if not is_instance_valid(_duel): return
 	# Las pantallas de coleccion no tienen presentacion de duelo: solo se enmarcan.
@@ -82,6 +104,11 @@ func _sync_shade(alpha: float, band_progress: float) -> void:
 	_shade.material = _shade_material if band_progress >= 0 else null
 	_shade_material.set_shader_parameter("progress", band_progress)
 
+func refresh_style() -> void:
+	_decor.visible = LauncherSettings.aspect == "stretch"
+	_background.visible = not _decor.visible and _background.texture != null
+
+
 func _layout() -> void:
 	var area := _window.get_visible_rect()
 	_background.position = area.position
@@ -89,6 +116,7 @@ func _layout() -> void:
 	_shade.position = area.position
 	_shade.size = area.size
 	_container.position = area.position + (area.size - Vector2(800, 600)) * 0.5
+	if _decor != null: _decor.place(area, Rect2(_container.position, Vector2(800, 600)))
 	var density := maxf(_window.get_stretch_transform().get_scale().y, 1.0)
 	var pixels := Vector2i((Vector2(800, 600) * density).round())
 	_viewport.size = pixels

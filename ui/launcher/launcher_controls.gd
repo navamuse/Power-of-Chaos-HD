@@ -630,7 +630,7 @@ func _draw_panel_frame(r: Rect2) -> void:
 func _draw_panel_rows(r: Rect2) -> void:
 	var names := [Assets.port_label(2)]
 	names.append_array([Assets.pick("Aspecto", "Aspect", "アスペクト"), "FPS", Assets.pick("Simulación", "Simulation", "シミュレーション")])
-	var aspects := [Assets.pick("Estirado", "Stretched", "引き伸ばし"), Assets.pick("Original sin fondo", "Original, no background", "元の比率（背景なし）"), Assets.pick("Con overlay", "With overlay", "オーバーレイ")]
+	var aspects := [Assets.pick("Centrado y decorado", "Centered, decorated", "中央（装飾あり）"), Assets.pick("Original sin fondo", "Original, no background", "元の比率（背景なし）"), Assets.pick("Con overlay", "With overlay", "オーバーレイ")]
 	var values := [str(aspects[LauncherSettings.ASPECTS.find(LauncherSettings.aspect)]),
 		("Display (%d Hz)" % LauncherSettings.display_fps()) if LauncherSettings.frame_rate == 0 else str(LauncherSettings.frame_rate),
 		"Normal" if LauncherSettings.simulation_speed == 1.0 else "2×"]

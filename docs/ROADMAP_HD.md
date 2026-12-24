@@ -49,7 +49,7 @@ Para subirla:
 
 ### Mas adelante
 - [ ] Partidas online a traves de Steam (pedido 22-12, 23:11). Base: el duelo LAN que ya existe (autoload/lan.gd). Por investigar: Steam pide un identificador de aplicacion propio; ver que permite para un proyecto gratuito de fans y comparar con otras formas de jugar por internet.
-- [ ] Pantalla ancha 16:9 (retomado 24-12): dos montajes enviados, A = como el original con campo mas ancho, B = orden moderno (carta izquierda, campo al centro, fases derecha, LP en esquinas). Esperando que elija. Sera una opcion mas en IMAGEN; el 4:3 queda.
+- [ ] Pantallas anchas (24-12, 19:24, decidido por el usuario): el juego va centrado y a los lados solo decoracion, como los Yu-Gi-Oh! modernos. Hecho: la opcion que estiraba ahora es "Centrada con decoracion" (ui/duel/side_decor.gd), de fabrica en PC y telefono; ningun formato deforma. Falta que el usuario lo confirme. Descartado mover paneles (montajes A y B).
 - [ ] Mas sistemas; comparar con cartas de juegos modernos.
 
 ## Estado al 22-12-2026 (sesión del 21 al 22 de diciembre)

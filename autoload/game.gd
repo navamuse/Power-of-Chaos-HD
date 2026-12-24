@@ -142,7 +142,7 @@ func goto(screen: Node) -> void:
 	_screen_replay_frame = Debug._frame
 	get_tree().root.content_scale_aspect = LauncherSettings.gameplay_aspect()
 	Engine.time_scale = LauncherSettings.simulation_speed if current_game != "" else 1.0
-	if LauncherSettings.aspect == "overlay" and _overlay_key(screen) != "":
+	if LauncherSettings.aspect != "original" and _overlay_key(screen) != "":
 		_screen_host = load("res://ui/duel/duel_margins.gd").new(screen, _overlay_key(screen))
 		get_tree().root.add_child.call_deferred(_screen_host)
 	else:
@@ -163,7 +163,7 @@ func apply_aspect_live() -> void:
 	var screen := _screen
 	if not is_instance_valid(screen) or not screen.is_inside_tree():
 		return
-	var want_host := LauncherSettings.aspect == "overlay" and _overlay_key(screen) != ""
+	var want_host := LauncherSettings.aspect != "original" and _overlay_key(screen) != ""
 	var has_host := is_instance_valid(_screen_host)
 	if has_host and not want_host:
 		screen.get_parent().remove_child(screen)
@@ -174,6 +174,8 @@ func apply_aspect_live() -> void:
 		screen.get_parent().remove_child(screen)
 		_screen_host = load("res://ui/duel/duel_margins.gd").new(screen, _overlay_key(screen))
 		get_tree().root.add_child(_screen_host)
+	elif has_host:
+		_screen_host.refresh_style()   # de decoracion a fondo, o al reves
 	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND if want_host else LauncherSettings.gameplay_aspect()
 	if is_instance_valid(_mobile_pointer):
 		get_tree().root.move_child(_mobile_pointer, -1)

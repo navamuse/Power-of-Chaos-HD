@@ -19,8 +19,8 @@ func _ready() -> void:
 func reload_preferences() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
-	# Telefono (20:9): estirar 4:3 deforma mucho; de fabrica va en 4:3 con fondo.
-	aspect = str(config.get_value("launcher", "aspect", "overlay" if Paths.android_platform() else "stretch"))
+	# "stretch" ya no estira: centra el juego y decora los costados (pedido 24-12-2026).
+	aspect = str(config.get_value("launcher", "aspect", "stretch"))
 	if aspect not in ASPECTS: aspect = "stretch"
 	frame_rate = int(config.get_value("launcher", "fps", 0))
 	if frame_rate not in FRAME_RATES: frame_rate = 0
@@ -67,7 +67,7 @@ func set_display_mode(window: Window, mode: Window.Mode) -> void:
 	if error != OK: push_error("No se pudo guardar el modo de pantalla: " + error_string(error))
 
 func gameplay_aspect() -> int:
-	return Window.CONTENT_SCALE_ASPECT_IGNORE if aspect == "stretch" else Window.CONTENT_SCALE_ASPECT_KEEP
+	return Window.CONTENT_SCALE_ASPECT_KEEP   # ningun formato deforma la imagen
 
 func display_fps() -> int:
 	if DisplayServer.get_name() == "headless": return 60
