@@ -128,6 +128,41 @@ def _info_juego(c, carpeta, exe_nombre):
     return info
 
 
+def comprobar_edicion(c, juego, info):
+    """El motor de duelos necesita el exe que conocemos. Mejor avisar aqui, en segundos, que tras escalar todo."""
+    exe = info.get(JUEGOS[juego])
+    if not exe:
+        return
+    sys.path.insert(0, AQUI)
+    import poc_convert
+    from pathlib import Path
+    try:
+        bien = poc_convert.exe_conocido(juego, Path(exe["ruta"]))
+    except Exception:
+        bien = False
+    if bien:
+        return
+    nombre = "diagnostico_%s.txt" % juego
+    try:   # solo nombres, tamanos y huellas: nada del contenido del juego ni rutas del equipo
+        import pefile
+        from pocextract import dat
+        lin = ["Power of Chaos HD - %s" % juego]
+        for nm in info:
+            lin.append("%s  %d bytes  sha256(64MB) %s" % (nm, info[nm]["bytes"], info[nm]["sha256_inicio"]))
+        try:
+            pe = pefile.PE(exe["ruta"], fast_load=True)
+            lin.append("exe %x" % pe.FILE_HEADER.TimeDateStamp + "".join("  %s:%x:%x" % (x.Name.strip(b"\0").decode("latin1"), x.VirtualAddress, x.SizeOfRawData) for x in pe.sections))
+        except Exception as e:
+            lin.append("exe: %s" % type(e).__name__)
+        lin += [e.name for e in dat.list_entries(info["Data.dat"]["ruta"])]
+        with open(os.path.join(c["salida"], nombre), "w", encoding="utf-8") as f:
+            f.write("\n".join(lin) + "\n")
+    except Exception as e:
+        c["log"]("  no pude escribir %s (%s)" % (nombre, type(e).__name__))
+    raise RuntimeError("Esta edicion de %s aun no es compatible. Envianos %s, que esta en la carpeta de instalacion / This edition of "
+                       "the game is not supported yet: please send us %s from the install folder" % (NOMBRE_EXE[juego], nombre, nombre))
+
+
 def etapa_comprobar(c):
     juegos = c.get("juegos") or {}
     if not juegos:   # compatibilidad: una sola carpeta de Joey
@@ -139,6 +174,7 @@ def etapa_comprobar(c):
             info["joey_pc.exe"] = info["Joey_Pc.exe"]
         c["datos"]["juegos"][juego] = info
         c["log"]("  %s: Data.dat correcto (%d MB)" % (NOMBRE_EXE[juego], info["Data.dat"]["bytes"] >> 20))
+        comprobar_edicion(c, juego, info)
     # Las cartas y tablas salen del juego con mas cartas: Joey (778) trae todas las de Yugi y Kaiba.
     principal = "joey" if "joey" in juegos else list(juegos)[0]
     c["juego"] = juegos[principal]

@@ -32,7 +32,7 @@ def bmp_to_png(src: Path, dst: Path, keyed: bool) -> None:
         key = im.getpixel((0, 0))
         if key in KEY_COLORS:
             rgba = im.convert("RGBA")
-            data = [(r, g, b, 0) if (r, g, b) == key else (r, g, b, 255) for r, g, b, _ in rgba.getdata()]
+            data = [(r, g, b, 0) if (r, g, b) == key else (r, g, b, 255) for r, g, b, _ in (rgba.get_flattened_data() if hasattr(rgba, "get_flattened_data") else rgba.getdata())]
             rgba.putdata(data)
             rgba.save(dst)
             return
@@ -200,6 +200,51 @@ def deck_txt_json(raw: bytes) -> dict:
     return out
 
 
+MAZO_VA = {"yugi": 0x59DF50, "kaiba": 0x5A1030, "joey": 0x5DD9B4}   # donde esta la tabla en el exe que conocemos
+
+
+def exe_conocido(game: str, exe: Path) -> bool:
+    """El motor de duelos lee tablas en direcciones fijas del exe: si el mazo inicial no esta en su sitio, la edicion es
+    otra y los duelos no serian fiables."""
+    import pefile
+    pe = pefile.PE(str(exe), fast_load=True)
+    rva = MAZO_VA[game] - pe.OPTIONAL_HEADER.ImageBase
+    for x in pe.sections:
+        if x.VirtualAddress <= rva < x.VirtualAddress + x.SizeOfRawData:
+            d = x.get_data()[rva - x.VirtualAddress:][:164]
+            n = struct.unpack_from("<I", d)[0]
+            return 40 <= n <= 80 and all(1 <= i < 2048 for i in struct.unpack_from("<40I", d, 4))
+    return False
+
+
+def deck_exe_json(exe: Path) -> dict:
+    """Mazo inicial leido del exe del jugador. El juego original no usa deck_?.txt (el exe ni lo nombra): lleva la misma
+    lista en una tabla de enteros de 32 bits [n, principal..., n, fusion..., n, adicional...] (Yugi 59df50). Hay
+    ediciones cuyo Data.dat no trae el .txt (issue #2). Vacio si no aparece exactamente una."""
+    import pefile
+    data = b"".join(x.get_data().ljust((len(x.get_data()) + 3) // 4 * 4, b"\0") for x in pefile.PE(str(exe), fast_load=True).sections)
+    v = struct.unpack("<%dI" % (len(data) // 4), data[:len(data) // 4 * 4])
+    halla = []
+    for i, n in enumerate(v):
+        if not 40 <= n <= 80:
+            continue
+        zonas, p = {}, i
+        for zona, lo, hi in (("main", 40, 80), ("fusion", 0, 20), ("side", 0, 15)):
+            if p >= len(v) or not lo <= v[p] <= hi:
+                break
+            ids = list(v[p + 1:p + 1 + v[p]])
+            if len(ids) != v[p] or any(not 1 <= x < 2048 or ids.count(x) > 3 for x in ids):
+                break
+            zonas[zona] = ids
+            p += 1 + v[p]
+        if len(zonas) == 3 and len(set(zonas["main"])) >= 20:
+            # una lista de numeros seguidos no es un mazo
+            m = zonas["main"]
+            if sum(b == a + 1 for a, b in zip(m, m[1:])) < len(m) // 2:
+                halla.append(zonas)
+    return halla[0] if len(halla) == 1 else {}
+
+
 GAMES = {"joey": ("j", "deck_j.txt"), "yugi": ("y", "deck_y.txt"), "kaiba": ("k", "deck_k.txt")}
 PRIORIDAD_COMUN = {"yugi": 1, "kaiba": 2, "joey": 3}
 
@@ -297,13 +342,17 @@ def main() -> int:
 
     files = out / game / "file"
     # Se lee la copia ya convertida, siempre en minusculas: en Linux importa, y otra edicion puede traer Deck_y.txt.
-    if not (files / deck_txt).is_file():
-        hay = sorted(p.name for p in files.glob("deck*")) if files.is_dir() else []
-        raise SystemExit("Este Data.dat no trae %s/file/%s (hay: %s): parece otra edicion de %s o una copia modificada / "
-                         "this Data.dat looks like another edition or a modified copy" % (letra, deck_txt, ", ".join(hay[:12]) or "-", game))
+    files.mkdir(parents=True, exist_ok=True)
+    if (files / deck_txt).is_file():
+        starter = deck_txt_json((files / deck_txt).read_bytes())
+    else:
+        starter = deck_exe_json(Path(a.exe))
+        if not starter:
+            raise SystemExit("No encuentro el mazo inicial de %s ni en Data.dat ni en el exe: parece una edicion que aun no conocemos / "
+                             "unknown edition: starter deck not found" % game)
+        print("mazo inicial leido del exe")
     for ydc in files.glob("*.ydc"):
         (files / (ydc.stem + ".json")).write_text(json.dumps(ydc_json(ydc.read_bytes())))
-    starter = deck_txt_json((files / deck_txt).read_bytes())
     for name in ("starter_deck", "rival_deck"):
         (files / f"{name}.json").write_text(json.dumps(starter))
 

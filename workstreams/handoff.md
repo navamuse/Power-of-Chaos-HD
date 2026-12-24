@@ -4,6 +4,8 @@ description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
+## 24-12: ISSUE #2 = otra edicion de Yugi (sin deck_y.txt). poc_convert.py deck_exe_json/exe_conocido y launcher.py comprobar_edicion. Esperando sus datos. Notas en docs/notas_beta_0.5.2.md.
+
 ## CIERRE 22-12-2026, 23:12 (EMPEZAR AQUI)
 - Publicada la beta 0.5.1 (Windows y Linux). Confirmado por el usuario: ACTUALIZAR, contador, FPS en los 3 juegos, cementerio, sacrificio, fusion, titulo de Yugi, ATRAS de Kaiba, raton en el selector, salir desde Quiver.
 - Por confirmar: cambio de idioma (exe+pck enviado, NO esta en la 0.5.1), Ojos Azules, Ojos Rojos, invocacion especial en HD, tutorial, mano del rival clasica.
