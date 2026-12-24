@@ -10,6 +10,13 @@
 - [x] Usuario: actualizo con la 0.5.1 publicada su instalacion de Quiver (5:06 la primera vez, 6.031 bien, 0 danadas).
 - Quiver espera 48 horas antes de ofrecer una version a todos: la 0.5.1 sale alli cerca del 24-12 en la noche. No reemplazar sus archivos.
 
+### ANDROID (prioridad del usuario desde el 24-12)
+- [ ] Primera prueba en su telefono (APK 0.6.0-alpha + paquete creado en su PC). Aqui solo se simulo: titulos, selector y demostracion en 1600x720; no se probo en Android real.
+- [ ] Boton en el launcher para crear el paquete (hoy: Crear paquete Android.bat).
+- [ ] Revisar con el dedo: MAS OPCIONES, constructor, duelos completos, importar el .pck.
+- [ ] Otros idiomas de cartas (el paquete lleva solo el idioma elegido en PC); bajar el tamano.
+- [ ] Armar el APK en GitHub con la clave como secreto.
+
 ### 0.5.2
 - [ ] Cambiar el idioma desde MAS OPCIONES congelaba el titulo (sin menu, puntero quieto) en los 3 juegos. ARREGLADO en el codigo (port_options.gd open(), game.gd _start_scene_wipe): la transicion y el panel detenian la pantalla a la vez. Reproducido 3 de 3 antes y 0 de 6 despues. Falta que el usuario lo confirme; va en la 0.5.2.
 - [ ] (despues, el usuario prioriza Android desde el 24-12) AppImage para Linux (issue #1): ajustes del launcher fuera del archivo, armado en GitHub, prueba de instalar y abrir. Empezar cuando la 0.5.1 este publicada.

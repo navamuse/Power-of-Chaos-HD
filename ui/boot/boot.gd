@@ -14,6 +14,12 @@ func _ready() -> void:
 		Game.open_launcher()
 		queue_free()
 		return
+	if Paths.cmdline_value("export-android") != "":
+		var export_node: Node = load("res://core/android_export.gd").new()
+		export_node.target = Paths.cmdline_value("export-android")
+		get_tree().root.add_child.call_deferred(export_node)
+		queue_free()
+		return
 	var start := Debug.start_override()
 	var ending := Paths.cmdline_value("scene")
 	if ending in ["credits", "video"]:

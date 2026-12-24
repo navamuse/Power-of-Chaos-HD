@@ -218,6 +218,8 @@ func _build_corner() -> void:
 	_corner_sync = _plate_button("", false)
 	_corner_sync.pressed.connect(_open_sync)
 	_corner.add_child(_corner_sync)
+	# El APK HD no trae el inicio de sesion de Drive de Shinigamy19.
+	_corner_sync.visible = not Paths.android_platform()
 	_corner_info = _plate_button("", false)
 	_corner_info.pressed.connect(_open_info)
 	_top_left.add_child(_corner_info)

@@ -4,6 +4,11 @@ description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
+## ANDROID (24-12, EMPEZAR AQUI)
+- APK: preset "Android HD" (com.navamuse.powerofchaoshd, sin gradle). Armar: plantillas de Godot + apt apksigner zipalign adb + SDK falso /tmp/apk/sdk; script /tmp/apk/armar.sh. La clave de firma NO esta en el repo: el usuario tiene Llave_Android_PRIVADA.zip (sin ella no se puede actualizar la app).
+- Paquete: core/android_export.gd ("exe" -- --export-android=RUTA). HD a 2x en webp dentro de res://data/hd con listo.json; HdLayer.ready = solo leer.
+- Simular: --platform=android --mobile-controls=true --storage=carpeta con content/bundled_data.pck, --resolution 1600x720.
+
 ## 24-12: ISSUE #2 = otra edicion de Yugi (sin deck_y.txt). poc_convert.py deck_exe_json/exe_conocido y launcher.py comprobar_edicion. Esperando sus datos. Notas en docs/notas_beta_0.5.2.md.
 
 ## CIERRE 22-12-2026, 23:12 (EMPEZAR AQUI)

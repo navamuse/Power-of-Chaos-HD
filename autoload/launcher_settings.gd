@@ -19,7 +19,8 @@ func _ready() -> void:
 func reload_preferences() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
-	aspect = str(config.get_value("launcher", "aspect", "stretch"))
+	# Telefono (20:9): estirar 4:3 deforma mucho; de fabrica va en 4:3 con fondo.
+	aspect = str(config.get_value("launcher", "aspect", "overlay" if Paths.android_platform() else "stretch"))
 	if aspect not in ASPECTS: aspect = "stretch"
 	frame_rate = int(config.get_value("launcher", "fps", 0))
 	if frame_rate not in FRAME_RATES: frame_rate = 0

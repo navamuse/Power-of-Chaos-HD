@@ -18,6 +18,10 @@ extends RefCounted
 static var root := ""
 static var _index := {}          # ruta relativa en minusculas -> ruta absoluta
 static var _scanned := false
+## Paquete para el telefono (core/android_export.gd): los graficos HD ya vienen reducidos y con su
+## transparencia, en webp. Solo se leen: sin procesar ni guardar cache.
+const READY_DIR := "hd"
+static var ready := false
 static var cap := 0.0
 static var enabled := true
 ## Pantallas con HD ya revisado (se van agregando de a una). hd.cfg: [hd] todo=true activa todo.
@@ -38,6 +42,10 @@ static func setup(storage_dir: String) -> void:
 	_scanned = true
 	_index.clear()
 	root = Paths.cmdline_value("hd")
+	ready = false
+	if root == "" and Paths.data_dir != "" and FileAccess.file_exists(Paths.data_dir.path_join(READY_DIR + "/listo.json")):
+		root = Paths.data_dir.path_join(READY_DIR)
+		ready = true
 	if root == "":
 		var config := ConfigFile.new()
 		if config.load(storage_dir.path_join("hd.cfg")) == OK:
@@ -126,6 +134,8 @@ static func _scan(abs_dir: String, rel_dir: String) -> void:
 			_scan(abs_path, rel)
 		elif name.to_lower().ends_with(".png"):
 			_index[rel.to_lower()] = abs_path
+		elif ready and name.to_lower().ends_with(".webp"):
+			_index[rel.to_lower().trim_suffix(".webp") + ".png"] = abs_path
 		name = dir.get_next()
 
 
@@ -134,6 +144,8 @@ static func source_for(rel: String) -> String:
 	if root == "":
 		return ""
 	rel = rel.to_lower()
+	if rel.ends_with(".webp"):   # los originales opacos van en webp dentro del paquete
+		rel = rel.trim_suffix(".webp") + ".png"
 	if not all_screens and not SCREENS.any(func(prefix: String) -> bool: return rel.begins_with(prefix)):
 		return ""
 	if rel in KEEP_ORIGINAL:
@@ -247,6 +259,11 @@ static func _worker() -> void:
 
 
 static func _prepare(job: Dictionary) -> Image:
+	if ready:
+		var done := Image.load_from_file(job["source"])
+		if done != null:
+			done.generate_mipmaps()
+		return done
 	var image := _load_cached(job)
 	if image == null:
 		image = Image.load_from_file(job["source"])
@@ -327,7 +344,7 @@ static func _cache_path(rel: String, source: String) -> String:
 ## Graficos HD de un juego que todavia no estan en la cache (pantalla de preparacion).
 static func missing_cache(game: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if root == "" or not GAME_LETTER.has(game):
+	if root == "" or ready or not GAME_LETTER.has(game):
 		return out
 	var prefix := "interfaz_hd/%s/" % GAME_LETTER[game]
 	for key: String in _index:

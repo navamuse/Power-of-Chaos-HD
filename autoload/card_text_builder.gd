@@ -25,11 +25,14 @@ func _ready() -> void:
 signal _wake
 var _wake_at := 0
 var _stop := false
+var fast := false   # exportar para Android: sin pausas entre cartas
 
 
 func _wait(seconds: float) -> void:
 	if _stop:
 		return
+	if fast:
+		seconds = 0.0
 	_wake_at = Time.get_ticks_msec() + int(seconds * 1000.0)
 	await _wake
 
