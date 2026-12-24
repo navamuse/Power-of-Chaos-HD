@@ -51,6 +51,7 @@ Para subirla:
 - [ ] Partidas online a traves de Steam (pedido 22-12, 23:11). Base: el duelo LAN que ya existe (autoload/lan.gd). Por investigar: Steam pide un identificador de aplicacion propio; ver que permite para un proyecto gratuito de fans y comparar con otras formas de jugar por internet.
 - [ ] "Expandida" (24-12, boceto del usuario): en 16:9 la carta va al borde izquierdo, el campo al medio de la pantalla y la decoracion a la derecha; nada se estira ni se mueve de sus posiciones originales (ui/duel/duel_margins.gd _layout, ui/duel/side_decor.gd). Menus centrados. Programado para los 3 juegos; falta que el usuario lo confirme.
 - [ ] Franja derecha de la Expandida (24-12, elegida por el usuario): rival de cuerpo entero y cuadro con turno, mano, deck y cementerio, en los 3 juegos (ui/duel/rival_strip.gd; turnos = comandos 0x01 del motor). Interruptor en IMAGEN. Falta que el usuario lo confirme.
+- Prueba automatica 24-12: un duelo completo por juego en Expandida (el jugador solo pasa turno), sin errores y con los contadores iguales al motor. Sin cubrir: duelo LAN, efectos grandes (fusion, Exodia, Ojos Azules/Rojos), telefono real.
 - [ ] (idea) Que el rival cambie de cara segun el duelo, con las reacciones que ya trae el juego.
 - [ ] Pausa: boton tambien en PC (arriba al medio de la franja derecha; la lupa solo en telefono) y salidas "Salir al menu" y "Salir al selector de juego", con doble pulsacion. El duelo queda guardado y se retoma en el selector con Continuar.
 - [ ] Mas sistemas; comparar con cartas de juegos modernos.
