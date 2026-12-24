@@ -13,8 +13,8 @@
 ### PARA PUBLICAR LA PROXIMA VERSION (anotado 24-12, 19:10)
 Notas listas en docs/notas_beta_0.5.2.md (ingles y espanol).
 Antes, que el usuario confirme:
-- [ ] Android: MAS OPCIONES responde, cartas clasicas, pausa y lupa, un duelo completo y los FPS.
-- [ ] Voces en ingles con su Voice.dat real (telefono o PC).
+- [x] Android con la 0.6.2: "funciona todo correcto" (usuario, 24-12, 19:17).
+- [x] Voces: incluidas en esa prueba de Android (en PC, sin confirmar).
 - [ ] Boton "Crear para Android" en Windows.
 - [ ] Cambio de idioma en PC sin que se congele el titulo.
 Para subirla:
@@ -24,8 +24,8 @@ Para subirla:
 
 ### ANDROID (prioridad del usuario desde el 24-12)
 - [x] Primera prueba: paquete creado en su PC (15.264 archivos, 0 fallos) y el usuario confirma que funciona en su telefono (24-12).
-- [ ] 0.6.1-alpha (falta que el usuario lo pruebe): MAS OPCIONES se trababa al abrir una lista; botones tactiles de pausa y lupa; boton atras cierra el panel; cartas clasicas que no se abrian en el telefono.
-- [ ] 0.6.2-alpha (falta que el usuario lo pruebe con su Voice.dat ingles real): SONIDO > Idioma de voces y Agregar voces, en PC y telefono (core/voice_import.gd; quedan en PoC Data/voces).
+- [x] 0.6.1-alpha (confirmado 24-12): MAS OPCIONES se trababa al abrir una lista; botones tactiles de pausa y lupa; boton atras cierra el panel; cartas clasicas que no se abrian en el telefono.
+- [x] 0.6.2-alpha (confirmado en Android 24-12): SONIDO > Idioma de voces y Agregar voces, en PC y telefono (core/voice_import.gd; quedan en PoC Data/voces).
 - [ ] Boton "Crear para Android" en el launcher (reemplaza al .bat): hecho, falta que el usuario lo pruebe.
 - [ ] Opcion dentro de la app para quien no tenga PC: convertir ahi mismo sus archivos, con graficos originales (sin HD).
 - [ ] El APK se firma aqui; para que salga en las releases hay que armarlo en GitHub (la clave, como secreto) o subirlo a mano.
