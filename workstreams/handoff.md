@@ -4,7 +4,12 @@ description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
-## ANDROID (24-12, EMPEZAR AQUI)
+## CIERRE 24-12-2026, 19:12 (EMPEZAR AQUI)
+- Entregado y sin confirmar: APK 0.6.2 (MAS OPCIONES con el dedo, pausa, lupa, cartas clasicas, voces) y launcher con "Crear para Android".
+- Confirmado por el usuario: el paquete se crea en su PC y el juego funciona en su telefono (con la 0.6.0).
+- Siguiente: 1) resultado de su prueba (toques, FPS, voces en ingles), 2) corregir, 3) publicar v0.5.2-beta con la lista de docs/ROADMAP_HD.md, 4) issue #2. Pospuesto: AppImage y X roja de Tests.
+
+## ANDROID (24-12)
 - APK: preset "Android HD" (com.navamuse.powerofchaoshd, sin gradle). Armar: plantillas de Godot + apt apksigner zipalign adb + SDK falso /tmp/apk/sdk; script /tmp/apk/armar.sh. La clave de firma NO esta en el repo: el usuario tiene Llave_Android_PRIVADA.zip (sin ella no se puede actualizar la app).
 - Paquete: core/android_export.gd ("exe" -- --export-android=RUTA). HD a 2x en webp dentro de res://data/hd con listo.json; HdLayer.ready = solo leer.
 - Launcher: crear_android() llama al juego instalado con --export-android y lee el avance de <pck>.progreso; deja todo en <salida>/Para el telefono. El APK viaja en android/ del paquete.
