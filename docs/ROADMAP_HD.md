@@ -23,17 +23,17 @@
 - [x] Corregido: el cierre fallaba tras un duelo en la version de las 21:53 (tarea de WorkerThreadPool sin esperar en el medidor). Ahora FpsGuard.ask usa hilos que se esperan; 18 cierres limpios. NO usar add_task sin esperar.
 - [ ] Carpeta HD oculta en MAS OPCIONES salvo que falte; si la anotada en hd.cfg ya no existe usa la que esta junto al juego. Falta el usuario.
 - [ ] APK 0.6.6 (codigo 7) enviado el 24-12 a las 22:45 con todo lo de hoy; falta que el usuario lo pruebe. Rehacerlo al quitar lag_probe.gd.
-- [ ] Crear para Android > SI: un APK con los juegos dentro (launcher.py apk_completo: assets/bundled_data.pck sin comprimir + firma v2 en Python con una llave por PC, PoC Data/llave_android.json). Verificado con apksigner; falta el telefono del usuario. La app 0.6.7 lee los juegos del propio APK si existe assets/bundled_data.completo.
+- [x] (usuario, 24-12, 23:21: "funciona bien" en su telefono) Crear para Android > SI: un APK con los juegos dentro (launcher.py apk_completo: assets/bundled_data.pck sin comprimir + firma v2 en Python con una llave por PC, PoC Data/llave_android.json). Verificado con apksigner. La app 0.6.7 lee los juegos del propio APK si existe assets/bundled_data.completo.
 - [ ] Launcher: boton "Agregar voces" (PoC Data/voces, la misma carpeta que usa el juego; va tambien al APK) y launcher en ingles la primera vez. El idioma de textos se toma del juego instalado. Falta el usuario.
 - [ ] "Crear para Android" sin el juego instalado: instala y sigue solo con el APK. Mientras trabaja solo queda Cancelar (JUGAR y Borrar herramientas apagados). Falta el usuario.
-- [ ] 24-12, 23:00: en el PC del usuario "Agregar voces" funciono (Kaiba y Yugi en ingles) y la creacion del APK arranco; falta que confirme el final y el telefono.
+- [x] 24-12, 23:00: en el PC del usuario "Agregar voces" funciono (Kaiba y Yugi en ingles).
 
 ### PARA PUBLICAR LA PROXIMA VERSION (anotado 24-12, 19:10)
 Notas listas en docs/notas_beta_0.5.2.md (ingles y espanol).
 Antes, que el usuario confirme:
 - [x] Android con la 0.6.2: "funciona todo correcto" (usuario, 24-12, 19:17).
 - [x] Voces: incluidas en esa prueba de Android (en PC, sin confirmar).
-- [ ] Boton "Crear para Android" en Windows.
+- [x] Boton "Crear para Android" en Windows (usuario, 24-12, 23:21).
 - [ ] Cambio de idioma en PC sin que se congele el titulo.
 Para subirla:
 - NO hay que subir ningun APK: GitHub arma la app sin juegos (tools/armar_apk_base.sh) y va dentro del launcher, que le pone los juegos y la firma con la llave de cada PC. NUNCA subir un APK con juegos ni un .pck del telefono.
