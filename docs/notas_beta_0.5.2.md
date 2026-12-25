@@ -22,6 +22,7 @@
 **Fixed**
 - Changing the language in MORE OPTIONS froze the title screen (all 3 games).
 - Editions of the games without the `deck_y.txt` file: the starting deck is now read from your own game exe.
+- The game now drops images it no longer uses when changing screens, so memory does not pile up.
 - Editions that are not supported yet are detected in seconds, before upscaling anything, and a small report file is created.
 
 **Known limits on Android**
@@ -51,6 +52,7 @@ You need your own copies of the original games. No game files are included.
 **Arreglado**
 - Cambiar el idioma en MÁS OPCIONES congelaba la pantalla del título (los 3 juegos).
 - Ediciones de los juegos sin el archivo `deck_y.txt`: el mazo inicial ahora se lee del exe de tu propio juego.
+- El juego suelta las imágenes que ya no usa al cambiar de pantalla, para que la memoria no se acumule.
 - Las ediciones que aún no son compatibles se detectan en segundos, antes de escalar nada, y se crea un pequeño archivo de diagnóstico.
 
 **Límites conocidos en Android**

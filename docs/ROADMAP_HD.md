@@ -12,6 +12,8 @@
 
 ### BLOQUEA LA 0.5.2: bajon en Joey (24-12, 20:00)
 - [ ] rendimiento.txt del usuario: Yugi a 144 FPS; Joey a 11 FPS fijos (89 ms) desde los 20 s de duelo, en cualquier momento y con pocos dibujos. No se reproduce aqui (ni con su ruta Yugi > selector > Joey, ni con cartas clasicas); el codigo solo gasta 2-5 ms. Aqui no se crean sombreadores por cuadro.
+- [ ] Sospecha (24-12, 21:04): el usuario tenia Grounded 2 abierto. RAM libre 1,3-2,1 GB con el bajon, unos 8 GB sin el (Joey 6 min a 140-144 FPS, entrando directo). Falta: Yugi > selector > Joey con Grounded 2 cerrado.
+- [ ] Tope de memoria (Game.VIDEO_LIMIT_MB = 300): al cambiar de pantalla suelta las imagenes sin uso. Probado aqui con los 3 juegos (143 MB > 66 MB tras el recorrido, capturas sin huecos); falta el usuario.
 - [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
 - [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
 

@@ -133,6 +133,7 @@ func goto(screen: Node) -> void:
 	var captured := _capture_previous_screen()
 	var old_frame: Texture2D = captured["frame"]
 	var waves: Array[Node2D] = captured["waves"]
+	_limit_memory()
 	if is_instance_valid(_screen_host):
 		_screen_host.queue_free()
 		_screen_host = null
@@ -155,6 +156,16 @@ func goto(screen: Node) -> void:
 		_start_scene_wipe.call_deferred(old_frame, screen, effect, waves)
 	else:
 		for wave in waves: wave.free()
+
+
+## Tope de memoria de video: al cambiar de pantalla, si se paso, se sueltan las imagenes que ya nadie
+## usa. Solo aqui (con la pantalla anterior ya capturada y la nueva aun sin dibujar): soltar una
+## textura con el dibujo en pantalla la dejaria en blanco.
+const VIDEO_LIMIT_MB := 300
+
+func _limit_memory() -> void:
+	if Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) > VIDEO_LIMIT_MB * 1048576.0:
+		Assets.release_unused()
 
 
 ## MAS OPCIONES: cambia el formato (estirado / 4:3 / 4:3 con fondo) en la pantalla actual, sin
