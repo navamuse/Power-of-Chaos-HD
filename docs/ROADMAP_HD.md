@@ -28,6 +28,10 @@
 - [ ] "Crear para Android" sin el juego instalado: instala y sigue solo con el APK. Mientras trabaja solo queda Cancelar (JUGAR y Borrar herramientas apagados). Falta el usuario.
 - [x] 24-12, 23:00: en el PC del usuario "Agregar voces" funciono (Kaiba y Yugi en ingles).
 
+### 0.5.2 PUBLICADA por el usuario (24-12, 23:34)
+- [ ] Quiver muestra una copia vieja del README (F10 y enlace Espanol roto). En main ya esta corregido; la etiqueta v0.5.2-beta tiene el README sin F10 pero con el enlace viejo.
+- El APK que NO se sube: el que crea el launcher, porque lleva los juegos.
+
 ### PARA PUBLICAR LA PROXIMA VERSION (anotado 24-12, 19:10)
 Notas listas en docs/notas_beta_0.5.2.md (ingles y espanol).
 Antes, que el usuario confirme:
