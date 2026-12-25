@@ -42,7 +42,6 @@ Lupa="*res://autoload/lupa.gd"
 CardTextBuilder="*res://autoload/card_text_builder.gd"
 LagLog="*res://autoload/lag_log.gd"
 FpsGuard="*res://autoload/fps_guard.gd"
-LagProbe="*res://autoload/lag_probe.gd"
 
 [cloud_sync]
 

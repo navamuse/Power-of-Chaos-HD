@@ -10,14 +10,13 @@
 - [x] Usuario: actualizo con la 0.5.1 publicada su instalacion de Quiver (5:06 la primera vez, 6.031 bien, 0 danadas).
 - Quiver espera 48 horas antes de ofrecer una version a todos: la 0.5.1 sale alli cerca del 24-12 en la noche. No reemplazar sus archivos.
 
-### BLOQUEA LA 0.5.2: bajon en Joey (24-12, 20:00)
+### ABIERTO: bajon en Joey (24-12, 20:00). El usuario decidio publicar la 0.5.2 igual (24-12, 23:07); medidor temporal quitado, queda la proteccion
 - [ ] rendimiento.txt del usuario: Yugi a 144 FPS; Joey a 11 FPS fijos (89 ms) desde los 20 s de duelo, en cualquier momento y con pocos dibujos. No se reproduce aqui (ni con su ruta Yugi > selector > Joey, ni con cartas clasicas); el codigo solo gasta 2-5 ms. Aqui no se crean sombreadores por cuadro.
 - [ ] Sospecha (24-12, 21:04): el usuario tenia Grounded 2 abierto. RAM libre 1,3-2,1 GB con el bajon, unos 8 GB sin el (Joey 6 min a 140-144 FPS, entrando directo). Falta: Yugi > selector > Joey con Grounded 2 cerrado.
 - [ ] Tope de memoria (Game.VIDEO_LIMIT_MB = 300): al cambiar de pantalla suelta las imagenes sin uso. Probado aqui con los 3 juegos (143 MB > 66 MB tras el recorrido, capturas sin huecos); falta el usuario.
 - [ ] 24-12, 21:22, el usuario: durante el bajon TODO el PC queda a ~5 FPS y se arregla al cerrar el juego con Alt+F4. Apunta a la tarjeta grafica saturada. Causa sin encontrar; revisado sin hallazgos: materiales y shaders por cuadro, lecturas de textura, disco, raton.
 - [ ] autoload/fps_guard.gd (se queda): si un duelo que iba bien cae de 20 FPS por 2 s, prueba 30 FPS > sin Expandida > graficos originales, anota cual sirvio y el estado de la tarjeta (nvidia-smi) en diagnostico_fps.txt, y restaura al salir del duelo. Probado solo con bajones simulados. Ventana en segundo plano: tope de 30 FPS.
 - [x] Medido aqui (24-12): 12 duelos seguidos de los 3 juegos sin cerrar, 14 min. RAM del proceso 1029 MB > 1402 MB en los primeros duelos y luego plana (aqui la RAM incluye la memoria de video, no hay tarjeta); video maximo 296 MB. Sin fuga en ese recorrido.
-- [ ] lag_probe.gd escribe tambien PoC Data/consumo.txt cada 30 s (RAM y video del juego, memoria y uso total de la tarjeta). Es temporal: se va con lag_probe.gd.
 - [ ] 24-12, 21:59, el usuario: con el bajon tenia abiertos Grounded 2 y tambien Brave. Pedido: consumo.txt con todo cerrado y otro con los dos abiertos.
 - [ ] 60 FPS de fabrica en PC (quien ya guardo otro valor lo conserva); vsync tambien con topes hasta la frecuencia del monitor. Falta el usuario.
 - [ ] Cambiar cartas, calidad, nombres o idioma ya no congela: Assets.refresh_textures salta lo que no cambia y reparte el resto (peor cuadro de unos 200 a 58 ms aqui). Los 0,7 s de su registro eran eso (unas 400 imagenes), no abrir el panel. Falta el usuario.
@@ -29,9 +28,6 @@
 - [ ] Launcher: boton "Agregar voces" (PoC Data/voces, la misma carpeta que usa el juego; va tambien al APK) y launcher en ingles la primera vez. El idioma de textos se toma del juego instalado. Falta el usuario.
 - [ ] "Crear para Android" sin el juego instalado: instala y sigue solo con el APK. Mientras trabaja solo queda Cancelar (JUGAR y Borrar herramientas apagados). Falta el usuario.
 - [ ] 24-12, 23:00: en el PC del usuario "Agregar voces" funciono (Kaiba y Yugi en ingles) y la creacion del APK arranco; falta que confirme el final y el telefono.
-- [ ] Registro del launcher solo en espanol: traducirlo antes de publicar (preguntado).
-- [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
-- [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
 
 ### PARA PUBLICAR LA PROXIMA VERSION (anotado 24-12, 19:10)
 Notas listas en docs/notas_beta_0.5.2.md (ingles y espanol).
@@ -41,6 +37,7 @@ Antes, que el usuario confirme:
 - [ ] Boton "Crear para Android" en Windows.
 - [ ] Cambio de idioma en PC sin que se congele el titulo.
 Para subirla:
+- [ ] Listo en el codigo (24-12, 23:15): sin medidor, registro del launcher en ingles, APK 0.5.2-beta (codigo 9).
 - [ ] El usuario corre Actions > Build release > Run workflow con la etiqueta v0.5.2-beta. Deja un borrador.
 - [ ] Agregar a mano PowerOfChaosHD.apk al borrador: GitHub no lo arma, porque se firma con la llave privada. NUNCA subir la llave ni un .pck del telefono.
 - [ ] Claude revisa el borrador; el usuario lo publica.

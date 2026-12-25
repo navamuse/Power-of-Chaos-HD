@@ -6,6 +6,7 @@
 - Play Yugi, Kaiba and Joey in HD on your phone (Android 7 or newer, 64-bit).
 - New **Create for Android** button in the launcher: it builds **one APK with your games inside**, from your games. If they are not installed on your PC yet, it installs them first. Install the APK and play.
 - Touch controls, with on-screen pause and magnifier buttons in duels.
+- The APK is signed with a key made on your own PC. If you installed an earlier test app, uninstall it first (this deletes the saves on the phone).
 - You can also get the app and the games (`.pck`) as separate files, to update the published app without losing your saves.
 - Both contain your games: they are for you only, do not share them.
 
@@ -34,7 +35,10 @@
 
 **Launcher**
 - With less than 9 GB free, INSTALL did nothing: it now warns you and lets you go on.
-- It now opens in English the first time. Your saved language is kept.
+- It now opens in English the first time, and the log is in English too. Your saved language is kept.
+
+**Known issues**
+- With other heavy games open at the same time, the graphics card can fill up and slow the whole PC down. Close them if that happens. The report `PoC Data/diagnostico_fps.txt` helps us find the cause.
 
 **Known limits on Android**
 - The text printed on HD cards stays in the language the PC game used when the package was created.
@@ -47,6 +51,7 @@ You need your own copies of the original games. No game files are included.
 - Juega Yugi, Kaiba y Joey en HD en tu teléfono (Android 7 o más nuevo, de 64 bits).
 - Botón nuevo **Crear para Android** en el launcher: arma **un solo APK con tus juegos dentro**, a partir de tus copias. Si aún no están instalados en el PC, primero los instala. Pasas el APK al teléfono y juegas.
 - Controles táctiles, con botones de pausa y lupa en los duelos.
+- El APK se firma con una llave creada en tu propio PC. Si habías instalado una app de prueba anterior, desinstálala primero (se borran las partidas del teléfono).
 - También puedes sacar la app y los juegos (`.pck`) por separado, para actualizar la app publicada sin perder tus partidas.
 - Los dos llevan tus juegos: son solo para ti, no los compartas.
 
@@ -76,6 +81,9 @@ You need your own copies of the original games. No game files are included.
 **Launcher**
 - Con menos de 9 GB libres, INSTALAR no hacía nada: ahora avisa y deja seguir.
 - Ahora abre en inglés la primera vez. Si ya habías elegido un idioma, se conserva.
+
+**Problemas conocidos**
+- Con otros juegos pesados abiertos a la vez, la tarjeta gráfica se puede llenar y poner lento todo el PC. Si pasa, ciérralos. El archivo `PoC Data/diagnostico_fps.txt` nos ayuda a encontrar la causa.
 
 **Límites conocidos en Android**
 - El texto dibujado en las cartas HD queda en el idioma que tenía el juego de PC al crear el paquete.

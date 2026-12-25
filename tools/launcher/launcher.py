@@ -1600,7 +1600,7 @@ def ejecutar(juego, salida, etapas, fuentes="", log=print, realesrgan="", limite
     abierto = juego_abierto(salida)
     if abierto:
         log("  ERROR: cierra %s antes de instalar o actualizar" % abierto)
-        progreso(0.0, "err:comprobar|Cierra el juego antes de actualizar / Close the game before updating")
+        progreso(0.0, "err:comprobar|cierra el juego antes de instalar o actualizar")
         return False
     juegos = detectar_juegos(juego)
     if juegos:
@@ -1723,6 +1723,256 @@ TXT = {
         "voz_ok": "recognised: ", "ver_log": "Show log ▸", "ocultar_log": "Hide log ▾",
         "et": {1: "Check", 2: "Tables", 3: "Fonts", 4: "HD cards", 5: "Classic", 6: "Interface", 7: "Glossary", 8: "Voice & settings", 9: "Game data"}},
 }
+# Mensajes del registro en ingles: el trabajo los escribe en espanol y la ventana los traduce al mostrarlos. {} = dato.
+REGISTRO_EN = [
+    ('cierra el juego antes de instalar o actualizar',
+     'close the game before installing or updating'),
+    ('cartas.json: {} cartas',
+     'cartas.json: {} cards'),
+    ('{} fuentes listas',
+     '{} fonts ready'),
+    ('buscando un Real-ESRGAN ya instalado en este equipo...',
+     'looking for a Real-ESRGAN already installed on this PC...'),
+    ('descargando Real-ESRGAN (~50 MB) de {}',
+     'downloading Real-ESRGAN (~50 MB) from {}'),
+    ('descargando Real-CUGAN de {}',
+     'downloading Real-CUGAN from {}'),
+    ('Real-ESRGAN listo (sha256 {}...)',
+     'Real-ESRGAN ready (sha256 {}...)'),
+    ('Real-CUGAN listo (sha256 {}...)',
+     'Real-CUGAN ready (sha256 {}...)'),
+    ('{}: reemplazada por la nueva; la vieja se borro',
+     '{}: replaced by the new one; the old one was deleted'),
+    ('escalando cartas...',
+     'upscaling cards...'),
+    ('juego copiado: {} ({} archivos)',
+     'game copied: {} ({} files)'),
+    ('texto por defecto: {}',
+     'default text: {}'),
+    ('interfaz_hd: {} imagenes',
+     'interfaz_hd: {} images'),
+    ('PoC Data listo; graficos HD en la carpeta de instalacion',
+     'PoC Data ready; HD graphics in the install folder'),
+    ('[revision final]',
+     '[final check]'),
+    ('Descargando la app de Android desde GitHub (unos 30 MB)...',
+     'Downloading the Android app from GitHub (about 30 MB)...'),
+    ('Creando el paquete para el telefono. Se abre una ventana del juego con el avance: no la cierres.',
+     'Creating the package for the phone. A game window opens with the progress: do not close it.'),
+    ('paquete listo: {} ({} MB, {} archivos)',
+     'package ready: {} ({} MB, {} files)'),
+    ('Copia al telefono los archivos de la carpeta "{}", instala el APK y, dentro del juego, elige el .pck.',
+     'Copy the files in the "{}" folder to your phone, install the APK and pick the .pck inside the game.'),
+    ('El .pck lleva tus juegos: es solo para ti, no lo compartas.',
+     'The .pck contains your games: it is for you only, do not share it.'),
+    ('Listo. Resumen en {}',
+     'Done. Summary in {}'),
+    ('{}: Data.dat correcto ({} MB)',
+     '{}: Data.dat is correct ({} MB)'),
+    ("Faltan las fuentes de las cartas (tipografias de Yu-Gi-Oh!, no se distribuyen) y no pude bajar las libres de respaldo: {}. {}",
+     "The card fonts are missing (the Yu-Gi-Oh! typefaces are not distributed) and the free ones could not be downloaded: {}. Copy them to the 'fuentes' folder next to the launcher, or connect to the internet and try again."),
+    ("el APK de base tiene otro orden", "the base APK has a different layout"),
+    ("sonido incompleto", "incomplete sound"),
+    ('{} fuentes originales no estaban: uso Crimson Text (libre) en su lugar; las cartas se ven parecidas, no iguales',
+     '{} original fonts were not there: using Crimson Text (free) instead; cards look similar, not identical'),
+    ('instalando paquetes de Python: {}',
+     'installing Python packages: {}'),
+    ('uso el que ya tienes: {}',
+     'using the one you already have: {}'),
+    ('Sistema no soportado para descargar Real-ESRGAN',
+     'This system is not supported for downloading Real-ESRGAN'),
+    ('El zip de Real-ESRGAN no trae {}',
+     'The Real-ESRGAN zip does not contain {}'),
+    ('sin Real-CUGAN disponible: se conservan las cartas que ya tenias',
+     'Real-CUGAN not available: keeping the cards you already had'),
+    ('sin Real-CUGAN disponible: se conserva la interfaz que ya tenias',
+     'Real-CUGAN not available: keeping the interface you already had'),
+    ('las cartas ya son de esta version: no se rehacen',
+     'the cards are already from this version: not rebuilt'),
+    ('las cartas clasicas ya son de esta version: no se rehacen',
+     'the classic cards are already from this version: not rebuilt'),
+    ('la interfaz ya es de esta version: no se rehace',
+     'the interface is already from this version: not rebuilt'),
+    ('aviso: sin Real-ESRGAN las cartas salen con escalado normal (mas borrosas)',
+     'note: without Real-ESRGAN the cards use normal scaling (blurrier)'),
+    ('texto/base: {}',
+     'text/base: {}'),
+    ('Faltan las cartas HD: corre antes la etapa 4',
+     'The HD cards are missing: run step 4 first'),
+    ('las cartas no cambiaron: se deja el glosario que hay',
+     'the cards did not change: keeping the current glossary'),
+    ("(no hay carpeta 'juego' junto al launcher: solo se preparan los datos)",
+     "(there is no 'juego' folder next to the launcher: only the data is prepared)"),
+    ('voz {} lista',
+     'voice {} ready'),
+    ('la interfaz es de una version anterior: se rehace aparte y al terminar reemplaza a la vieja',
+     'the interface is from an older version: it is rebuilt separately and replaces the old one at the end'),
+    ('{}: revisando la interfaz que ya tienes (solo se hace lo que falte)...',
+     '{}: checking the interface you already have (only what is missing is done)...'),
+    ('{}: escalando la interfaz (puede tardar mucho con IA)...',
+     '{}: upscaling the interface (this can take long with AI)...'),
+    ('los datos del juego son de una version anterior: se convierten de nuevo',
+     'the game data is from an older version: converting it again'),
+    ('{}: convirtiendo el juego para el port (unos minutos)...',
+     '{}: converting the game for the port (a few minutes)...'),
+    ('(etapa pendiente: {})',
+     '(pending step: {})'),
+    ('{}: {} bien, {} danadas (borradas)',
+     '{}: {} good, {} damaged (deleted)'),
+    ('{}: {} bien, {} danadas',
+     '{}: {} good, {} damaged'),
+    ('se revisara/rehara: {} (la interfaz solo escala lo que falte)',
+     'will check/rebuild: {} (the interface only upscales what is missing)'),
+    ('se revisara/rehara: {}',
+     'will check/rebuild: {}'),
+    ('faltan los ejecutables de los juegos',
+     'the game executables are missing'),
+    ('{} imagenes danadas',
+     '{} damaged images'),
+    ('faltan {} de {}',
+     '{} of {} missing'),
+    ('AVISO: {}',
+     'WARNING: {}'),
+    ("Usa 'Verificar y reparar' para regenerar lo que falta.",
+     "Use 'Verify and repair' to rebuild what is missing."),
+    ('Todo en orden: cartas, clasicas e interfaz completas y sin imagenes danadas.',
+     'All good: cards, classic cards and interface are complete, with no damaged images.'),
+    ('ERROR: instala primero el juego en esa carpeta',
+     'ERROR: install the game in that folder first'),
+    ('ERROR: cierra el juego ({}) y vuelve a intentarlo',
+     'ERROR: close the game ({}) and try again'),
+    ('Listo. El idioma de las voces se elige en el juego: MAS OPCIONES > SONIDO.',
+     'Done. Pick the voice language in the game: MORE OPTIONS > SOUND.'),
+    ('ERROR: la descarga de la app llego incompleta',
+     'ERROR: the app download was incomplete'),
+    ('ERROR: el juego instalado es de una version anterior. Pulsa ACTUALIZAR y despues crea el paquete',
+     'ERROR: the installed game is from an older version. Press UPDATE and then create the package'),
+    ('ERROR: hacen falta unos 3 GB libres (hay {} GB)',
+     'ERROR: about 3 GB of free space are needed ({} GB available)'),
+    ('Descargala a mano ({}), ponla en la carpeta "android" del launcher y repite.',
+     'Download it by hand ({}), put it in the launcher\'s "android" folder and try again.'),
+    ('ERROR: el juego no pudo crear el paquete (codigo {}, {})',
+     'ERROR: the game could not create the package (code {}, {})'),
+    ('Metiendo los juegos en el APK y firmandolo...',
+     'Putting the games into the APK and signing it...'),
+    ('Copia ese APK al telefono e instalalo: ya trae tus juegos.',
+     'Copy that APK to your phone and install it: your games are already inside.'),
+    ('El APK lleva tus juegos: es solo para ti, no lo compartas.',
+     'The APK contains your games: it is for you only, do not share it.'),
+    ('aplicacion copiada: {}',
+     'app copied: {}'),
+    ('ERROR: cierra {} antes de instalar o actualizar',
+     'ERROR: close {} before installing or updating'),
+    ('Juegos encontrados: {}',
+     'Games found: {}'),
+    ('[verificando]',
+     '[verifying]'),
+    ('aviso: falta {}',
+     'note: missing {}'),
+    ('Data.dat no tiene la cabecera KCEJYUGI: no es el archivo del juego ({}).',
+     'Data.dat does not have the KCEJYUGI header: it is not the game file ({}).'),
+    ('no pude escribir {} ({})',
+     'could not write {} ({})'),
+    ('pip no pudo instalar {}: {}',
+     'pip could not install {}: {}'),
+    ('no pude descargar Real-CUGAN ({}); uso Real-ESRGAN',
+     'could not download Real-CUGAN ({}); using Real-ESRGAN'),
+    ('no pude descargar Real-ESRGAN ({}); sigo con escalado normal',
+     'could not download Real-ESRGAN ({}); continuing with normal scaling'),
+    ('No se pudo reemplazar {}: cierra el juego y las carpetas abiertas, y pulsa ACTUALIZAR de nuevo (lo ya hecho se conserva)',
+     'Could not replace {}: close the game and any open folders, and press UPDATE again (finished work is kept)'),
+    ('No se pudo reemplazar {}: cierra el juego y pulsa ACTUALIZAR de nuevo (lo ya hecho se conserva)',
+     'Could not replace {}: close the game and press UPDATE again (finished work is kept)'),
+    ('No se pudo reemplazar {}: cierra el juego y pulsa ACTUALIZAR de nuevo',
+     'Could not replace {}: close the game and press UPDATE again'),
+    ('la IA fallo (¿sin GPU con Vulkan?): {}',
+     'the AI failed (no Vulkan GPU?): {}'),
+    ('la IA fallo ({}); repito con escalado normal',
+     'the AI failed ({}); trying again with normal scaling'),
+    ('la IA fallo ({}): se conserva la interfaz que ya tenias',
+     'the AI failed ({}): keeping the interface you already had'),
+    ('repito con escalado normal',
+     'trying again with normal scaling'),
+    ('se conservan las cartas que ya tenias',
+     'keeping the cards you already had'),
+    ('Voice.dat no reconocido: solo se admite el de la version espanola (89 MB) o la inglesa (145 MB)',
+     'Voice.dat not recognised: only the Spanish (89 MB) or English (145 MB) version is accepted'),
+    ('Falta {} en la carpeta de {}: el motor del port necesita leerlo',
+     "{} is missing in the {} folder: the port's engine needs to read it"),
+    ('{}: ya convertido',
+     '{}: already converted'),
+    ('quitado el verde de la clave en {} graficos de Joey',
+     'green key colour removed from {} Joey images'),
+    ('falta {}: se vuelve a crear',
+     '{} is missing: creating it again'),
+    ('ERROR: no se pudo descargar la app ({})',
+     'ERROR: the app could not be downloaded ({})'),
+    ('Se creo la llave de tu APK en PoC Data/{}: si la borras, el proximo no se podra instalar encima.',
+     'The key for your APK was created in PoC Data/{}: if you delete it, the next one cannot be installed over this one.'),
+    ('Cancelado. Lo ya hecho se conserva; al volver a iniciar continua.',
+     'Cancelled. Finished work is kept; it continues when you start again.'),
+    ('Cancelado.',
+     'Cancelled.'),
+    ('No encuentro Data.dat en {}',
+     'Data.dat was not found in {}'),
+    ('{}: su interfaz es de una version anterior, se rehace',
+     '{}: its interface is from an older version, rebuilding it'),
+    ('{}: comprobando imagen por imagen; solo se rehacen las danadas (unos minutos)',
+     '{}: checking image by image; only damaged ones are rebuilt (a few minutes)'),
+    ('{}: no se eligio esta vez, conserva su interfaz anterior',
+     '{}: not selected this time, keeping its previous interface'),
+    ('{}: voces en {} agregadas ({} sonidos)',
+     '{}: {} voices added ({} sounds)'),
+    ('ERROR: no se pudieron sacar las voces de {} ({})',
+     'ERROR: the voices could not be read from {} ({})'),
+    ('ERROR: no se pudo crear el APK ({}). El paquete .pck quedo en la carpeta "{}"',
+     'ERROR: the APK could not be created ({}). The .pck package is in the "{}" folder'),
+    ('(no pude hacer la revision final: {})',
+     '(the final check could not be done: {})'),
+    ('ERROR al abrir el juego: {}',
+     'ERROR opening the game: {}'),
+    ('ERROR: {} no es un Voice.dat de Power of Chaos',
+     'ERROR: {} is not a Power of Chaos Voice.dat'),
+    ('ERROR: {} esta cortado: copialo de nuevo',
+     'ERROR: {} is incomplete: copy it again'),
+    ('ERROR: no hay espacio libre para las voces',
+     'ERROR: there is no free space for the voices'),
+    ('{} no esta instalado: sus voces no se agregan',
+     '{} is not installed: its voices are not added'),
+    ('{} ya tiene las voces en {}',
+     '{} already has the {} voices'),
+    ('los juegos no caben en un solo APK',
+     'the games do not fit in a single APK'),
+    ('listo: {} ({} MB)',
+     'ready: {} ({} MB)'),
+    ('falta {}',
+     '{} is missing'),
+]
+PALABRAS_EN = {"español": "Spanish", "inglés": "English", "alemán": "German", "francés": "French", "italiano": "Italian", "japonés": "Japanese"}
+_REGLAS_EN = []
+
+
+def registro_en(texto):
+    """Una linea del registro en ingles; lo que no conoce (salida de otras herramientas) queda como esta."""
+    import re
+    if not _REGLAS_EN:
+        for es, en in REGISTRO_EN:
+            _REGLAS_EN.append((re.compile("^(\\s*)" + re.escape(es).replace(r"\{\}", "(.*?)") + "$", re.S), en))
+    def linea(l, hondo=0):
+        for regla, en in _REGLAS_EN:
+            m = regla.match(l)
+            if m:
+                datos = [PALABRAS_EN.get(d, d) for d in m.groups()[1:]]
+                if hondo < 2:   # un aviso puede llevar otro dentro: "ERROR: ...", "AVISO: a; b"
+                    datos = ["; ".join(linea(x, hondo + 1) for x in d.split("; ")) for d in datos]
+                for d in datos:
+                    en = en.replace("{}", d, 1)
+                return m.group(1) + en
+        m = re.match(r"^(\s*(?:ERROR|cartas_hd|cartas_base|cartas_clasicas|interfaz_hd): )(.+)$", l, re.S)
+        return m.group(1) + linea(m.group(2), hondo + 1) if m and hondo < 3 else l
+    return linea(texto)
+
+
 IDIOMAS = {"Español": "es", "English": "en"}
 # paleta (verde de Joey, acero suave y naranja del logo)
 C = {"bg": "#07130e", "p": "#0e2219", "p2": "#153327", "g": "#2fbf7a", "o": "#f39a1f", "t": "#e9f2ec", "m": "#8fb0a0",
@@ -2144,6 +2394,7 @@ def ventana():
         cola.put(("log", oculta(s)))
     def prog(f, txt=""):
         cola.put(("prog", f, oculta(txt)))
+    tr = lambda x: registro_en(x) if IDIOMAS[lang.get()] == "en" else x
     def marcar_tiempo():
         """Tiempo total desde que se pulso el boton; se queda quieto al terminar."""
         if estado.get("t0"):
@@ -2154,14 +2405,14 @@ def ventana():
             while True:
                 m = cola.get_nowait()
                 if m[0] == "log":
-                    caja.config(state="normal"); caja.insert("end", m[1] + "\n"); caja.see("end"); caja.config(state="disabled")
+                    caja.config(state="normal"); caja.insert("end", tr(m[1]) + "\n"); caja.see("end"); caja.config(state="disabled")
                 elif m[0] == "prog":
                     barra["value"] = int(m[1] * 1000); etq.config(text="%d %%" % int(m[1] * 100))
                     ids = {v: k for k, v in ETAPAS.items()}
                     if m[2].startswith("aviso:"):
                         try:
                             from tkinter import messagebox
-                            messagebox.showwarning("Launcher", t("aviso") + "\n\n" + m[2][6:])
+                            messagebox.showwarning("Launcher", t("aviso") + "\n\n" + tr(m[2][6:]))
                         except Exception:
                             pass
                         continue
@@ -2177,7 +2428,7 @@ def ventana():
                             etq.config(text="%d %%   ·   %s" % (int(m[1] * 100), linea))
                         elif n_:
                             estado["fallo"] = n_; estado["actual"] = 0; pintar_etapas()
-                            linea = "✗ %s — %s: %s" % (t("et")[n_], t("et_mal"), det)
+                            linea = "✗ %s — %s: %s" % (t("et")[n_], t("et_mal"), tr(det))
                             caja.config(state="normal"); caja.insert("end", linea + "\n"); caja.see("end"); caja.config(state="disabled")
                             try:
                                 from tkinter import messagebox
