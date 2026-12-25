@@ -12,6 +12,7 @@
 **New: voices**
 - MORE OPTIONS > SOUND: voice language selector.
 - **Add voices**: pick the `Voice.dat` from your copy in another language, on PC or Android. Each `Voice.dat` belongs to one game.
+- **Add voices** is also in the launcher: the voices are kept in the install folder and included in your Android APK.
 
 **New: widescreen and pause menu**
 - The option that used to stretch the picture is now **Expanded**: in duels the card panel sits at the left edge, the field is in the middle of the screen and the right side is decorated with the material of each game's board. Nothing is stretched. It is the default.
@@ -31,6 +32,9 @@
 - The HD folder row in MORE OPTIONS only shows up when the HD files are not found. If you move the install folder, the game finds them by itself.
 - Editions that are not supported yet are detected in seconds, before upscaling anything, and a small report file is created.
 
+**Launcher**
+- It now opens in English the first time. Your saved language is kept.
+
 **Known limits on Android**
 - The text printed on HD cards stays in the language the PC game used when the package was created.
 
@@ -48,6 +52,7 @@ You need your own copies of the original games. No game files are included.
 **Nuevo: voces**
 - MÁS OPCIONES > SONIDO: selector de idioma de voces.
 - **Agregar voces**: elige el `Voice.dat` de tu copia en otro idioma, en PC o Android. Cada `Voice.dat` es de un solo juego.
+- **Agregar voces** también está en el launcher: las voces quedan en la carpeta de instalación y van dentro de tu APK de Android.
 
 **Nuevo: pantalla ancha y menú de pausa**
 - La opción que antes estiraba la imagen ahora es **Expandida**: en los duelos la carta va al borde izquierdo, el campo al medio de la pantalla y la derecha se decora con el material del tablero de cada juego. Nada se deforma. Viene activada.
@@ -66,6 +71,9 @@ You need your own copies of the original games. No game files are included.
 - Ediciones de los juegos sin el archivo `deck_y.txt`: el mazo inicial ahora se lee del exe de tu propio juego.
 - La fila Carpeta HD de MÁS OPCIONES solo aparece si no se encuentran los archivos HD. Si mueves la carpeta de instalación, el juego los encuentra solo.
 - Las ediciones que aún no son compatibles se detectan en segundos, antes de escalar nada, y se crea un pequeño archivo de diagnóstico.
+
+**Launcher**
+- Ahora abre en inglés la primera vez. Si ya habías elegido un idioma, se conserva.
 
 **Límites conocidos en Android**
 - El texto dibujado en las cartas HD queda en el idioma que tenía el juego de PC al crear el paquete.

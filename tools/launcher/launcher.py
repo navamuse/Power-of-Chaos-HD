@@ -1185,6 +1185,101 @@ def revision_final(c, etapas):
     return problemas
 
 
+# --- voces de otros idiomas ----------------------------------------------------------------------------
+LETRAS_VOZ = {"spanish": "s", "english": "e", "german": "g", "french": "f", "italian": "i", "japanese": "j"}
+NOMBRES_VOZ = {"s": "español", "e": "inglés", "g": "alemán", "f": "francés", "i": "italiano", "j": "japonés"}
+
+
+def _indice_voces(fh, tam):
+    """[(juego, letra, tipo, archivo, posicion, tamano, comprimido)] de un Voice.dat; [] si no lo es."""
+    if fh.read(8) != MAGIA:
+        return []
+    n = struct.unpack("<I", fh.read(4))[0]
+    if not 0 < n <= 20000 or 12 + n * 268 > tam:
+        return []
+    tabla, filas = fh.read(n * 268), []
+    for i in range(n):
+        f = tabla[i * 268:(i + 1) * 268]
+        nombre = bytes(((b << 4) | (b >> 4)) & 255 for b in f[:256].split(b"\0")[0]).decode("ascii", "replace").lower().replace("\\", "/")
+        p = nombre.split("/")
+        # Solo nombres simples: nada puede salir de la carpeta de voces.
+        if len(p) != 4 or p[0] not in ("yugi", "kaiba", "joey") or p[1] not in LETRAS_VOZ or p[2] not in ("internal", "stream") \
+                or not p[3].endswith(".wav") or not all(ch.isalnum() or ch in "._- " for ch in p[3]):
+            continue
+        filas.append((p[0], LETRAS_VOZ[p[1]], p[2], p[3]) + struct.unpack("<III", f[256:268]))
+    return sorted(filas, key=lambda x: x[4])
+
+
+def agregar_voces(salida, rutas, log=print, progreso=None):
+    """Suma voces de otro idioma a la instalacion: <salida>/PoC Data/voces/<juego>/voice/<letra>. Es la misma carpeta que usa
+    el juego (SONIDO > Agregar voces), y "Crear para Android" las lleva al telefono."""
+    CANCELAR.clear()
+    progreso = progreso or (lambda f, t="": None)
+    if not exes_instalados(salida):
+        log("ERROR: instala primero el juego en esa carpeta"); return False
+    abierto = juego_abierto(salida)
+    if abierto:
+        log("ERROR: cierra el juego (%s) y vuelve a intentarlo" % abierto); return False
+    res = os.path.join(salida, "PoC Data", "resources")
+    raiz = os.path.join(salida, "PoC Data", "voces")
+    nuevo = raiz + ".nuevo"
+    bien, total = True, sum(os.path.getsize(r) for r in rutas) or 1
+    hecho = 0
+    for ruta in rutas:
+        quien = os.path.join(os.path.basename(os.path.dirname(ruta)), os.path.basename(ruta))
+        tam = os.path.getsize(ruta)
+        try:
+            with open(ruta, "rb") as fh:
+                filas = _indice_voces(fh, tam)
+                if not filas:
+                    log("ERROR: %s no es un Voice.dat de Power of Chaos" % quien); bien = False; continue
+                if filas[-1][4] + min(filas[-1][5:7]) > tam:
+                    log("ERROR: %s esta cortado: copialo de nuevo" % quien); bien = False; continue
+                faltan = {(f[0], f[1]) for f in filas}
+                for juego, letra in sorted(faltan):
+                    if not os.path.isdir(os.path.join(res, juego)):
+                        log("  %s no esta instalado: sus voces no se agregan" % NOMBRE_EXE[juego]); faltan = faltan - {(juego, letra)}
+                    elif os.path.isdir(os.path.join(res, juego, "voice", letra, "stream")):
+                        log("  %s ya tiene las voces en %s" % (NOMBRE_EXE[juego], NOMBRES_VOZ[letra])); faltan = faltan - {(juego, letra)}
+                filas = [f for f in filas if f[:2] in faltan]
+                if sum(f[5] for f in filas) + (100 << 20) > shutil.disk_usage(salida).free:
+                    log("ERROR: no hay espacio libre para las voces"); return False
+                shutil.rmtree(nuevo, ignore_errors=True)
+                for i, (juego, letra, tipo, archivo, pos, largo, comp) in enumerate(filas):
+                    if CANCELAR.is_set():
+                        log("  Cancelado."); return False
+                    fh.seek(pos)
+                    datos = fh.read(comp)
+                    if comp != largo:
+                        if AQUI not in sys.path:
+                            sys.path.insert(0, AQUI)
+                        from pocextract.lzss import decompress
+                        datos = decompress(datos, largo)
+                    if len(datos) != largo:
+                        raise ValueError("sonido incompleto")
+                    d = os.path.join(nuevo, juego, "voice", letra, tipo)
+                    os.makedirs(d, exist_ok=True)
+                    with open(os.path.join(d, archivo), "wb") as out:
+                        out.write(datos)
+                    progreso(min(0.99, (hecho + tam * (i + 1) / len(filas)) / total))
+            # Recien ahora se cambia la carpeta de verdad: un corte a medias no deja voces incompletas.
+            for juego, letra in sorted(faltan):
+                destino = os.path.join(raiz, juego, "voice", letra)
+                shutil.rmtree(destino, ignore_errors=True)
+                os.makedirs(os.path.dirname(destino), exist_ok=True)
+                os.replace(os.path.join(nuevo, juego, "voice", letra), destino)
+                log("  %s: voces en %s agregadas (%d sonidos)" % (NOMBRE_EXE[juego], NOMBRES_VOZ[letra], sum(f[:2] == (juego, letra) for f in filas)))
+        except (OSError, ValueError, IndexError) as e:
+            log("ERROR: no se pudieron sacar las voces de %s (%s)" % (quien, e)); bien = False
+        finally:
+            shutil.rmtree(nuevo, ignore_errors=True)
+            hecho += tam
+    if bien:
+        log("Listo. El idioma de las voces se elige en el juego: MAS OPCIONES > SONIDO.")
+        progreso(1.0)
+    return bien
+
+
 CARPETA_ANDROID = "Para el telefono"
 PAQUETE_ANDROID = "PowerOfChaosHD-telefono.pck"
 APK_ANDROID = "PowerOfChaosHD.apk"
@@ -1585,7 +1680,7 @@ TXT = {
         "re": "Escalado HD: Real-CUGAN + xBRZ", "cugan_baja": "se descarga al instalar (~46 MB)", "py": "Python: Pillow · NumPy · OpenCV",
         "ok": "instalado", "falta": "no instalado", "buscando": "buscando...", "instalando": "instalando...",
         "b_inst": "Instalar", "ex": "Examinar...", "cambiar": "Cambiar...",
-        "data": "Carpeta de los juegos", "encontrados": "encontrados: ", "sin_juegos": "no hay juegos de Power of Chaos en esa carpeta", "voice": "Voice.dat", "voice_nota": "(solo versión español o inglés)", "voice2": "Voice.dat adicional (opcional)", "b_voces": "Solo agregar voces", "b_rep": "Verificar y reparar", "aviso": "Terminó, pero la revisión final encontró problemas. Pulsa \"Verificar y reparar\" para arreglarlos.", "rep_nada": "No hay una instalación en esa carpeta para verificar", "voz_igual": "Los dos Voice.dat son del mismo idioma: elige uno español y otro inglés", "falta_voz": "Elige al menos un Voice.dat", "texto": "Texto por defecto",
+        "data": "Carpeta de los juegos", "encontrados": "encontrados: ", "sin_juegos": "no hay juegos de Power of Chaos en esa carpeta", "voice": "Voice.dat", "voice_nota": "(solo versión español o inglés)", "voice2": "Voice.dat adicional (opcional)", "b_voces": "Agregar voces…", "vz_ok": "Voces listas: elige el idioma en el juego, en MÁS OPCIONES > SONIDO", "vz_pick": "Elige uno o más Voice.dat (cada uno es de un juego y un idioma)", "b_rep": "Verificar y reparar", "aviso": "Terminó, pero la revisión final encontró problemas. Pulsa \"Verificar y reparar\" para arreglarlos.", "rep_nada": "No hay una instalación en esa carpeta para verificar", "voz_igual": "Los dos Voice.dat son del mismo idioma: elige uno español y otro inglés", "falta_voz": "Elige al menos un Voice.dat", "texto": "Texto por defecto",
         "c_cartas": "Cartas HD y cartas base", "c_cartas_s": "777 cartas escaladas con IA",
         "c_clas": "Cartas clásicas", "c_clas_s": "formato del anime",
         "c_ui": "Interfaz HD", "c_ui_s": "~7.000 imágenes de los 3 juegos · varias horas",
@@ -1597,7 +1692,7 @@ TXT = {
         "actualizar": "ACTUALIZAR", "prev": "Esta carpeta ya tiene el juego instalado. ACTUALIZAR pone el juego nuevo y rehace solo las imágenes que cambiaron; las viejas se borran al terminar. Tus partidas no se tocan.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
         "b_and": "Crear para Android", "and_ok": "Listo: copia al teléfono los archivos de la carpeta que se abrió",
-        "and_q": "¿Crear un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado. Sirve si ya usas la app publicada: así se actualiza sin perder tus partidas.\n\nSe usan los juegos ya instalados en esta carpeta. Tarda varios minutos y necesita unos 3 GB libres. Se abrirá una ventana del juego con el avance: no la cierres.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
+        "and_q": "¿Crear un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado. Sirve si ya usas la app publicada: así se actualiza sin perder tus partidas.\n\nSe usan los juegos ya instalados en esta carpeta, con las voces que hayas agregado. Tarda varios minutos y necesita unos 3 GB libres. Se abrirá una ventana del juego con el avance: no la cierres.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
         "tiempo": "Tiempo:", "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
         "falta_data": "Elige la carpeta donde están tus juegos (Yugi, Kaiba y/o Joey)", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
         "voz_ok": "reconocido: ", "ver_log": "Ver registro ▸", "ocultar_log": "Ocultar registro ▾",
@@ -1608,7 +1703,7 @@ TXT = {
         "re": "HD upscaling: Real-CUGAN + xBRZ", "cugan_baja": "downloaded during install (~46 MB)", "py": "Python: Pillow · NumPy · OpenCV",
         "ok": "installed", "falta": "not installed", "buscando": "searching...", "instalando": "installing...",
         "b_inst": "Install", "ex": "Browse...", "cambiar": "Change...",
-        "data": "Games folder", "encontrados": "found: ", "sin_juegos": "no Power of Chaos games in that folder", "voice": "Voice.dat", "voice_nota": "(Spanish or English version only)", "voice2": "Extra Voice.dat (optional)", "b_voces": "Only add voices", "b_rep": "Verify and repair", "aviso": "Finished, but the final check found problems. Press \"Verify and repair\" to fix them.", "rep_nada": "There is no installation in that folder to verify", "voz_igual": "Both Voice.dat files are the same language: pick one Spanish and one English", "falta_voz": "Pick at least one Voice.dat", "texto": "Default text",
+        "data": "Games folder", "encontrados": "found: ", "sin_juegos": "no Power of Chaos games in that folder", "voice": "Voice.dat", "voice_nota": "(Spanish or English version only)", "voice2": "Extra Voice.dat (optional)", "b_voces": "Add voices…", "vz_ok": "Voices ready: pick the language in the game, MORE OPTIONS > SOUND", "vz_pick": "Choose one or more Voice.dat files (each one is for one game and language)", "b_rep": "Verify and repair", "aviso": "Finished, but the final check found problems. Press \"Verify and repair\" to fix them.", "rep_nada": "There is no installation in that folder to verify", "voz_igual": "Both Voice.dat files are the same language: pick one Spanish and one English", "falta_voz": "Pick at least one Voice.dat", "texto": "Default text",
         "c_cartas": "HD cards and base cards", "c_cartas_s": "777 cards upscaled with AI",
         "c_clas": "Classic cards", "c_clas_s": "anime style",
         "c_ui": "HD interface", "c_ui_s": "~7,000 images from the 3 games · several hours",
@@ -1620,7 +1715,7 @@ TXT = {
         "actualizar": "UPDATE", "prev": "The game is already installed in this folder. UPDATE installs the new game and rebuilds only the images that changed; the old ones are deleted at the end. Your saves are not touched.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
         "b_and": "Create for Android", "and_ok": "Done: copy the files in the folder that just opened to your phone",
-        "and_q": "Create a single APK with your games inside? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files. Use this if you already have the published app: it updates without losing your saves.\n\nIt uses the games already installed in this folder, takes several minutes and needs about 3 GB free. A game window will open showing the progress: do not close it.\n\nIt contains your games: it is for you only, do not share it.",
+        "and_q": "Create a single APK with your games inside? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files. Use this if you already have the published app: it updates without losing your saves.\n\nIt uses the games already installed in this folder, with any voices you added, takes several minutes and needs about 3 GB free. A game window will open showing the progress: do not close it.\n\nIt contains your games: it is for you only, do not share it.",
         "tiempo": "Time:", "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
         "falta_data": "Pick the folder that holds your games (Yugi, Kaiba and/or Joey)", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
         "voz_ok": "recognised: ", "ver_log": "Show log ▸", "ocultar_log": "Hide log ▾",
@@ -1638,6 +1733,17 @@ def reloj_txt(seg):
     seg = int(seg)
     h, m, s = seg // 3600, seg // 60 % 60, seg % 60
     return "%d:%02d:%02d" % (h, m, s) if h else "%d:%02d" % (m, s)
+
+
+def idioma_instalado(salida):
+    """Idioma de textos del juego instalado en esa carpeta, con el nombre que usa la ventana. "" si no hay."""
+    try:
+        with open(os.path.join(salida, "PoC Data", "content.cfg"), encoding="utf-8") as fh:
+            letra = next(l.split("=", 1)[1].strip().strip('"') for l in fh if l.startswith("language="))
+    except (OSError, StopIteration):
+        return ""
+    codigo = {"s": "spa", "e": "eng", "f": "fra", "g": "ger", "i": "ita", "j": "jpn"}.get(letra)
+    return next((n for n, c in IDIOMAS_TEXTO.items() if c == codigo), "")
 
 
 def ventana():
@@ -1670,12 +1776,13 @@ def ventana():
         ult = json.load(open(cfg, encoding="utf-8"))
     except Exception:
         ult = {}
-    lang = tk.StringVar(value=ult.get("idioma", "Español"))
+    lang = tk.StringVar(value=ult.get("idioma", "English"))   # la primera vez en ingles; despues, el que se eligio
     data = tk.StringVar(value=ult.get("data", ""))
     voz = tk.StringVar(value="")    # las voces salen de la carpeta de cada juego
     voz2 = tk.StringVar(value="")
-    texto = tk.StringVar(value=ult.get("texto", "Español"))
     salida = tk.StringVar(value=ult.get("salida") or carpeta_por_defecto())
+    # Si el juego ya esta instalado se respeta su idioma: ACTUALIZAR desde un launcher nuevo no debe cambiarlo.
+    texto = tk.StringVar(value=ult.get("texto") or idioma_instalado(salida.get()) or "English")
     paleta = tk.StringVar(value=ult.get("paleta", "oscura"))
     exe_hallado = {"ruta": ult.get("exe", "") if re_valido(ult.get("exe", "x")) else ""}
     descargar = tk.BooleanVar(value=ult.get("descargar", True))
@@ -1865,9 +1972,9 @@ def ventana():
     fa2 = tk.Frame(pie, bg=C["bg"]); fa2.pack(fill="x")   # segunda fila: asi nada se corta con las letras de Windows
     b_borrar = tk.Button(fa2, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
                          highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
-    b_voces = tk.Button(fa, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
+    b_voces = tk.Button(fa2, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
                         highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
-    # Las voces se toman solas de la carpeta de cada juego: no hace falta el boton "Solo agregar voces".
+    # Al instalar, las voces salen de la carpeta de cada juego; este boton suma otros idiomas despues.
     b_rep = tk.Button(fa, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
                       highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
     b_rep.pack(side="left", padx=(10, 0))
@@ -1887,7 +1994,7 @@ def ventana():
                    highlightbackground=C["line"])
 
     def etapas_elegidas():
-        if estado.get("android"):
+        if estado.get("android") or estado.get("voces"):
             return []
         if estado["solo"]:
             return [1, 8, 9]
@@ -1922,8 +2029,9 @@ def ventana():
             b_jugar.pack_forget()
         if hay and not b_and.winfo_ismapped():
             b_and.pack(side="left", padx=(0, 10), pady=(8, 0))
+            b_voces.pack(side="left", padx=(0, 10), pady=(8, 0))
         elif not hay and b_and.winfo_ismapped():
-            b_and.pack_forget()
+            b_and.pack_forget(); b_voces.pack_forget()
         mb = _mb_herr()
         if hay and mb > 0 and str(b_cancel.cget("state")) != "normal":
             b_borrar.config(text=t("b_borrar") % mb)
@@ -2091,6 +2199,11 @@ def ventana():
                             abrir_carpeta(os.path.join(carpeta_salida(), CARPETA_ANDROID))
                         elif not CANCELAR.is_set() and not estado["log"]:
                             alternar_log()   # el motivo esta en el registro
+                    if estado.get("voces"):
+                        if m[1]:
+                            etq.config(text=t("vz_ok"))
+                        if not CANCELAR.is_set() and not estado["log"]:
+                            alternar_log()   # dice que idiomas quedaron en cada juego
                 elif m[0] == "herr":
                     estado_herr()
                 elif m[0] == "py":
@@ -2139,7 +2252,7 @@ def ventana():
             etq.config(text=t("voz_igual")); return
         if solo and not vs:
             etq.config(text=t("falta_voz")); return
-        estado["solo"] = bool(solo); estado["rep"] = bool(rep); estado["android"] = False
+        estado["solo"] = bool(solo); estado["rep"] = bool(rep); estado["android"] = estado["voces"] = False
         s = carpeta_salida(); salida.set(s)
         try:   # ~9 GB con los 3 juegos y todo marcado (medido en una instalacion real: 8,7 GB)
             d = s
@@ -2184,7 +2297,14 @@ def ventana():
         completo = messagebox.askyesnocancel("Launcher", t("and_q"))
         if completo is None:
             return
-        estado["android"] = True
+        lanzar("android", lambda s: crear_android(s, log, prog, completo))
+    def iniciar_voces():
+        rutas = filedialog.askopenfilenames(title=t("vz_pick"), filetypes=[("Voice.dat", "*.dat")])
+        if rutas:
+            lanzar("voces", lambda s: agregar_voces(s, list(rutas), log, prog))
+    def lanzar(que, tarea):
+        """Trabajo aparte de la instalacion (telefono, voces): mismos botones, barra, reloj y Cancelar."""
+        estado["android"] = que == "android"; estado["voces"] = que == "voces"
         estado["hechas"] = set(); estado["actual"] = 0; estado["fallo"] = None; pintar_etapas()
         estado["t0"] = estado["t_et"] = time.monotonic(); estado["t1"] = None
         barra["value"] = 0; etq.config(text="0 %")
@@ -2194,16 +2314,17 @@ def ventana():
         s = carpeta_salida()
         def hilo():
             try:
-                ok = crear_android(s, log, prog, completo)
+                ok = tarea(s)
             except Exception as e:
                 log("ERROR: %s" % e); ok = False
             cola.put(("fin", ok, time.monotonic()))
         threading.Thread(target=hilo, daemon=True).start()
     def cancelar():
         CANCELAR.set(); b_cancel.config(state="disabled"); etq.config(text=t("cancelando"))
-    b_inicio.config(command=iniciar); b_voces.config(command=lambda: iniciar(True)); b_rep.config(command=lambda: iniciar(False, True)); b_cancel.config(command=cancelar); b_jugar.config(command=jugar); b_borrar.config(command=borrar_herramientas); b_and.config(command=iniciar_android)
+    b_inicio.config(command=iniciar); b_voces.config(command=iniciar_voces); b_rep.config(command=lambda: iniciar(False, True)); b_cancel.config(command=cancelar); b_jugar.config(command=jugar); b_borrar.config(command=borrar_herramientas); b_and.config(command=iniciar_android)
     b_re.config(command=lambda: instalar("re")); b_py.config(command=lambda: instalar("py"))
     lang.trace_add("write", textos)
+    salida.trace_add("write", lambda *_: texto.set(idioma_instalado(carpeta_salida()) or texto.get()))
     for v in (salida, voz, voz2, data):
         v.trace_add("write", revisar)
     for v in marcas.values():
