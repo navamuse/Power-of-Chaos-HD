@@ -4,7 +4,19 @@ description: Contexto para empezar la siguiente sesion
 type: project
 ---
 
-## CIERRE 24-12-2026, 19:12 (EMPEZAR AQUI)
+## CIERRE 24-12-2026, 23:51 (EMPEZAR AQUI)
+- PUBLICADA la beta 0.5.2 (Windows y Linux, 23:34). GitHub arma tambien la app de Android sin juegos (tools/armar_apk_base.sh) y va dentro del launcher. No se sube ningun APK a mano.
+- Confirmado por el usuario hoy: APK unico con los juegos en su telefono, "Crear para Android" y "Agregar voces" en Windows, Ojos Rojos.
+- ABIERTO, lo mas importante: bajon de FPS (todo el PC lento, se arregla con Alt+F4). Sospecha: tarjeta llena con Grounded 2 y Brave. Queda autoload/fps_guard.gd, que aligera y escribe PoC Data/diagnostico_fps.txt. Pedir ese archivo si vuelve.
+- Por confirmar en su PC: cambio de cartas sin tiron, idioma en el titulo, voces, Expandida en duelos completos, salidas de la pausa y Continuar, Ojos Azules, invocacion especial en HD, tutorial, ACTUALIZAR con la 0.5.2.
+- Esperando: issue #2 (respuesta en ingles ya redactada, la envia el usuario; si falla, pedir diagnostico_yugi.txt). Quiver ofrece la 0.5.2 cerca del 26-12 en la noche; su copia del README estaba vieja (F10, enlace Espanol).
+- Siguiente (sin decidir, el usuario cerro antes de contestar): AppImage (issue #1), X roja de Tests, guardar imagenes convertidas para acelerar el APK (700 MB), conversion en el telefono sin PC.
+- ApkVision: no recomendado por ahora (la app sin juegos no sirve sola; nunca subir la que los lleva).
+- Carpetas del usuario: C:\JOEY HD = pruebas; F:\Juegos port\Yu Gi Oh Power of Chaos = Quiver, no tocar.
+- PoC Data/llave_android.json: llave propia de cada PC para firmar el APK; no pedirla ni subirla.
+- Reglas: no crear ni publicar releases desde la sesion (403): el usuario corre Build release y publica. WorkerThreadPool.add_task siempre con su espera.
+
+## CIERRE 24-12-2026, 19:12
 - Entregado y sin confirmar: APK 0.6.2 (MAS OPCIONES con el dedo, pausa, lupa, cartas clasicas, voces) y launcher con "Crear para Android".
 - Confirmado por el usuario: el paquete se crea en su PC y el juego funciona en su telefono (con la 0.6.0).
 - 24-12, 19:17: el usuario confirma que la 0.6.2 funciona en Android. Falta probar en PC: launcher nuevo, "Crear para Android" y cambio de idioma.
@@ -21,7 +33,7 @@ type: project
 
 ## 24-12: ISSUE #2 = otra edicion de Yugi (sin deck_y.txt). poc_convert.py deck_exe_json/exe_conocido y launcher.py comprobar_edicion. Esperando sus datos. Notas en docs/notas_beta_0.5.2.md.
 
-## CIERRE 22-12-2026, 23:12 (EMPEZAR AQUI)
+## CIERRE 22-12-2026, 23:12
 - Publicada la beta 0.5.1 (Windows y Linux). Confirmado por el usuario: ACTUALIZAR, contador, FPS en los 3 juegos, cementerio, sacrificio, fusion, titulo de Yugi, ATRAS de Kaiba, raton en el selector, salir desde Quiver.
 - Por confirmar: cambio de idioma (exe+pck enviado, NO esta en la 0.5.1), Ojos Azules, Ojos Rojos, invocacion especial en HD, tutorial, mano del rival clasica.
 - Siguiente (0.5.2): 1) confirmar el idioma, 2) AppImage (issue #1), 3) X roja de Tests, 4) respuesta de mrdeathjr28 en el issue #2. Crear docs/notas_beta_0.5.2.md y apuntar release.yml a ese archivo.
