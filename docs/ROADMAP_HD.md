@@ -23,6 +23,7 @@
 - [ ] Cambiar cartas, calidad, nombres o idioma ya no congela: Assets.refresh_textures salta lo que no cambia y reparte el resto (peor cuadro de unos 200 a 58 ms aqui). Los 0,7 s de su registro eran eso (unas 400 imagenes), no abrir el panel. Falta el usuario.
 - [x] Corregido: el cierre fallaba tras un duelo en la version de las 21:53 (tarea de WorkerThreadPool sin esperar en el medidor). Ahora FpsGuard.ask usa hilos que se esperan; 18 cierres limpios. NO usar add_task sin esperar.
 - [ ] Carpeta HD oculta en MAS OPCIONES salvo que falte; si la anotada en hd.cfg ya no existe usa la que esta junto al juego. Falta el usuario.
+- [ ] APK 0.6.6 (codigo 7) enviado el 24-12 a las 22:45 con todo lo de hoy; falta que el usuario lo pruebe. Rehacerlo al quitar lag_probe.gd.
 - [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
 - [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
 
