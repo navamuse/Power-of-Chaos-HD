@@ -74,7 +74,7 @@ const TXT := {
 	"kept": {"s": "El duelo queda guardado: se retoma en el selector, con «Continuar».", "e": "The duel is saved: resume it from the game selector with \"Continue\".", "f": "Le duel est sauvegardé : reprends-le depuis le choix du jeu, avec « Continue ».", "g": "Das Duell wird gespeichert: in der Spielauswahl mit „Continue“ fortsetzen.", "i": "Il duello viene salvato: riprendilo dalla scelta del gioco con «Continue»."},
 	"lost": {"s": "Este duelo no se guarda: si sales, se pierde.", "e": "This duel is not saved: it is lost if you leave.", "f": "Ce duel n'est pas sauvegardé : il sera perdu.", "g": "Dieses Duell wird nicht gespeichert und geht verloren.", "i": "Questo duello non viene salvato: uscendo si perde."},
 	"resume": {"s": "SEGUIR", "e": "RESUME", "f": "REPRENDRE", "g": "WEITER", "i": "RIPRENDI"},
-	"keys": {"s": "Z: lupa · P: pausa en el duelo · F10: opciones", "e": "Z: magnifier · P: pause in duel · F10: options", "f": "Z : loupe · P : pause · F10 : options", "g": "Z: Lupe · P: Pause · F10: Optionen", "i": "Z: lente · P: pausa · F10: opzioni"},
+	"keys": {"s": "Z: lupa · P: pausa en el duelo", "e": "Z: magnifier · P: pause in duel", "f": "Z : loupe · P : pause", "g": "Z: Lupe · P: Pause", "i": "Z: lente · P: pausa"},
 	"back": {"s": "VOLVER", "e": "BACK", "f": "RETOUR", "g": "ZURÜCK", "i": "INDIETRO"},
 }
 

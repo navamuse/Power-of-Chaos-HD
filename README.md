@@ -11,9 +11,12 @@ Built on [Shinigamy19's Power of Chaos port](https://github.com/Shinigamy19/powe
 - **HD graphics** for the interface of all 3 games and for the cards, upscaled with Real-CUGAN from *your own* files.
 - **Sharp card text**, rewritten with a free font (Crimson Text).
 - **One exe** (`Power of Chaos HD.exe`) that opens a selector for Yugi, Kaiba and Joey; unlocked cards are shared, like the original.
-- **MORE OPTIONS** panel (button on the title screen or F10): HD/original graphics, cards, language, screen format, speed and sound, all applied instantly.
-- Magnifier (Z) and pause (P) in duels.
-- A **launcher** that builds everything from your games (no Konami files are distributed).
+- **Android version**: the launcher builds a single APK with your own games inside, with touch controls.
+- **Expanded view** for wide screens: the duel fills the screen without stretching, with your rival, the turn and each player's card counters at the side.
+- **MORE OPTIONS** panel (button on the title screen): HD/original graphics, normal or classic cards, language, screen format, FPS limit, speed and sound, all applied instantly.
+- **Voices in other languages**: add them from your own `Voice.dat` and switch at any time.
+- Magnifier (Z) and pause (P or the on-screen button) in duels. From the pause menu you can go back to the menu or the game selector; the duel is saved.
+- A **launcher** in English and Spanish that builds everything from your games (no Konami files are distributed).
 
 ### How to play
 You need **your own copies** of the games.
@@ -23,6 +26,8 @@ You need **your own copies** of the games.
 4. Play with `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
 
 **Android:** press **Create for Android** in the launcher and choose *Yes*. If the games are not installed yet, it installs them first and then goes on by itself. You get a single APK with your games inside, signed with a key made on your own PC. It is for you only: do not share it. Android 7 or newer, 64-bit.
+
+**Voices:** press **Add voices…** in the launcher and pick the `Voice.dat` of another edition you own. Then choose the language in MORE OPTIONS > SOUND.
 
 **Updating:** close the game, open the new launcher, choose the same install folder and press **UPDATE**. It replaces the game and rebuilds only the images that changed; the old ones are deleted at the end and your saves are kept.
 
@@ -47,9 +52,12 @@ Hecho sobre el [port de Power of Chaos de Shinigamy19](https://github.com/Shinig
 - **Gráficos HD** de la interfaz de los 3 juegos y de las cartas, escalados con Real-CUGAN desde *tus propios* archivos.
 - **Texto de las cartas nítido**, reescrito con una fuente libre (Crimson Text).
 - **Un solo exe** (`Power of Chaos HD.exe`) que abre un selector con Yugi, Kaiba y Joey; las cartas desbloqueadas se comparten, como en el original.
-- Panel **MÁS OPCIONES** (botón en el título o F10): gráficos HD u originales, cartas, idioma, formato de pantalla, velocidad y sonido, todo al instante.
-- Lupa (Z) y pausa (P) en los duelos.
-- Un **launcher** que genera todo desde tus juegos (no se reparte nada de Konami).
+- **Versión para Android**: el launcher crea un solo APK con tus propios juegos dentro, con controles táctiles.
+- **Vista Expandida** para pantallas anchas: el duelo llena la pantalla sin estirarse, con tu rival, el turno y los contadores de cartas de cada uno al costado.
+- Panel **MÁS OPCIONES** (botón en el título): gráficos HD u originales, cartas normales o clásicas, idioma, formato de pantalla, límite de FPS, velocidad y sonido, todo al instante.
+- **Voces en otros idiomas**: se agregan desde tu propio `Voice.dat` y se cambian cuando quieras.
+- Lupa (Z) y pausa (P o el botón en pantalla) en los duelos. Desde la pausa puedes volver al menú o al selector de juego; el duelo queda guardado.
+- Un **launcher** en español e inglés que genera todo desde tus juegos (no se reparte nada de Konami).
 
 ### Cómo jugar
 Necesitas **tus propias copias** de los juegos.
@@ -59,6 +67,8 @@ Necesitas **tus propias copias** de los juegos.
 4. Juega con `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
 
 **Android:** pulsa **Crear para Android** en el launcher y elige *Sí*. Si los juegos aún no están instalados, primero los instala y después sigue solo. Sale un solo APK con tus juegos dentro, firmado con una llave creada en tu propio PC. Es solo para ti: no lo compartas. Android 7 o más nuevo, de 64 bits.
+
+**Voces:** pulsa **Agregar voces…** en el launcher y elige el `Voice.dat` de otra edición que tengas. Después elige el idioma en MÁS OPCIONES > SONIDO.
 
 **Actualizar:** cierra el juego, abre el launcher nuevo, elige la misma carpeta de instalación y pulsa **ACTUALIZAR**. Cambia el juego y rehace solo las imágenes que cambiaron; las viejas se borran al terminar y tus partidas no se tocan.
 
