@@ -1285,7 +1285,7 @@ PAQUETE_ANDROID = "PowerOfChaosHD-telefono.pck"
 APK_ANDROID = "PowerOfChaosHD.apk"
 # El launcher que arma GitHub no trae el APK (se firma aparte): se baja de la misma version. Cambiar en cada una.
 APK_URL = "https://github.com/navamuse/Power-of-Chaos-HD/releases/download/v0.5.2-beta/PowerOfChaosHD.apk"
-APK_COMPLETO = "PowerOfChaosHD-con-mis-juegos.apk"
+APK_COMPLETO = "Power of Chaos HD.apk"   # con los juegos dentro; la app sin juegos es PowerOfChaosHD.apk
 LLAVE_ANDROID = "llave_android.json"   # en PoC Data: propia de cada PC; sin ella no se puede actualizar encima
 
 
@@ -1570,7 +1570,7 @@ def crear_android(salida, log=print, progreso=None, completo=True):
             log("  Cancelado."); return False
         except (OSError, ValueError, KeyError) as e:
             log("ERROR: no se pudo crear el APK (%s). El paquete .pck quedo en la carpeta \"%s\"" % (e, CARPETA_ANDROID)); return False
-        quitar(pck, os.path.join(dest, APK_ANDROID))
+        quitar(pck, os.path.join(dest, APK_ANDROID), os.path.join(dest, "PowerOfChaosHD-con-mis-juegos.apk"))   # el ultimo: nombre anterior
         log("  listo: %s (%d MB)" % (APK_COMPLETO, os.path.getsize(final) >> 20))
         if nueva:
             log("  Se creo la llave de tu APK en PoC Data/%s: si la borras, el proximo no se podra instalar encima." % LLAVE_ANDROID)
