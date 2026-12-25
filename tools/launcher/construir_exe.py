@@ -57,6 +57,7 @@ def leeme(linux=False):
             "3. Elige la carpeta de los juegos y donde instalar, y pulsa INSTALAR (con los 3 juegos, cerca de una hora con una RTX 2060 y ~9 GB).\n"
             "4. Juega con '" + juego + "' en la carpeta de instalacion.\n"
             "Si ya tenias una version anterior: cierra el juego, elige la misma carpeta de instalacion y pulsa ACTUALIZAR. Tus partidas se conservan.\n"
+            "Android: con los juegos ya instalados pulsa CREAR PARA ANDROID y elige SI: sale un APK con tus juegos dentro, en la carpeta 'Para el telefono'. Es solo para ti, no lo compartas.\n"
             "No incluye material de Konami: todo sale de TUS juegos. Fuente de las cartas: Crimson Text (SIL OFL 1.1).\n\n"
             "ENGLISH\n"
             "Shinigamy19's port (MIT) with HD graphics, magnifier (Z), pause (P in duels) and MORE OPTIONS (F10). Made with the help of AI.\n"
@@ -65,6 +66,7 @@ def leeme(linux=False):
             "3. Choose the games folder and where to install, and press INSTALL (all 3 games: about an hour on an RTX 2060, ~9 GB).\n"
             "4. Play with '" + juego + "' in the install folder.\n"
             "If you had an older version: close the game, choose the same install folder and press UPDATE. Your saves are kept.\n"
+            "Android: once the games are installed press CREATE FOR ANDROID and choose YES: you get one APK with your games inside, in the 'Para el telefono' folder. It is for you only, do not share it.\n"
             "Nothing from Konami is included: everything is built from YOUR games. Card font: Crimson Text (SIL OFL 1.1).\n")
 
 

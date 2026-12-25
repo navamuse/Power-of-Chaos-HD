@@ -4,10 +4,10 @@
 
 **New: Android version (test build)**
 - Play Yugi, Kaiba and Joey in HD on your phone (Android 7 or newer, 64-bit).
-- New **Create for Android** button in the launcher: it builds a data package from the games you already installed on your PC.
+- New **Create for Android** button in the launcher: it builds **one APK with your games inside**, from the games already installed on your PC. Install it and play.
 - Touch controls, with on-screen pause and magnifier buttons in duels.
-- How to: press *Create for Android*, copy the `.pck` file and `PowerOfChaosHD.apk` to your phone, install the APK and pick the `.pck` inside the game.
-- The `.pck` contains your games: it is for you only, do not share it.
+- You can also get the app and the games (`.pck`) as separate files, to update the published app without losing your saves.
+- Both contain your games: they are for you only, do not share them.
 
 **New: voices**
 - MORE OPTIONS > SOUND: voice language selector.
@@ -40,10 +40,10 @@ You need your own copies of the original games. No game files are included.
 
 **Nuevo: versión de Android (de prueba)**
 - Juega Yugi, Kaiba y Joey en HD en tu teléfono (Android 7 o más nuevo, de 64 bits).
-- Botón nuevo **Crear para Android** en el launcher: arma un paquete con los juegos que ya instalaste en tu PC.
+- Botón nuevo **Crear para Android** en el launcher: arma **un solo APK con tus juegos dentro**, con los que ya instalaste en tu PC. Lo instalas y juegas.
 - Controles táctiles, con botones de pausa y lupa en los duelos.
-- Cómo se usa: pulsa *Crear para Android*, copia al teléfono el archivo `.pck` y `PowerOfChaosHD.apk`, instala el APK y elige el `.pck` dentro del juego.
-- El `.pck` lleva tus juegos: es solo para ti, no lo compartas.
+- También puedes sacar la app y los juegos (`.pck`) por separado, para actualizar la app publicada sin perder tus partidas.
+- Los dos llevan tus juegos: son solo para ti, no los compartas.
 
 **Nuevo: voces**
 - MÁS OPCIONES > SONIDO: selector de idioma de voces.

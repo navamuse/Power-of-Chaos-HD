@@ -16,14 +16,18 @@ Uso:  python launcher.py --juego "E:\\Joey The Passion" --salida "E:\\Joey The P
 Sin argumentos abre una ventana (necesita tkinter).
 """
 import argparse
+import base64
 import hashlib
 import json
 import os
+import secrets
 import shutil
+import struct
 import subprocess
 import sys
 import threading
 import time
+import zlib
 
 FROZEN = bool(getattr(sys, "frozen", False))   # .exe de PyInstaller: no hay Python aparte; cada etapa se ejecuta con el propio .exe
 AQUI = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
@@ -1184,11 +1188,224 @@ def revision_final(c, etapas):
 CARPETA_ANDROID = "Para el telefono"
 PAQUETE_ANDROID = "PowerOfChaosHD-telefono.pck"
 APK_ANDROID = "PowerOfChaosHD.apk"
+# El launcher que arma GitHub no trae el APK (se firma aparte): se baja de la misma version. Cambiar en cada una.
+APK_URL = "https://github.com/navamuse/Power-of-Chaos-HD/releases/download/v0.5.2-beta/PowerOfChaosHD.apk"
+APK_COMPLETO = "PowerOfChaosHD-con-mis-juegos.apk"
+LLAVE_ANDROID = "llave_android.json"   # en PoC Data: propia de cada PC; sin ella no se puede actualizar encima
 
 
-def crear_android(salida, log=print, progreso=None):
+# --- un solo APK con los juegos dentro ----------------------------------------------------------------
+# Android solo instala APK firmados. La llave de los APK publicados es privada y no viaja en el launcher, asi que
+# cada PC crea la suya y vuelve a firmar (APK Signature Scheme v2, Android 7 o mas nuevo). Todo con la biblioteca
+# estandar: sin Java ni Android Studio.
+def _es_primo(n):
+    for p in (3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113):
+        if n % p == 0:
+            return n == p
+    d, r = n - 1, 0
+    while d % 2 == 0:
+        d //= 2; r += 1
+    for _ in range(40):
+        x = pow(secrets.randbelow(n - 3) + 2, d, n)
+        if x in (1, n - 1):
+            continue
+        for _ in range(r - 1):
+            x = x * x % n
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def _primo(bits):
+    while True:
+        n = secrets.randbits(bits) | (3 << (bits - 2)) | 1
+        if n % 65537 != 1 and _es_primo(n):
+            return n
+
+
+def _der(tag, *partes):
+    d = b"".join(partes)
+    if len(d) < 128:
+        return bytes([tag, len(d)]) + d
+    l = len(d).to_bytes((len(d).bit_length() + 7) // 8, "big")
+    return bytes([tag, 0x80 | len(l)]) + l + d
+
+
+def _der_int(n):
+    return _der(2, n.to_bytes(n.bit_length() // 8 + 1, "big"))
+
+
+_RSA_SHA256 = _der(0x30, bytes.fromhex("06092a864886f70d01010b0500"))
+
+
+def _firmar(llave, datos):
+    """RSASSA-PKCS1-v1_5 con SHA-256."""
+    k = (llave["n"].bit_length() + 7) // 8
+    t = bytes.fromhex("3031300d060960864801650304020105000420") + hashlib.sha256(datos).digest()
+    m = b"\0\1" + b"\xff" * (k - len(t) - 3) + b"\0" + t
+    return pow(int.from_bytes(m, "big"), llave["d"], llave["n"]).to_bytes(k, "big")
+
+
+def _llave_android(ruta):
+    """La llave de este PC: la guardada, o una nueva. Lleva su certificado, que debe ser siempre el mismo."""
+    try:
+        with open(ruta, encoding="utf-8") as fh:
+            j = json.load(fh)
+        return {"n": int(j["n"], 16), "d": int(j["d"], 16), "cert": base64.b64decode(j["cert"]), "nueva": False}
+    except FileNotFoundError:
+        pass
+    p, q = _primo(1024), _primo(1024)
+    while p == q:
+        q = _primo(1024)
+    n = p * q
+    llave = {"n": n, "d": pow(65537, -1, (p - 1) * (q - 1)), "nueva": True}
+    nombre = _der(0x30, _der(0x31, _der(0x30, bytes.fromhex("0603550403"), _der(0x0c, b"Power of Chaos HD (personal)"))))
+    tbs = _der(0x30, _der(0xa0, _der_int(2)), _der_int(secrets.randbits(63) | 1), _RSA_SHA256, nombre,
+               _der(0x30, _der(0x17, b"200101000000Z"), _der(0x18, b"20700101000000Z")), nombre, _spki(llave))
+    llave["cert"] = _der(0x30, tbs, _RSA_SHA256, _der(3, b"\0" + _firmar(llave, tbs)))
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta + ".tmp", "w", encoding="utf-8") as fh:
+        json.dump({"aviso": "Llave privada de tu APK personal. Guardala y no la compartas.", "n": "%x" % n, "d": "%x" % llave["d"],
+                   "cert": base64.b64encode(llave["cert"]).decode()}, fh)
+    os.replace(ruta + ".tmp", ruta)
+    return llave
+
+
+def _spki(llave):
+    return _der(0x30, _der(0x30, bytes.fromhex("06092a864886f70d0101010500")), _der(3, b"\0" + _der(0x30, _der_int(llave["n"]), _der_int(65537))))
+
+
+def _lp(d):
+    return struct.pack("<I", len(d)) + d
+
+
+def _bloque_v2(llave, digest):
+    alg = 0x0103   # RSASSA-PKCS1-v1_5, SHA-256 por trozos de 1 MB
+    firmado = _lp(_lp(struct.pack("<I", alg) + _lp(digest))) + _lp(_lp(llave["cert"])) + _lp(b"")
+    firmante = _lp(firmado) + _lp(_lp(struct.pack("<I", alg) + _lp(_firmar(llave, firmado)))) + _lp(_spki(llave))
+    par = struct.pack("<I", 0x7109871a) + _lp(_lp(firmante))
+    cuerpo = struct.pack("<Q", len(par)) + par
+    tam = struct.pack("<Q", len(cuerpo) + 24)
+    return tam + cuerpo + tam + b"APK Sig Block 42"
+
+
+def apk_completo(apk, pck, destino, ruta_llave, progreso=None):
+    """Copia `apk` metiendo dentro el paquete de juegos (sin comprimir: la app lo lee ahi mismo) y lo firma."""
+    progreso = progreso or (lambda f: None)
+    with open(apk, "rb") as fh:
+        base = fh.read()
+    fin = base.rindex(b"PK\5\6")
+    cantidad, largo_dir, pos_dir = struct.unpack("<HII", base[fin + 10:fin + 20])
+    filas, p, corte = [], pos_dir, pos_dir
+    if base[pos_dir - 16:pos_dir] == b"APK Sig Block 42":   # se quita la firma original
+        corte = pos_dir - struct.unpack("<Q", base[pos_dir - 24:pos_dir - 16])[0] - 8
+    for _ in range(cantidad):
+        n, e, c = struct.unpack("<HHH", base[p + 28:p + 34])
+        largo = 46 + n + e + c
+        nombre = base[p + 46:p + 46 + n].decode("utf-8")
+        filas.append((nombre, struct.unpack("<I", base[p + 42:p + 46])[0], base[p:p + largo]))
+        p += largo
+    # La firma antigua (META-INF) va al final del archivo: se corta. Nada mas cambia de sitio.
+    firma = [f for f in filas if f[0].upper().startswith("META-INF/") and f[0].upper().endswith((".SF", ".RSA", "MANIFEST.MF"))]
+    filas = [f for f in filas if f not in firma]
+    if firma:
+        corte = min(corte, min(f[1] for f in firma))
+        if any(f[1] >= corte for f in filas):
+            raise ValueError("el APK de base tiene otro orden")
+    tam = os.path.getsize(pck)
+    if tam + corte > 3900 * 1024 * 1024:
+        raise ValueError("los juegos no caben en un solo APK")
+    parte, central, hecho = destino + ".part", [f[2] for f in filas], 0
+    try:
+        with open(parte, "w+b") as out:
+            out.write(base[:corte])
+            for nombre, origen in (("assets/bundled_data.completo", None), ("assets/bundled_data.pck", pck)):
+                cab, nb = out.tell(), nombre.encode()
+                relleno = (-(cab + 30 + len(nb) + 6)) % 4096   # el contenido empieza en un multiplo de 4096
+                extra = struct.pack("<HHH", 0xD935, 2 + relleno, 4096) + b"\0" * relleno
+                total = tam if origen else 1
+                def cabecera(crc):
+                    return struct.pack("<HHHHHIIIHH", 20, 0x800, 0, 0, 0x5821, crc, total, total, len(nb), len(extra))
+                out.write(b"PK\3\4" + cabecera(0) + nb + extra)
+                crc = 0
+                if origen:
+                    with open(origen, "rb") as fh:
+                        while True:
+                            d = fh.read(4 << 20)
+                            if not d:
+                                break
+                            if CANCELAR.is_set():
+                                raise InterruptedError
+                            crc = zlib.crc32(d, crc); out.write(d)
+                            hecho += len(d); progreso(0.6 * hecho / tam)
+                else:
+                    crc = zlib.crc32(b"1"); out.write(b"1")
+                aqui = out.tell()
+                out.seek(cab + 4); out.write(cabecera(crc)); out.seek(aqui)
+                central.append(b"PK\1\2" + struct.pack("<H", 20) + cabecera(crc)[:-2] + struct.pack("<HHHHII", 0, 0, 0, 0, 0, cab) + nb)
+            datos_fin = out.tell()
+            directorio = b"".join(central)
+            cierre = lambda pos: b"PK\5\6" + struct.pack("<HHHHIIH", 0, 0, len(central), len(central), len(directorio), pos, 0)
+            # Resumen por trozos de 1 MB de las tres partes; el cierre se firma como si el directorio empezara donde va el bloque.
+            trozos = []
+            sumar = lambda d: trozos.append(hashlib.sha256(b"\xa5" + struct.pack("<I", len(d)) + d).digest())
+            out.seek(0)
+            leido = 0
+            while leido < datos_fin:
+                d = out.read(min(1 << 20, datos_fin - leido))
+                if CANCELAR.is_set():
+                    raise InterruptedError
+                leido += len(d); sumar(d); progreso(0.6 + 0.35 * leido / datos_fin)
+            for d in (directorio, cierre(datos_fin)):
+                for i in range(0, len(d), 1 << 20):
+                    sumar(d[i:i + (1 << 20)])
+            digest = hashlib.sha256(b"\x5a" + struct.pack("<I", len(trozos)) + b"".join(trozos)).digest()
+            llave = _llave_android(ruta_llave)
+            bloque = _bloque_v2(llave, digest)
+            out.seek(datos_fin)
+            out.write(bloque + directorio + cierre(datos_fin + len(bloque)))
+        os.replace(parte, destino)
+    finally:
+        if os.path.exists(parte):
+            os.remove(parte)
+    progreso(1.0)
+    return llave["nueva"]
+
+
+def _es_apk(ruta):
+    try:
+        with open(ruta, "rb") as fh:
+            return os.path.getsize(ruta) > 20 << 20 and fh.read(4) == b"PK\3\4"
+    except OSError:
+        return False
+
+
+def apk_base(salida, log):
+    """La app sin juegos: la que viene con el launcher, o la publicada en GitHub. None si no se consigue."""
+    apk = os.path.join(AQUI, "android", APK_ANDROID)
+    if _es_apk(apk):
+        return apk
+    apk = os.path.join(salida, "PoC Data", "temp", APK_ANDROID)
+    log("Descargando la app de Android desde GitHub (unos 30 MB)...")
+    try:
+        import urllib.request
+        os.makedirs(os.path.dirname(apk), exist_ok=True)
+        with urllib.request.urlopen(APK_URL, timeout=30) as r, open(apk, "wb") as fh:
+            shutil.copyfileobj(r, fh, 1 << 20)
+        if _es_apk(apk):
+            return apk
+        log("ERROR: la descarga de la app llego incompleta")
+    except Exception as e:
+        log("ERROR: no se pudo descargar la app (%s)" % e)
+    return None
+
+
+def crear_android(salida, log=print, progreso=None, completo=True):
     """Paquete para la version de Android: lo arma el propio juego (--export-android) con los datos ya instalados.
-    Deja en <salida>/Para el telefono el .pck y el APK. El .pck lleva material del juego: solo uso personal."""
+    completo=True: un solo APK con los juegos dentro. False: el .pck y el APK por separado.
+    Queda en <salida>/Para el telefono. Lleva material del juego: solo uso personal."""
     CANCELAR.clear()
     progreso = progreso or (lambda f, t="": None)
     if not exes_instalados(salida):
@@ -1208,6 +1425,10 @@ def crear_android(salida, log=print, progreso=None):
     libre = shutil.disk_usage(salida).free / 1024 ** 3
     if libre < 3:
         log("ERROR: hacen falta unos 3 GB libres (hay %.1f GB)" % libre); return False
+    apk = apk_base(salida, log)
+    if apk is None and completo:
+        log("Descargala a mano (%s), ponla en la carpeta \"android\" del launcher y repite." % APK_URL)
+        return False
     dest = os.path.join(salida, CARPETA_ANDROID)
     os.makedirs(dest, exist_ok=True)
     pck = os.path.join(dest, PAQUETE_ANDROID)
@@ -1231,7 +1452,7 @@ def crear_android(salida, log=print, progreso=None):
         except (OSError, UnicodeDecodeError):
             pass
         if ultimo.isdigit():
-            progreso(min(0.99, int(ultimo) / 100.0))
+            progreso(min(0.99, int(ultimo) / 100.0) * (0.85 if completo else 1.0))
         if not vivo:
             break
         if CANCELAR.is_set():
@@ -1245,8 +1466,24 @@ def crear_android(salida, log=print, progreso=None):
         log("  Cancelado." if CANCELAR.is_set() else "ERROR: el juego no pudo crear el paquete (codigo %s, %s)" % (proc.returncode, ultimo or "sin avance"))
         return False
     log("  paquete listo: %s (%d MB, %s archivos)" % (PAQUETE_ANDROID, os.path.getsize(pck) >> 20, ultimo.split()[2]))
-    apk = os.path.join(AQUI, "android", APK_ANDROID)
-    if os.path.isfile(apk):
+    if completo:
+        log("Metiendo los juegos en el APK y firmandolo...")
+        final = os.path.join(dest, APK_COMPLETO)
+        try:
+            nueva = apk_completo(apk, pck, final, os.path.join(salida, "PoC Data", LLAVE_ANDROID), lambda f: progreso(0.85 + 0.14 * f))
+        except InterruptedError:
+            log("  Cancelado."); return False
+        except (OSError, ValueError, KeyError) as e:
+            log("ERROR: no se pudo crear el APK (%s). El paquete .pck quedo en la carpeta \"%s\"" % (e, CARPETA_ANDROID)); return False
+        quitar(pck, os.path.join(dest, APK_ANDROID))
+        log("  listo: %s (%d MB)" % (APK_COMPLETO, os.path.getsize(final) >> 20))
+        if nueva:
+            log("  Se creo la llave de tu APK en PoC Data/%s: si la borras, el proximo no se podra instalar encima." % LLAVE_ANDROID)
+        log("Copia ese APK al telefono e instalalo: ya trae tus juegos.")
+        log("El APK lleva tus juegos: es solo para ti, no lo compartas.")
+        progreso(1.0)
+        return True
+    if apk:
         shutil.copyfile(apk, os.path.join(dest, APK_ANDROID))
         log("  aplicacion copiada: " + APK_ANDROID)
     log("Copia al telefono los archivos de la carpeta \"%s\", instala el APK y, dentro del juego, elige el .pck." % CARPETA_ANDROID)
@@ -1360,7 +1597,7 @@ TXT = {
         "actualizar": "ACTUALIZAR", "prev": "Esta carpeta ya tiene el juego instalado. ACTUALIZAR pone el juego nuevo y rehace solo las imágenes que cambiaron; las viejas se borran al terminar. Tus partidas no se tocan.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
         "b_and": "Crear para Android", "and_ok": "Listo: copia al teléfono los archivos de la carpeta que se abrió",
-        "and_q": "Se creará el paquete para jugar en tu teléfono, con los juegos ya instalados en esta carpeta. Tarda varios minutos y necesita unos 3 GB libres.\n\nSe abrirá una ventana del juego con el avance: no la cierres.\n\nEl paquete lleva tus juegos: es solo para ti, no lo compartas.",
+        "and_q": "¿Crear un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado. Sirve si ya usas la app publicada: así se actualiza sin perder tus partidas.\n\nSe usan los juegos ya instalados en esta carpeta. Tarda varios minutos y necesita unos 3 GB libres. Se abrirá una ventana del juego con el avance: no la cierres.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
         "tiempo": "Tiempo:", "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
         "falta_data": "Elige la carpeta donde están tus juegos (Yugi, Kaiba y/o Joey)", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
         "voz_ok": "reconocido: ", "ver_log": "Ver registro ▸", "ocultar_log": "Ocultar registro ▾",
@@ -1383,7 +1620,7 @@ TXT = {
         "actualizar": "UPDATE", "prev": "The game is already installed in this folder. UPDATE installs the new game and rebuilds only the images that changed; the old ones are deleted at the end. Your saves are not touched.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
         "b_and": "Create for Android", "and_ok": "Done: copy the files in the folder that just opened to your phone",
-        "and_q": "This creates the package to play on your phone, using the games already installed in this folder. It takes several minutes and needs about 3 GB free.\n\nA game window will open showing the progress: do not close it.\n\nThe package contains your games: it is for you only, do not share it.",
+        "and_q": "Create a single APK with your games inside? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files. Use this if you already have the published app: it updates without losing your saves.\n\nIt uses the games already installed in this folder, takes several minutes and needs about 3 GB free. A game window will open showing the progress: do not close it.\n\nIt contains your games: it is for you only, do not share it.",
         "tiempo": "Time:", "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
         "falta_data": "Pick the folder that holds your games (Yugi, Kaiba and/or Joey)", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
         "voz_ok": "recognised: ", "ver_log": "Show log ▸", "ocultar_log": "Hide log ▾",
@@ -1944,7 +2181,8 @@ def ventana():
             pass
     def iniciar_android():
         from tkinter import messagebox
-        if not messagebox.askokcancel("Launcher", t("and_q")):
+        completo = messagebox.askyesnocancel("Launcher", t("and_q"))
+        if completo is None:
             return
         estado["android"] = True
         estado["hechas"] = set(); estado["actual"] = 0; estado["fallo"] = None; pintar_etapas()
@@ -1956,7 +2194,7 @@ def ventana():
         s = carpeta_salida()
         def hilo():
             try:
-                ok = crear_android(s, log, prog)
+                ok = crear_android(s, log, prog, completo)
             except Exception as e:
                 log("ERROR: %s" % e); ok = False
             cola.put(("fin", ok, time.monotonic()))

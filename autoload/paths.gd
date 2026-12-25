@@ -57,6 +57,9 @@ func _resolve_data_dir() -> String:
 	# A full private APK mounts its embedded assets and first preserves the pack
 	# in app storage. Later engine-only APKs mount that same persistent copy.
 	if FileAccess.file_exists("res://bundled_data.pck") and ProjectSettings.load_resource_pack("res://bundled_data.pck", false):
+		# APK personal del launcher: los juegos se leen del propio APK, sin copiarlos (seria el doble de espacio).
+		if FileAccess.file_exists("res://bundled_data.completo"):
+			return "res://data"
 		content_pack_persistent = preserve_embedded_content_pack() if OS.has_feature("android") else false
 		if OS.has_feature("android") and not content_pack_persistent:
 			push_warning("The game can run from this APK, but its data could not be preserved for an engine-only update.")
