@@ -7,7 +7,7 @@ extends RefCounted
 ## el tamano LOGICO del original (set_size_override): el resto del port no nota la diferencia,
 ## solo se ve con mas detalle porque la ventana se dibuja a su resolucion real.
 ##
-## Carpeta HD (por orden): --hd=RUTA, [hd] dir= en PoC Data/hd.cfg, PoC Data/hd.
+## Carpeta HD (por orden): --hd=RUTA, [hd] dir= en PoC Data/hd.cfg, junto al juego, PoC Data/hd.
 ##   interfaz_hd/j/...      graficos de Joey (misma ruta que j\ del Data.dat)
 ##   interfaz_hd/cursor/... cursores
 ##   cartas_hd/<arte>.png   cartas grandes; tambien se usan reducidas en el campo (decision de
@@ -52,6 +52,13 @@ static func setup(storage_dir: String) -> void:
 			root = str(config.get_value("hd", "dir", ""))
 			enabled = bool(config.get_value("hd", "enabled", true))
 			all_screens = bool(config.get_value("hd", "todo", false))
+	# La carpeta anotada puede ya no existir (instalacion movida o copiada a otro disco): se usa la que
+	# esta junto al juego, sin preguntar.
+	if Paths.cmdline_value("hd") == "" and not ready and (root == "" or not DirAccess.dir_exists_absolute(root.path_join("interfaz_hd"))):
+		for candidate: String in [storage_dir.get_base_dir(), storage_dir.path_join("hd")]:
+			if DirAccess.dir_exists_absolute(candidate.path_join("interfaz_hd")):
+				root = candidate
+				break
 	if root == "":
 		root = storage_dir.path_join("hd")
 	if Paths.cmdline_value("hd") == "off":
@@ -77,6 +84,11 @@ static func _title(text: String) -> void:
 ## Archivos HD encontrados (para mostrarlo en MAS OPCIONES).
 static func count() -> int:
 	return _index.size()
+
+
+## Falta la carpeta HD: solo entonces MAS OPCIONES muestra el boton para elegirla.
+static func missing() -> bool:
+	return enabled and not ready and (root == "" or _index.is_empty())
 
 
 ## Carpeta HD configurada (aunque no exista).

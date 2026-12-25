@@ -520,7 +520,7 @@ func _relang() -> void:
 func _tab(name_key: String) -> VBoxContainer:
 	var tab := VBoxContainer.new()
 	tab.name = _t(name_key)
-	tab.add_theme_constant_override("separation", 10)
+	tab.add_theme_constant_override("separation", 10 if _mobile() else 6)   # en PC caben todas sin deslizar
 	return tab
 
 
@@ -606,7 +606,9 @@ func _video_tab() -> VBoxContainer:
 		func(v: String) -> void:
 			_save_opt("quality", v)
 			HdLayer.set_enabled(v == "hd")))
-	if not HdLayer.ready and not _mobile():
+	if not HdLayer._scanned:
+		HdLayer.setup(Paths.storage_dir)
+	if HdLayer.missing() and not _mobile():   # el launcher ya la deja puesta: solo si no aparece
 		_hd_rows(tab)
 	_row(tab, "cards", _choice(["default", "classic"], [_t("cards_default"), _t("cards_classic")], str(get_value("cards", "default")),
 		func(v: String) -> void:
@@ -639,8 +641,6 @@ func _window_rows(tab: VBoxContainer, window: Window, mode: String) -> void:
 
 ## Carpeta HD: muestra la actual y cuantos archivos encontro; el boton abre el selector de carpetas.
 func _hd_rows(tab: VBoxContainer) -> void:
-	if not HdLayer._scanned:
-		HdLayer.setup(Paths.storage_dir)
 	var pick := Button.new()
 	pick.text = _t("hdpick")
 	_style(pick)
