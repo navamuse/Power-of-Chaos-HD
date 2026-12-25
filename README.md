@@ -1,6 +1,6 @@
 # Yu-Gi-Oh! Power of Chaos HD
 
-**English** · [Español](#español)
+**English** · [Español](https://github.com/navamuse/Power-of-Chaos-HD#espa%C3%B1ol)
 
 *Yugi the Destiny*, *Kaiba the Revenge* and *Joey the Passion* in HD, in a single exe with a game selector.
 Built on [Shinigamy19's Power of Chaos port](https://github.com/Shinigamy19/power-of-chaos-port) (MIT license), which carries the original duel engine, AI and card effects.
@@ -20,7 +20,7 @@ Built on [Shinigamy19's Power of Chaos port](https://github.com/Shinigamy19/powe
 
 ### How to play
 You need **your own copies** of the games.
-1. Download the Windows zip or the Linux tar.gz from [Releases](../../releases).
+1. Download the Windows zip or the Linux tar.gz from [Releases](https://github.com/navamuse/Power-of-Chaos-HD/releases).
 2. Put your games in one folder (each in its own subfolder, with its exe, `Data.dat` and `Voice.dat`).
 3. Run `Power of Chaos HD Launcher.exe`, choose the games folder and where to install, and press **INSTALL** (about an hour for all 3 games on an RTX 2060, more on slower cards; about 9 GB). HD steps can be unticked to play with the original graphics right away.
 4. Play with `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
@@ -32,8 +32,8 @@ You need **your own copies** of the games.
 **Updating:** close the game, open the new launcher, choose the same install folder and press **UPDATE**. It replaces the game and rebuilds only the images that changed; the old ones are deleted at the end and your saves are kept.
 
 ### Credits and license
-- Original port: Copyright (c) 2026 Shinigamy19, MIT license (see [`LICENSE`](LICENSE)). Its original README: [`README_SHINIGAMY19.md`](README_SHINIGAMY19.md).
-- HD layer, launcher and changes: navamuse, made with the help of AI. Technical notes: [`README_JOEY_HD.md`](README_JOEY_HD.md).
+- Original port: Copyright (c) 2026 Shinigamy19, MIT license (see [`LICENSE`](https://github.com/navamuse/Power-of-Chaos-HD/blob/main/LICENSE)). Its original README: [`README_SHINIGAMY19.md`](https://github.com/navamuse/Power-of-Chaos-HD/blob/main/README_SHINIGAMY19.md).
+- HD layer, launcher and changes: navamuse, made with the help of AI. Technical notes: [`README_JOEY_HD.md`](https://github.com/navamuse/Power-of-Chaos-HD/blob/main/README_JOEY_HD.md).
 - HD upscaling: [Real-CUGAN](https://github.com/nihui/realcugan-ncnn-vulkan) by nihui (MIT) and [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) by xinntao (BSD-3-Clause), downloaded by the launcher from their official releases; very small images use [xBRZ](https://sourceforge.net/projects/xbrz/) by Zenju (GPL v3, source in `tools/launcher/xbrz`).
 - Crimson Text font: SIL Open Font License 1.1.
 - This repository contains **no** data from the original games (images, voices, music, text, executables or the official fonts).
@@ -61,7 +61,7 @@ Hecho sobre el [port de Power of Chaos de Shinigamy19](https://github.com/Shinig
 
 ### Cómo jugar
 Necesitas **tus propias copias** de los juegos.
-1. Descarga el zip de Windows o el tar.gz de Linux desde [Releases](../../releases).
+1. Descarga el zip de Windows o el tar.gz de Linux desde [Releases](https://github.com/navamuse/Power-of-Chaos-HD/releases).
 2. Pon tus juegos en una carpeta (cada uno en su subcarpeta, con su exe, `Data.dat` y `Voice.dat`).
 3. Abre `Power of Chaos HD Launcher.exe`, elige la carpeta de los juegos y dónde instalar, y pulsa **INSTALAR** (cerca de una hora con los 3 juegos en una RTX 2060, más con tarjetas más lentas; unos 9 GB). Puedes desmarcar lo de HD para jugar al tiro con los gráficos originales.
 4. Juega con `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
@@ -73,8 +73,8 @@ Necesitas **tus propias copias** de los juegos.
 **Actualizar:** cierra el juego, abre el launcher nuevo, elige la misma carpeta de instalación y pulsa **ACTUALIZAR**. Cambia el juego y rehace solo las imágenes que cambiaron; las viejas se borran al terminar y tus partidas no se tocan.
 
 ### Créditos y licencia
-- Port original: Copyright (c) 2026 Shinigamy19, licencia MIT (ver [`LICENSE`](LICENSE)). Su README original: [`README_SHINIGAMY19.md`](README_SHINIGAMY19.md).
-- Capa HD, launcher y cambios: navamuse, con ayuda de IA. Notas técnicas: [`README_JOEY_HD.md`](README_JOEY_HD.md).
+- Port original: Copyright (c) 2026 Shinigamy19, licencia MIT (ver [`LICENSE`](https://github.com/navamuse/Power-of-Chaos-HD/blob/main/LICENSE)). Su README original: [`README_SHINIGAMY19.md`](https://github.com/navamuse/Power-of-Chaos-HD/blob/main/README_SHINIGAMY19.md).
+- Capa HD, launcher y cambios: navamuse, con ayuda de IA. Notas técnicas: [`README_JOEY_HD.md`](https://github.com/navamuse/Power-of-Chaos-HD/blob/main/README_JOEY_HD.md).
 - Escalado HD: [Real-CUGAN](https://github.com/nihui/realcugan-ncnn-vulkan) de nihui (MIT) y [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) de xinntao (BSD-3-Clause), que el launcher baja de sus páginas oficiales; las imágenes muy pequeñas usan [xBRZ](https://sourceforge.net/projects/xbrz/) de Zenju (GPL v3, código en `tools/launcher/xbrz`).
 - Fuente Crimson Text: SIL Open Font License 1.1.
 - Este repositorio **no** contiene datos de los juegos originales (imágenes, voces, música, texto, ejecutables ni las fuentes oficiales).
