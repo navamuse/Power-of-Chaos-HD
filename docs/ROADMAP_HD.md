@@ -16,6 +16,8 @@
 - [ ] Tope de memoria (Game.VIDEO_LIMIT_MB = 300): al cambiar de pantalla suelta las imagenes sin uso. Probado aqui con los 3 juegos (143 MB > 66 MB tras el recorrido, capturas sin huecos); falta el usuario.
 - [ ] 24-12, 21:22, el usuario: durante el bajon TODO el PC queda a ~5 FPS y se arregla al cerrar el juego con Alt+F4. Apunta a la tarjeta grafica saturada. Causa sin encontrar; revisado sin hallazgos: materiales y shaders por cuadro, lecturas de textura, disco, raton.
 - [ ] autoload/fps_guard.gd (se queda): si un duelo que iba bien cae de 20 FPS por 2 s, prueba 30 FPS > sin Expandida > graficos originales, anota cual sirvio y el estado de la tarjeta (nvidia-smi) en diagnostico_fps.txt, y restaura al salir del duelo. Probado solo con bajones simulados. Ventana en segundo plano: tope de 30 FPS.
+- [x] Medido aqui (24-12): 12 duelos seguidos de los 3 juegos sin cerrar, 14 min. RAM del proceso 1029 MB > 1402 MB en los primeros duelos y luego plana (aqui la RAM incluye la memoria de video, no hay tarjeta); video maximo 296 MB. Sin fuga en ese recorrido.
+- [ ] lag_probe.gd escribe tambien PoC Data/consumo.txt cada 30 s (RAM y video del juego, memoria y uso total de la tarjeta). Es temporal: se va con lag_probe.gd.
 - [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
 - [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
 

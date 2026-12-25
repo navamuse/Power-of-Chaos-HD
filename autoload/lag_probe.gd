@@ -34,11 +34,71 @@ func _ready() -> void:
 	add_child(last)
 
 
+## PoC Data/consumo.txt: cada 30 segundos, lo que gasta el juego y lo que tiene ocupada la tarjeta en
+## total (los demas programas incluidos). Se pregunta en un hilo para no frenar el duelo.
+const EVERY := 30.0
+var _clock := 25.0
+var _use: FileAccess
+var _asking := false
+var _peak := {"ram": 0, "video": 0}
+
+func _consumption(delta: float) -> void:
+	_clock += delta
+	if _clock < EVERY or _asking: return
+	_clock = 0.0
+	_asking = true
+	var screen := "-"
+	if is_instance_valid(Game._screen) and Game._screen.get_script() != null:
+		screen = str(Game._screen.get_script().resource_path).get_file().get_basename()
+	var info := {"t": Time.get_ticks_msec() / 1000.0, "fps": Engine.get_frames_per_second(), "where": Game.current_game + "/" + screen,
+			"video": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), "free": int(OS.get_memory_info().get("free", 0) / 1048576),
+			"nvidia": RenderingServer.get_video_adapter_name().containsn("nvidia")}
+	WorkerThreadPool.add_task(func() -> void:
+		info["ram"] = _process_ram()
+		var out := []
+		if info["nvidia"] and OS.execute("nvidia-smi", ["--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"], out) == 0:
+			info["card"] = str(out[0]).strip_edges().split("\n")[0].split(",")
+		_write_use.call_deferred(info))
+
+
+## RAM de este proceso en MB (0 si no se pudo leer).
+static func _process_ram() -> int:
+	if OS.get_name() == "Windows":
+		var out := []
+		if OS.execute("tasklist", ["/FI", "PID eq %d" % OS.get_process_id(), "/FO", "CSV", "/NH"], out) != 0 or out.is_empty(): return 0
+		# "nombre","pid","sesion","n","812.345 KB": los separadores cambian con el idioma.
+		var digits := ""
+		for c in str(out[0]).strip_edges().trim_suffix("\"").get_slice(",\"", 4):
+			if c >= "0" and c <= "9": digits += c
+		return int(digits) / 1024
+	var lines := []
+	if OS.execute("ps", ["-o", "rss=", "-p", str(OS.get_process_id())], lines) == 0 and not lines.is_empty(): return int(str(lines[0]).strip_edges()) / 1024
+	return 0
+
+
+func _write_use(info: Dictionary) -> void:
+	_asking = false
+	if _use == null:
+		_use = FileAccess.open(Paths.storage_dir.path_join("consumo.txt"), FileAccess.WRITE)
+		if _use == null: return
+		_use.store_line("Cada 30 s. ram_juego y video_juego: solo Power of Chaos HD. tarjeta: memoria ocupada por TODOS los programas.")
+	_peak["ram"] = maxi(_peak["ram"], info["ram"])
+	_peak["video"] = maxi(_peak["video"], info["video"])
+	var card := ""
+	if info.has("card") and info["card"].size() >= 4:
+		var c: PackedStringArray = info["card"]
+		card = "  tarjeta=%s de %s MB  uso=%s%%  grados=%s" % [c[0].strip_edges(), c[1].strip_edges(), c[2].strip_edges(), c[3].strip_edges()]
+	_use.store_line("%7.1fs  %-28s %3d FPS  ram_juego=%d MB  video_juego=%d MB%s  ram_libre=%d MB  (maximos: ram %d, video %d)" % [info["t"], info["where"],
+			info["fps"], info["ram"], info["video"], card, info["free"], _peak["ram"], _peak["video"]])
+	_use.flush()
+
+
 func _frame_end() -> void:
 	_script_ms = (Time.get_ticks_usec() - _start) / 1000.0
 
 
 func _process(delta: float) -> void:
+	_consumption(delta / maxf(Engine.time_scale, 0.001))
 	if _busy or _runs >= 4 or FpsGuard.busy or FpsGuard.runs == 0 or FpsGuard.last_fix != "": return
 	var screen: Node = Game._screen
 	if screen == null or not is_instance_valid(screen) or screen == _done_for or not "_visual" in screen \
