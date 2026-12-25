@@ -14,6 +14,8 @@
 - [ ] rendimiento.txt del usuario: Yugi a 144 FPS; Joey a 11 FPS fijos (89 ms) desde los 20 s de duelo, en cualquier momento y con pocos dibujos. No se reproduce aqui (ni con su ruta Yugi > selector > Joey, ni con cartas clasicas); el codigo solo gasta 2-5 ms. Aqui no se crean sombreadores por cuadro.
 - [ ] Sospecha (24-12, 21:04): el usuario tenia Grounded 2 abierto. RAM libre 1,3-2,1 GB con el bajon, unos 8 GB sin el (Joey 6 min a 140-144 FPS, entrando directo). Falta: Yugi > selector > Joey con Grounded 2 cerrado.
 - [ ] Tope de memoria (Game.VIDEO_LIMIT_MB = 300): al cambiar de pantalla suelta las imagenes sin uso. Probado aqui con los 3 juegos (143 MB > 66 MB tras el recorrido, capturas sin huecos); falta el usuario.
+- [ ] 24-12, 21:22, el usuario: durante el bajon TODO el PC queda a ~5 FPS y se arregla al cerrar el juego con Alt+F4. Apunta a la tarjeta grafica saturada. Causa sin encontrar; revisado sin hallazgos: materiales y shaders por cuadro, lecturas de textura, disco, raton.
+- [ ] autoload/fps_guard.gd (se queda): si un duelo que iba bien cae de 20 FPS por 2 s, prueba 30 FPS > sin Expandida > graficos originales, anota cual sirvio y el estado de la tarjeta (nvidia-smi) en diagnostico_fps.txt, y restaura al salir del duelo. Probado solo con bajones simulados. Ventana en segundo plano: tope de 30 FPS.
 - [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
 - [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
 

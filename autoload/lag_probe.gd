@@ -14,7 +14,6 @@ var _busy := false
 var _done_for: Node = null
 var _start := 0
 var _script_ms := 0.0
-var _file: FileAccess
 var _runs := 0
 
 
@@ -40,7 +39,7 @@ func _frame_end() -> void:
 
 
 func _process(delta: float) -> void:
-	if _busy or _runs >= 4: return
+	if _busy or _runs >= 4 or FpsGuard.busy or FpsGuard.runs == 0 or FpsGuard.last_fix != "": return
 	var screen: Node = Game._screen
 	if screen == null or not is_instance_valid(screen) or screen == _done_for or not "_visual" in screen \
 			or screen._visual == null or PortOptions.panel_open() or not DisplayServer.window_is_focused():
@@ -55,11 +54,7 @@ func _process(delta: float) -> void:
 
 
 func _line(text: String) -> void:
-	if _file == null:
-		_file = FileAccess.open(Paths.storage_dir.path_join("diagnostico_fps.txt"), FileAccess.WRITE)
-	if _file != null:
-		_file.store_line(text)
-		_file.flush()
+	FpsGuard._line(text)
 
 
 func _measure(tag: String) -> float:

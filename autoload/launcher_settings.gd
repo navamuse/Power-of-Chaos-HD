@@ -36,7 +36,8 @@ func reload_preferences() -> void:
 func save_preferences() -> void:
 	var config := ConfigFile.new()
 	config.load(Paths.settings_path())
-	config.set_value("launcher", "aspect", aspect)
+	# El formato que puso la proteccion contra bajones es solo para esta sesion.
+	config.set_value("launcher", "aspect", guard_aspect if guard_aspect != "" and aspect == "original" else aspect)
 	config.set_value("launcher", "fps", frame_rate)
 	config.set_value("launcher", "simulation_speed", simulation_speed)
 	config.set_value("launcher", "fast_play", fast_play)
@@ -88,9 +89,25 @@ var _cmdline_max_fps := Engine.max_fps
 func _cmdline_timing() -> bool:
 	return _cmdline_max_fps > 0
 
+## Tope extra: el de la proteccion contra bajones (0 = ninguno) y 30 FPS con la ventana en segundo plano.
+var guard_fps := 0
+var guard_aspect := ""
+var _in_background := false
+
+func fps_cap() -> int:
+	var cap := monitor_fps_cap() if frame_rate == 0 else frame_rate
+	for limit: int in [guard_fps, 30 if _in_background else 0]:
+		if limit > 0: cap = limit if cap <= 0 else mini(cap, limit)
+	return cap
+
+func _notification(what: int) -> void:
+	if OS.has_feature("mobile") or not what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_OUT]: return
+	_in_background = what == NOTIFICATION_APPLICATION_FOCUS_OUT
+	if is_node_ready() and not _cmdline_timing() and DisplayServer.get_name() != "headless": Engine.max_fps = fps_cap()
+
 func apply_timing() -> void:
 	if _cmdline_timing(): return
-	Engine.max_fps = monitor_fps_cap() if frame_rate == 0 else frame_rate
+	Engine.max_fps = fps_cap()
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if frame_rate == 0 else DisplayServer.VSYNC_DISABLED)
 
@@ -99,4 +116,4 @@ func _process(delta: float) -> void:
 	_refresh_clock += delta
 	if _refresh_clock >= 1.0:
 		_refresh_clock = 0.0
-		if frame_rate == 0 and not _cmdline_timing(): Engine.max_fps = monitor_fps_cap()
+		if frame_rate == 0 and not _cmdline_timing(): Engine.max_fps = fps_cap()
