@@ -19,6 +19,9 @@
 - [x] Medido aqui (24-12): 12 duelos seguidos de los 3 juegos sin cerrar, 14 min. RAM del proceso 1029 MB > 1402 MB en los primeros duelos y luego plana (aqui la RAM incluye la memoria de video, no hay tarjeta); video maximo 296 MB. Sin fuga en ese recorrido.
 - [ ] lag_probe.gd escribe tambien PoC Data/consumo.txt cada 30 s (RAM y video del juego, memoria y uso total de la tarjeta). Es temporal: se va con lag_probe.gd.
 - [ ] 24-12, 21:59, el usuario: con el bajon tenia abiertos Grounded 2 y tambien Brave. Pedido: consumo.txt con todo cerrado y otro con los dos abiertos.
+- [ ] 60 FPS de fabrica en PC (quien ya guardo otro valor lo conserva); vsync tambien con topes hasta la frecuencia del monitor. Falta el usuario.
+- [ ] Cambiar cartas, calidad, nombres o idioma ya no congela: Assets.refresh_textures salta lo que no cambia y reparte el resto (peor cuadro de unos 200 a 58 ms aqui). Los 0,7 s de su registro eran eso (unas 400 imagenes), no abrir el panel. Falta el usuario.
+- [x] Corregido: el cierre fallaba tras un duelo en la version de las 21:53 (tarea de WorkerThreadPool sin esperar en el medidor). Ahora FpsGuard.ask usa hilos que se esperan; 18 cierres limpios. NO usar add_task sin esperar.
 - [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
 - [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
 

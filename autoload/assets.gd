@@ -45,6 +45,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	set_process(false)
 	reindex()
 
 
@@ -282,9 +284,32 @@ func release_unused() -> int:
 
 ## MAS OPCIONES en tiempo real: vuelve a preparar cada textura ya cargada EN SU SITIO (la misma
 ## textura que usa la pantalla), asi HD/original, cartas clasicas, nombres e idioma cambian al momento.
+## Se salta las que no cambian y reparte el resto en varios cuadros: hacerlo todo de golpe congelaba
+## el juego (0,7 s con las imagenes de dos juegos cargadas).
+const REFRESH_BUDGET_US := 5000
+var _refresh_queue: Array = []
+
 func refresh_textures() -> void:
-	for path: String in _textures.keys():
-		_refresh(path)
+	_refresh_queue = _textures.keys()
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	var start := Time.get_ticks_usec()
+	while not _refresh_queue.is_empty() and Time.get_ticks_usec() - start < REFRESH_BUDGET_US:
+		var path: String = _refresh_queue.pop_back()
+		if _textures.has(path) and _needs_refresh(path): _refresh(path)
+	if _refresh_queue.is_empty(): set_process(false)
+
+
+func _needs_refresh(path: String) -> bool:
+	var tex: Texture2D = _textures[path]
+	if not (tex is ImageTexture): return true
+	var rel: String = _rel_of.get(path, "")
+	if rel != "":
+		var now := resolve(rel)
+		if now != "" and now != path and not _textures.has(now): return true
+	return HdLayer.source_for(_relative(path)) != str(tex.get_meta("hd_source", ""))
 
 
 func _refresh(path: String) -> void:
@@ -298,7 +323,8 @@ func _refresh(path: String) -> void:
 		var now := resolve(rel)
 		if now != "" and now != path and not _textures.has(now):
 			target = now
-	var image := HdLayer.load_base(target)
+	# La original ya esta en memoria si la textura era HD: no hace falta leerla del disco otra vez.
+	var image: Image = tex.get_meta("base_image") if target == path and tex.has_meta("base_image") else HdLayer.load_base(target)
 	if image == null:
 		return
 	if target != path:
@@ -314,6 +340,7 @@ func _refresh(path: String) -> void:
 	tex.set_image(image)
 	tex.set_size_override(image.get_size())
 	tex.remove_meta("hd")
+	tex.remove_meta("hd_source")
 	tex.remove_meta("base_image")
 	if is_keyed:
 		tex.set_meta("keyed_alpha", true)

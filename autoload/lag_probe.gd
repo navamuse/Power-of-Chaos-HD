@@ -53,12 +53,17 @@ func _consumption(delta: float) -> void:
 	var info := {"t": Time.get_ticks_msec() / 1000.0, "fps": Engine.get_frames_per_second(), "where": Game.current_game + "/" + screen,
 			"video": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576), "free": int(OS.get_memory_info().get("free", 0) / 1048576),
 			"nvidia": RenderingServer.get_video_adapter_name().containsn("nvidia")}
-	WorkerThreadPool.add_task(func() -> void:
-		info["ram"] = _process_ram()
-		var out := []
-		if info["nvidia"] and OS.execute("nvidia-smi", ["--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"], out) == 0:
-			info["card"] = str(out[0]).strip_edges().split("\n")[0].split(",")
-		_write_use.call_deferred(info))
+	FpsGuard.ask(_ask_use.bind(info["nvidia"]), func(answer: Dictionary) -> void:
+		info.merge(answer)
+		_write_use(info))
+
+
+static func _ask_use(nvidia: bool) -> Dictionary:
+	var answer := {"ram": _process_ram()}
+	var out := []
+	if nvidia and OS.execute("nvidia-smi", ["--query-gpu=memory.used,memory.total,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"], out) == 0:
+		answer["card"] = str(out[0]).strip_edges().split("\n")[0].split(",")
+	return answer
 
 
 ## RAM de este proceso en MB (0 si no se pudo leer).

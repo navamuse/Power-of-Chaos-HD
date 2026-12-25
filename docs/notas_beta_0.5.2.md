@@ -22,6 +22,9 @@
 **Fixed**
 - Changing the language in MORE OPTIONS froze the title screen (all 3 games).
 - Editions of the games without the `deck_y.txt` file: the starting deck is now read from your own game exe.
+- The PC version now starts at 60 FPS, which is lighter on the graphics card. Your saved choice is kept, and you can raise it in MORE OPTIONS > VIDEO.
+- Changing cards, quality, card names or language in MORE OPTIONS no longer freezes the game for a moment.
+- If a duel suddenly becomes very slow, the game lightens its graphics until you leave that duel. In the background it runs at 30 FPS.
 - The game now drops images it no longer uses when changing screens, so memory does not pile up.
 - Editions that are not supported yet are detected in seconds, before upscaling anything, and a small report file is created.
 
@@ -52,6 +55,9 @@ You need your own copies of the original games. No game files are included.
 **Arreglado**
 - Cambiar el idioma en MÁS OPCIONES congelaba la pantalla del título (los 3 juegos).
 - Ediciones de los juegos sin el archivo `deck_y.txt`: el mazo inicial ahora se lee del exe de tu propio juego.
+- En PC el juego viene a 60 FPS, más liviano para la tarjeta gráfica. Si ya habías elegido otro valor, se conserva; se cambia en MÁS OPCIONES > IMAGEN.
+- Cambiar cartas, calidad, nombres o idioma en MÁS OPCIONES ya no congela el juego un momento.
+- Si un duelo se pone muy lento de golpe, el juego aligera los gráficos hasta que sales de ese duelo. En segundo plano corre a 30 FPS.
 - El juego suelta las imágenes que ya no usa al cambiar de pantalla, para que la memoria no se acumule.
 - Las ediciones que aún no son compatibles se detectan en segundos, antes de escalar nada, y se crea un pequeño archivo de diagnóstico.
 

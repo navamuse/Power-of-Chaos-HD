@@ -44,6 +44,7 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var real := (now - _last) / 1000000.0
 	_last = now
+	if not _jobs.is_empty(): _collect()
 	if busy: return
 	# Al salir del duelo aligerado vuelve la calidad; a la tercera vez se queda asi.
 	if not _undo.is_empty() and Game._screen != _undo[0] and runs < MAX_RUNS: _restore(_undo[1], _undo[2])
@@ -71,15 +72,40 @@ func _line(text: String) -> void:
 		_file.flush()
 
 
-## Estado de la tarjeta segun el controlador de NVIDIA (nvidia-smi viene con el). En un hilo: no frena.
+## Preguntas a otros programas, en un hilo propio que siempre se espera: una tarea suelta de
+## WorkerThreadPool sin esperar corrompia la memoria al cerrar el juego.
+var _jobs: Array = []   # [hilo, a quien avisar]
+
+func ask(work: Callable, done: Callable) -> void:
+	var thread := Thread.new()
+	if thread.start(work, Thread.PRIORITY_LOW) == OK: _jobs.append([thread, done])
+
+
+func _collect() -> void:
+	for i in range(_jobs.size() - 1, -1, -1):
+		if _jobs[i][0].is_alive(): continue
+		var job: Array = _jobs[i]
+		_jobs.remove_at(i)
+		job[1].call(job[0].wait_to_finish())
+
+
+func _exit_tree() -> void:
+	for job: Array in _jobs: job[0].wait_to_finish()
+	_jobs.clear()
+
+
+## Estado de la tarjeta segun el controlador de NVIDIA (nvidia-smi viene con el).
 func _card(when: String) -> void:
 	if OS.get_name() != "Windows" or not RenderingServer.get_video_adapter_name().containsn("nvidia"): return
-	WorkerThreadPool.add_task(func() -> void:
-		var out := []
-		var code := OS.execute("nvidia-smi", ["--query-gpu=memory.used,memory.total,utilization.gpu,clocks.gr,clocks.mem,temperature.gpu,pstate",
-				"--format=csv,noheader"], out)
-		var value := str(out[0]).strip_edges() if code == 0 and not out.is_empty() else "sin datos (%d)" % code
-		_line.call_deferred("tarjeta %s: memoria usada, total, uso, reloj, reloj memoria, grados, estado = %s" % [when, value]))
+	ask(_smi, func(value: String) -> void:
+		_line("tarjeta %s: memoria usada, total, uso, reloj, reloj memoria, grados, estado = %s" % [when, value]))
+
+
+static func _smi() -> String:
+	var out := []
+	var code := OS.execute("nvidia-smi", ["--query-gpu=memory.used,memory.total,utilization.gpu,clocks.gr,clocks.mem,temperature.gpu,pstate",
+			"--format=csv,noheader"], out)
+	return str(out[0]).strip_edges() if code == 0 and not out.is_empty() else "sin datos (%d)" % code
 
 
 ## Milisegundos por cuadro (mediana) despues de dejar que el cambio haga efecto.

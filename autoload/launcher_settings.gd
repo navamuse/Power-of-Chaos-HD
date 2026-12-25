@@ -4,7 +4,10 @@ const ASPECTS := ["stretch", "original", "overlay"]
 const FRAME_RATES := [30, 60, 90, 120, 144, 240, 0] # 0: frecuencia del monitor actual.
 const FULLSCREEN_MODES := [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 var aspect := "stretch"
-var frame_rate := 0
+## De fabrica 60 en PC: la tarjeta trabaja bastante menos que a 144 (24-12-2026). Quien ya eligio otro
+## valor lo conserva. En el telefono manda la pantalla.
+var default_fps := 0 if OS.has_feature("mobile") else 60
+var frame_rate := default_fps
 var simulation_speed := 1.0
 var fast_play := false
 var improved_card_texts := false
@@ -22,8 +25,8 @@ func reload_preferences() -> void:
 	# "stretch" ya no estira: centra el juego y decora los costados (pedido 24-12-2026).
 	aspect = str(config.get_value("launcher", "aspect", "stretch"))
 	if aspect not in ASPECTS: aspect = "stretch"
-	frame_rate = int(config.get_value("launcher", "fps", 0))
-	if frame_rate not in FRAME_RATES: frame_rate = 0
+	frame_rate = int(config.get_value("launcher", "fps", default_fps))
+	if frame_rate not in FRAME_RATES: frame_rate = default_fps
 	simulation_speed = float(config.get_value("launcher", "simulation_speed", 1.0))
 	if simulation_speed not in [1.0, 2.0]: simulation_speed = 1.0
 	fast_play = bool(config.get_value("launcher", "fast_play", false))
@@ -109,7 +112,7 @@ func apply_timing() -> void:
 	if _cmdline_timing(): return
 	Engine.max_fps = fps_cap()
 	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if frame_rate == 0 else DisplayServer.VSYNC_DISABLED)
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if frame_rate <= display_fps() else DisplayServer.VSYNC_DISABLED)
 
 func _process(delta: float) -> void:
 	# Cambiar de monitor tambien actualiza el limite del modo Display.

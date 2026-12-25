@@ -204,6 +204,7 @@ static func retexture(tex: ImageTexture, rel: String, base: Image, base_path := 
 	# Los sitios que leen pixeles (mascaras, fuentes de numeros) leen el original.
 	tex.set_meta("base_image", base)
 	tex.set_meta("hd", true)
+	tex.set_meta("hd_source", source)
 	_job_id += 1
 	tex.set_meta("hd_job", _job_id)
 	var cached := _cache_path(rel, source)
