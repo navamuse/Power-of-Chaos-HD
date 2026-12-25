@@ -7,7 +7,7 @@
 - New **Create for Android** button in the launcher: it builds **one APK with your games inside**, from your games. If they are not installed on your PC yet, it installs them first. Install the APK and play.
 - Touch controls, with on-screen pause and magnifier buttons in duels.
 - The APK is signed with a key made on your own PC. If you installed an earlier test app, uninstall it first (this deletes the saves on the phone).
-- You can also get the app and the games (`.pck`) as separate files, to update the published app without losing your saves.
+- You can also get the app and the games (`.pck`) as separate files, to update only the app later.
 - Both contain your games: they are for you only, do not share them.
 
 **New: voices**
@@ -52,7 +52,7 @@ You need your own copies of the original games. No game files are included.
 - Botón nuevo **Crear para Android** en el launcher: arma **un solo APK con tus juegos dentro**, a partir de tus copias. Si aún no están instalados en el PC, primero los instala. Pasas el APK al teléfono y juegas.
 - Controles táctiles, con botones de pausa y lupa en los duelos.
 - El APK se firma con una llave creada en tu propio PC. Si habías instalado una app de prueba anterior, desinstálala primero (se borran las partidas del teléfono).
-- También puedes sacar la app y los juegos (`.pck`) por separado, para actualizar la app publicada sin perder tus partidas.
+- También puedes sacar la app y los juegos (`.pck`) por separado, para actualizar después solo la app.
 - Los dos llevan tus juegos: son solo para ti, no los compartas.
 
 **Nuevo: voces**

@@ -24,7 +24,6 @@
 - [ ] Carpeta HD oculta en MAS OPCIONES salvo que falte; si la anotada en hd.cfg ya no existe usa la que esta junto al juego. Falta el usuario.
 - [ ] APK 0.6.6 (codigo 7) enviado el 24-12 a las 22:45 con todo lo de hoy; falta que el usuario lo pruebe. Rehacerlo al quitar lag_probe.gd.
 - [ ] Crear para Android > SI: un APK con los juegos dentro (launcher.py apk_completo: assets/bundled_data.pck sin comprimir + firma v2 en Python con una llave por PC, PoC Data/llave_android.json). Verificado con apksigner; falta el telefono del usuario. La app 0.6.7 lee los juegos del propio APK si existe assets/bundled_data.completo.
-- [ ] Al publicar: APK_URL de launcher.py debe apuntar a la version nueva, y PowerOfChaosHD.apk tiene que estar en esa release (el launcher de GitHub lo baja de ahi).
 - [ ] Launcher: boton "Agregar voces" (PoC Data/voces, la misma carpeta que usa el juego; va tambien al APK) y launcher en ingles la primera vez. El idioma de textos se toma del juego instalado. Falta el usuario.
 - [ ] "Crear para Android" sin el juego instalado: instala y sigue solo con el APK. Mientras trabaja solo queda Cancelar (JUGAR y Borrar herramientas apagados). Falta el usuario.
 - [ ] 24-12, 23:00: en el PC del usuario "Agregar voces" funciono (Kaiba y Yugi en ingles) y la creacion del APK arranco; falta que confirme el final y el telefono.
@@ -37,9 +36,9 @@ Antes, que el usuario confirme:
 - [ ] Boton "Crear para Android" en Windows.
 - [ ] Cambio de idioma en PC sin que se congele el titulo.
 Para subirla:
+- NO hay que subir ningun APK: GitHub arma la app sin juegos (tools/armar_apk_base.sh) y va dentro del launcher, que le pone los juegos y la firma con la llave de cada PC. NUNCA subir un APK con juegos ni un .pck del telefono.
 - [ ] Listo en el codigo (24-12, 23:15): sin medidor, registro del launcher en ingles, APK 0.5.2-beta (codigo 9).
 - [ ] El usuario corre Actions > Build release > Run workflow con la etiqueta v0.5.2-beta. Deja un borrador.
-- [ ] Agregar a mano PowerOfChaosHD.apk al borrador: GitHub no lo arma, porque se firma con la llave privada. NUNCA subir la llave ni un .pck del telefono.
 - [ ] Claude revisa el borrador; el usuario lo publica.
 
 ### ANDROID (prioridad del usuario desde el 24-12)

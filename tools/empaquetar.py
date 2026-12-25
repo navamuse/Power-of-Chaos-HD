@@ -79,7 +79,7 @@ def main():
             shutil.copyfile(s, d)
     for f in os.listdir(build):
         shutil.copyfile(os.path.join(build, f), os.path.join(dest, "juego", f))
-    apk = os.path.join(RAIZ, "build", "android", "PowerOfChaosHD.apk")   # opcional: se firma aparte
+    apk = os.path.join(RAIZ, "build", "android", "PowerOfChaosHD.apk")   # opcional: tools/armar_apk_base.sh
     if os.path.isfile(apk):
         os.makedirs(os.path.join(dest, "android"))
         shutil.copyfile(apk, os.path.join(dest, "android", "PowerOfChaosHD.apk"))

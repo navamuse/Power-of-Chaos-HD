@@ -37,7 +37,7 @@ jobs:
           curl -fsSL -o t.tpz "${B}_export_templates.tpz"
           D="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATES}"
           mkdir -p "$D"
-          unzip -q -j t.tpz 'templates/windows_*x86_64*' 'templates/linux_*x86_64*' templates/version.txt -d "$D"
+          unzip -q -j t.tpz 'templates/windows_*x86_64*' 'templates/linux_*x86_64*' 'templates/android_*.apk' templates/version.txt -d "$D"
           cat "$D/version.txt"
           rm g.zip t.tpz
       - name: Export the game and assemble the package
@@ -46,8 +46,10 @@ jobs:
           G="$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
           chmod +x "$G"
           "$G" --headless --path . --import || true
+          # Android app without games; the launcher adds the player's own games and signs it on their PC.
+          bash tools/armar_apk_base.sh "$G"
           python3 tools/empaquetar.py --godot "$G" ${{ matrix.os == 'linux' && '--linux' || '' }}
-          ls -la "dist/Power of Chaos HD/juego"
+          ls -la "dist/Power of Chaos HD/juego" "dist/Power of Chaos HD/android"
       - uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.os }}

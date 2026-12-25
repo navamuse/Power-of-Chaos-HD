@@ -1,0 +1,30 @@
+name: Android base
+
+# Checks that the Android app without games can be built here (the release build uses the same script).
+# Publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/armar_apk_base.sh", "export_presets.cfg", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify the app without games
+        run: |
+          set -euo pipefail
+          B="https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable"
+          curl -fsSL -o g.zip "${B}_linux.x86_64.zip" && unzip -q g.zip -d "$RUNNER_TEMP/godot"
+          curl -fsSL -o t.tpz "${B}_export_templates.tpz"
+          D="$HOME/.local/share/godot/export_templates/4.7.stable"; mkdir -p "$D"
+          unzip -q -j t.tpz 'templates/android_*.apk' templates/version.txt -d "$D"
+          rm g.zip t.tpz
+          G="$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64"; chmod +x "$G"
+          "$G" --headless --path . --import || true
+          bash tools/armar_apk_base.sh "$G"

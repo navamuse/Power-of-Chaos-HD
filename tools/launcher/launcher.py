@@ -1283,8 +1283,6 @@ def agregar_voces(salida, rutas, log=print, progreso=None):
 CARPETA_ANDROID = "Para el telefono"
 PAQUETE_ANDROID = "PowerOfChaosHD-telefono.pck"
 APK_ANDROID = "PowerOfChaosHD.apk"
-# El launcher que arma GitHub no trae el APK (se firma aparte): se baja de la misma version. Cambiar en cada una.
-APK_URL = "https://github.com/navamuse/Power-of-Chaos-HD/releases/download/v0.5.2-beta/PowerOfChaosHD.apk"
 APK_COMPLETO = "Power of Chaos HD.apk"   # con los juegos dentro; la app sin juegos es PowerOfChaosHD.apk
 LLAVE_ANDROID = "llave_android.json"   # en PoC Data: propia de cada PC; sin ella no se puede actualizar encima
 
@@ -1387,7 +1385,8 @@ def _bloque_v2(llave, digest):
 
 
 def apk_completo(apk, pck, destino, ruta_llave, progreso=None):
-    """Copia `apk` metiendo dentro el paquete de juegos (sin comprimir: la app lo lee ahi mismo) y lo firma."""
+    """Copia `apk` metiendo dentro el paquete de juegos (sin comprimir: la app lo lee ahi mismo) y lo firma.
+    Con pck=None solo cambia la firma por la de este PC (la app sola, con el .pck aparte)."""
     progreso = progreso or (lambda f: None)
     with open(apk, "rb") as fh:
         base = fh.read()
@@ -1409,14 +1408,14 @@ def apk_completo(apk, pck, destino, ruta_llave, progreso=None):
         corte = min(corte, min(f[1] for f in firma))
         if any(f[1] >= corte for f in filas):
             raise ValueError("el APK de base tiene otro orden")
-    tam = os.path.getsize(pck)
+    tam = os.path.getsize(pck) if pck else 0
     if tam + corte > 3900 * 1024 * 1024:
         raise ValueError("los juegos no caben en un solo APK")
     parte, central, hecho = destino + ".part", [f[2] for f in filas], 0
     try:
         with open(parte, "w+b") as out:
             out.write(base[:corte])
-            for nombre, origen in (("assets/bundled_data.completo", None), ("assets/bundled_data.pck", pck)):
+            for nombre, origen in ((("assets/bundled_data.completo", None), ("assets/bundled_data.pck", pck)) if pck else ()):
                 cab, nb = out.tell(), nombre.encode()
                 relleno = (-(cab + 30 + len(nb) + 6)) % 4096   # el contenido empieza en un multiplo de 4096
                 extra = struct.pack("<HHH", 0xD935, 2 + relleno, 4096) + b"\0" * relleno
@@ -1477,26 +1476,6 @@ def _es_apk(ruta):
         return False
 
 
-def apk_base(salida, log):
-    """La app sin juegos: la que viene con el launcher, o la publicada en GitHub. None si no se consigue."""
-    apk = os.path.join(AQUI, "android", APK_ANDROID)
-    if _es_apk(apk):
-        return apk
-    apk = os.path.join(salida, "PoC Data", "temp", APK_ANDROID)
-    log("Descargando la app de Android desde GitHub (unos 30 MB)...")
-    try:
-        import urllib.request
-        os.makedirs(os.path.dirname(apk), exist_ok=True)
-        with urllib.request.urlopen(APK_URL, timeout=30) as r, open(apk, "wb") as fh:
-            shutil.copyfileobj(r, fh, 1 << 20)
-        if _es_apk(apk):
-            return apk
-        log("ERROR: la descarga de la app llego incompleta")
-    except Exception as e:
-        log("ERROR: no se pudo descargar la app (%s)" % e)
-    return None
-
-
 def crear_android(salida, log=print, progreso=None, completo=True):
     """Paquete para la version de Android: lo arma el propio juego (--export-android) con los datos ya instalados.
     completo=True: un solo APK con los juegos dentro. False: el .pck y el APK por separado.
@@ -1520,10 +1499,9 @@ def crear_android(salida, log=print, progreso=None, completo=True):
     libre = shutil.disk_usage(salida).free / 1024 ** 3
     if libre < 3:
         log("ERROR: hacen falta unos 3 GB libres (hay %.1f GB)" % libre); return False
-    apk = apk_base(salida, log)
-    if apk is None and completo:
-        log("Descargala a mano (%s), ponla en la carpeta \"android\" del launcher y repite." % APK_URL)
-        return False
+    apk = os.path.join(AQUI, "android", APK_ANDROID)   # la app sin juegos: viene con el launcher
+    if not _es_apk(apk):
+        log("ERROR: a este launcher le falta android/%s: descargalo de nuevo" % APK_ANDROID); return False
     dest = os.path.join(salida, CARPETA_ANDROID)
     os.makedirs(dest, exist_ok=True)
     pck = os.path.join(dest, PAQUETE_ANDROID)
@@ -1578,9 +1556,11 @@ def crear_android(salida, log=print, progreso=None, completo=True):
         log("El APK lleva tus juegos: es solo para ti, no lo compartas.")
         progreso(1.0)
         return True
-    if apk:
-        shutil.copyfile(apk, os.path.join(dest, APK_ANDROID))
-        log("  aplicacion copiada: " + APK_ANDROID)
+    try:   # misma llave que el APK completo: se instala encima de cualquiera de los dos
+        apk_completo(apk, None, os.path.join(dest, APK_ANDROID), os.path.join(salida, "PoC Data", LLAVE_ANDROID))
+    except (OSError, ValueError, KeyError) as e:
+        log("ERROR: no se pudo crear el APK (%s). El paquete .pck quedo en la carpeta \"%s\"" % (e, CARPETA_ANDROID)); return False
+    log("  aplicacion copiada: " + APK_ANDROID)
     log("Copia al telefono los archivos de la carpeta \"%s\", instala el APK y, dentro del juego, elige el .pck." % CARPETA_ANDROID)
     log("El .pck lleva tus juegos: es solo para ti, no lo compartas.")
     progreso(1.0)
@@ -1692,7 +1672,7 @@ TXT = {
         "actualizar": "ACTUALIZAR", "prev": "Esta carpeta ya tiene el juego instalado. ACTUALIZAR pone el juego nuevo y rehace solo las imágenes que cambiaron; las viejas se borran al terminar. Tus partidas no se tocan.",
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
         "b_and": "Crear para Android", "and_ok": "Listo: copia al teléfono los archivos de la carpeta que se abrió",
-        "and_q": "¿Crear un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado. Sirve si ya usas la app publicada: así se actualiza sin perder tus partidas.\n\nSe usan los juegos ya instalados en esta carpeta, con las voces que hayas agregado. Tarda varios minutos y necesita unos 3 GB libres. Se abrirá una ventana del juego con el avance: no la cierres.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
+        "and_q": "¿Crear un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado. Sirve para actualizar después solo la app, sin copiar todo otra vez.\n\nSe usan los juegos ya instalados en esta carpeta, con las voces que hayas agregado. Tarda varios minutos y necesita unos 3 GB libres. Se abrirá una ventana del juego con el avance: no la cierres.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
         "and_q2": "El juego todavía no está instalado en esta carpeta, así que se hará todo seguido: primero se instala en HD (con los 3 juegos, cerca de una hora con una RTX 2060, y unos 12 GB libres) y después se crea lo del teléfono. Puedes dejarlo trabajando.\n\n¿Crear al final un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
         "tiempo": "Tiempo:", "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
         "falta_data": "Elige la carpeta donde están tus juegos (Yugi, Kaiba y/o Joey)", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
@@ -1716,7 +1696,7 @@ TXT = {
         "actualizar": "UPDATE", "prev": "The game is already installed in this folder. UPDATE installs the new game and rebuilds only the images that changed; the old ones are deleted at the end. Your saves are not touched.",
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
         "b_and": "Create for Android", "and_ok": "Done: copy the files in the folder that just opened to your phone",
-        "and_q": "Create a single APK with your games inside? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files. Use this if you already have the published app: it updates without losing your saves.\n\nIt uses the games already installed in this folder, with any voices you added, takes several minutes and needs about 3 GB free. A game window will open showing the progress: do not close it.\n\nIt contains your games: it is for you only, do not share it.",
+        "and_q": "Create a single APK with your games inside? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files. Handy to update only the app later, without copying everything again.\n\nIt uses the games already installed in this folder, with any voices you added, takes several minutes and needs about 3 GB free. A game window will open showing the progress: do not close it.\n\nIt contains your games: it is for you only, do not share it.",
         "and_q2": "The game is not installed in this folder yet, so everything will be done in one go: first the HD install (all 3 games: about an hour on an RTX 2060, and about 12 GB free) and then the phone files. You can leave it working.\n\nCreate a single APK with your games inside at the end? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files.\n\nIt contains your games: it is for you only, do not share it.",
         "tiempo": "Time:", "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
         "falta_data": "Pick the folder that holds your games (Yugi, Kaiba and/or Joey)", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
@@ -1755,8 +1735,6 @@ REGISTRO_EN = [
      'PoC Data ready; HD graphics in the install folder'),
     ('[revision final]',
      '[final check]'),
-    ('Descargando la app de Android desde GitHub (unos 30 MB)...',
-     'Downloading the Android app from GitHub (about 30 MB)...'),
     ('Creando el paquete para el telefono. Se abre una ventana del juego con el avance: no la cierres.',
      'Creating the package for the phone. A game window opens with the progress: do not close it.'),
     ('paquete listo: {} ({} MB, {} archivos)',
@@ -1843,14 +1821,12 @@ REGISTRO_EN = [
      'ERROR: close the game ({}) and try again'),
     ('Listo. El idioma de las voces se elige en el juego: MAS OPCIONES > SONIDO.',
      'Done. Pick the voice language in the game: MORE OPTIONS > SOUND.'),
-    ('ERROR: la descarga de la app llego incompleta',
-     'ERROR: the app download was incomplete'),
+    ('ERROR: a este launcher le falta {}: descargalo de nuevo',
+     'ERROR: this launcher is missing {}: download it again'),
     ('ERROR: el juego instalado es de una version anterior. Pulsa ACTUALIZAR y despues crea el paquete',
      'ERROR: the installed game is from an older version. Press UPDATE and then create the package'),
     ('ERROR: hacen falta unos 3 GB libres (hay {} GB)',
      'ERROR: about 3 GB of free space are needed ({} GB available)'),
-    ('Descargala a mano ({}), ponla en la carpeta "android" del launcher y repite.',
-     'Download it by hand ({}), put it in the launcher\'s "android" folder and try again.'),
     ('ERROR: el juego no pudo crear el paquete (codigo {}, {})',
      'ERROR: the game could not create the package (code {}, {})'),
     ('Metiendo los juegos en el APK y firmandolo...',
@@ -1905,8 +1881,6 @@ REGISTRO_EN = [
      'green key colour removed from {} Joey images'),
     ('falta {}: se vuelve a crear',
      '{} is missing: creating it again'),
-    ('ERROR: no se pudo descargar la app ({})',
-     'ERROR: the app could not be downloaded ({})'),
     ('Se creo la llave de tu APK en PoC Data/{}: si la borras, el proximo no se podra instalar encima.',
      'The key for your APK was created in PoC Data/{}: if you delete it, the next one cannot be installed over this one.'),
     ('Cancelado. Lo ya hecho se conserva; al volver a iniciar continua.',
