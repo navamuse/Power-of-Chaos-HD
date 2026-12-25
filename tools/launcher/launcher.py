@@ -1693,6 +1693,7 @@ TXT = {
         "nota": "Los archivos del juego solo se leen: no se modifican ni se suben a ninguna parte. La carpeta generada contiene material del juego: es para tu uso personal; no la compartas ni la subas.",
         "b_and": "Crear para Android", "and_ok": "Listo: copia al teléfono los archivos de la carpeta que se abrió",
         "and_q": "¿Crear un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado. Sirve si ya usas la app publicada: así se actualiza sin perder tus partidas.\n\nSe usan los juegos ya instalados en esta carpeta, con las voces que hayas agregado. Tarda varios minutos y necesita unos 3 GB libres. Se abrirá una ventana del juego con el avance: no la cierres.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
+        "and_q2": "El juego todavía no está instalado en esta carpeta, así que se hará todo seguido: primero se instala en HD (con los 3 juegos, cerca de una hora con una RTX 2060, y unos 12 GB libres) y después se crea lo del teléfono. Puedes dejarlo trabajando.\n\n¿Crear al final un solo APK con tus juegos dentro? (recomendado)\n\nSÍ: un APK listo para instalar y jugar.\nNO: la app y los juegos (.pck) por separado.\n\nLleva tus juegos: es solo para ti, no lo compartas.",
         "tiempo": "Tiempo:", "inicio": "INSTALAR", "jugar": "JUGAR", "onedrive_q": "La carpeta de destino esta dentro de OneDrive: se sincronizaran miles de imagenes (varios GB) con la nube y el equipo puede ir lento.\n\n¿Usarla de todos modos? (Elige No para cambiarla; se recomienda una carpeta como C:\\JOEY HD.)", "b_borrar": "Borrar herramientas (%s MB)", "borrar_q": "¿Borrar las herramientas descargadas por el launcher (Real-ESRGAN y fuentes libres)?\n\nLiberas unos %s MB. El juego y sus datos NO se tocan. Si vuelves a instalar o repetir las cartas, se descargarán de nuevo.", "borrado": "Herramientas borradas (%s MB liberados)", "cancelar": "Cancelar", "cancelando": "Cancelando...", "listo": "Listo", "et_ok": "listo", "et_mal": "falló", "error": "Terminó con errores (mira el registro)",
         "falta_data": "Elige la carpeta donde están tus juegos (Yugi, Kaiba y/o Joey)", "voz_mala": "Ese Voice.dat no es el español ni el inglés: elige otro o déjalo vacío",
         "voz_ok": "reconocido: ", "ver_log": "Ver registro ▸", "ocultar_log": "Ocultar registro ▾",
@@ -1716,6 +1717,7 @@ TXT = {
         "nota": "The game files are only read: never changed or uploaded anywhere. The generated folder contains game material: for your own use only; do not share or upload it.",
         "b_and": "Create for Android", "and_ok": "Done: copy the files in the folder that just opened to your phone",
         "and_q": "Create a single APK with your games inside? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files. Use this if you already have the published app: it updates without losing your saves.\n\nIt uses the games already installed in this folder, with any voices you added, takes several minutes and needs about 3 GB free. A game window will open showing the progress: do not close it.\n\nIt contains your games: it is for you only, do not share it.",
+        "and_q2": "The game is not installed in this folder yet, so everything will be done in one go: first the HD install (all 3 games: about an hour on an RTX 2060, and about 12 GB free) and then the phone files. You can leave it working.\n\nCreate a single APK with your games inside at the end? (recommended)\n\nYES: one APK, ready to install and play.\nNO: the app and the games (.pck) as separate files.\n\nIt contains your games: it is for you only, do not share it.",
         "tiempo": "Time:", "inicio": "INSTALL", "jugar": "PLAY", "onedrive_q": "The destination folder is inside OneDrive: thousands of images (several GB) will sync to the cloud and the PC may slow down.\n\nUse it anyway? (Choose No to change it; a folder like C:\\JOEY HD is recommended.)", "b_borrar": "Delete tools (%s MB)", "borrar_q": "Delete the tools the launcher downloaded (Real-ESRGAN and free fonts)?\n\nThis frees about %s MB. The game and its data are NOT touched. If you install again or redo the cards, they will be downloaded again.", "borrado": "Tools deleted (%s MB freed)", "cancelar": "Cancel", "cancelando": "Cancelling...", "listo": "Done", "et_ok": "done", "et_mal": "failed", "error": "Finished with errors (see the log)",
         "falta_data": "Pick the folder that holds your games (Yugi, Kaiba and/or Joey)", "voz_mala": "That Voice.dat is neither the Spanish nor the English one: pick another or leave it empty",
         "voz_ok": "recognised: ", "ver_log": "Show log ▸", "ocultar_log": "Hide log ▾",
@@ -1980,6 +1982,7 @@ def ventana():
     b_rep.pack(side="left", padx=(10, 0))
     b_and = tk.Button(fa2, bg=C["p2"], fg=C["t"], activebackground=C["line"], activeforeground=C["t"], relief="flat",
                       highlightthickness=1, highlightbackground=C["line"], padx=14, pady=8, bd=0, cursor="hand2", font=("Segoe UI", 9))
+    b_and.pack(side="left", padx=(0, 10), pady=(8, 0))   # siempre: sin el juego instalado, primero lo instala
     b_cancel = tk.Button(fa, state="disabled", bg=C["p"], fg=C["m"], relief="flat", highlightthickness=1,
                          highlightbackground=C["line"], padx=18, pady=8, bd=0, font=("Segoe UI", 10))
     b_cancel.pack(side="left", padx=(10, 0))
@@ -2021,17 +2024,18 @@ def ventana():
 
     def carpeta_salida():
         return salida.get() or carpeta_por_defecto()
+    def juego_listo():
+        return bool(exes_instalados(carpeta_salida())) and os.path.exists(os.path.join(carpeta_salida(), "poc_config.json"))
     def actualizar_jugar():
-        hay = bool(exes_instalados(carpeta_salida())) and os.path.exists(os.path.join(carpeta_salida(), "poc_config.json"))
+        hay = juego_listo()
         if hay and not b_jugar.winfo_ismapped():
             b_jugar.pack(side="left", padx=(10, 0), before=b_cancel)
         elif not hay and b_jugar.winfo_ismapped():
             b_jugar.pack_forget()
-        if hay and not b_and.winfo_ismapped():
-            b_and.pack(side="left", padx=(0, 10), pady=(8, 0))
-            b_voces.pack(side="left", padx=(0, 10), pady=(8, 0))
-        elif not hay and b_and.winfo_ismapped():
-            b_and.pack_forget(); b_voces.pack_forget()
+        if hay and not b_voces.winfo_ismapped():
+            b_voces.pack(side="left", padx=(0, 10), pady=(8, 0), after=b_and)
+        elif not hay and b_voces.winfo_ismapped():
+            b_voces.pack_forget()
         mb = _mb_herr()
         if hay and mb > 0 and str(b_cancel.cget("state")) != "normal":
             b_borrar.config(text=t("b_borrar") % mb)
@@ -2189,7 +2193,7 @@ def ventana():
                 elif m[0] == "fin":
                     estado["t1"] = m[2]; marcar_tiempo()
                     caja.config(state="normal"); caja.insert("end", "%s %s\n" % (t("tiempo"), reloj_txt(estado["t1"] - estado.get("t0", estado["t1"])))); caja.see("end"); caja.config(state="disabled")
-                    b_inicio.config(state="normal"); b_voces.config(state="normal"); b_rep.config(state="normal"); b_and.config(state="normal"); b_cancel.config(state="disabled")
+                    ocupado(False)
                     if m[1]:
                         estado["hechas"] |= set(etapas_elegidas()); estado["actual"] = 0; pintar_etapas()
                     etq.config(text=t("listo") if m[1] else t("error")); estado_herr(); actualizar_jugar()
@@ -2204,6 +2208,9 @@ def ventana():
                             etq.config(text=t("vz_ok"))
                         if not CANCELAR.is_set() and not estado["log"]:
                             alternar_log()   # dice que idiomas quedaron en cada juego
+                    despues, estado["despues"] = estado.get("despues"), None
+                    if despues is not None and m[1] and juego_listo():
+                        lanzar("android", lambda s, c=despues: crear_android(s, log, prog, c))
                 elif m[0] == "herr":
                     estado_herr()
                 elif m[0] == "py":
@@ -2243,6 +2250,8 @@ def ventana():
             log("ERROR: %s" % e); ok = False
         cola.put(("fin", ok, time.monotonic()))
     def iniciar(solo=False, rep=False):
+        """Empieza la instalacion. True si arranco."""
+        from tkinter import messagebox
         if not detectar_juegos(data.get()):
             etq.config(text=t("falta_data")); return
         vs = [x for x in (voz.get(), voz2.get()) if x]
@@ -2252,7 +2261,7 @@ def ventana():
             etq.config(text=t("voz_igual")); return
         if solo and not vs:
             etq.config(text=t("falta_voz")); return
-        estado["solo"] = bool(solo); estado["rep"] = bool(rep); estado["android"] = estado["voces"] = False
+        estado["solo"] = bool(solo); estado["rep"] = bool(rep); estado["android"] = estado["voces"] = False; estado["despues"] = None
         s = carpeta_salida(); salida.set(s)
         try:   # ~9 GB con los 3 juegos y todo marcado (medido en una instalacion real: 8,7 GB)
             d = s
@@ -2265,7 +2274,6 @@ def ventana():
         except OSError:
             pass
         if en_onedrive(s):
-            from tkinter import messagebox
             if not messagebox.askyesno("Launcher", t("onedrive_q")):
                 return
         if rep and not os.path.isfile(os.path.join(s, "importado.json")):
@@ -2280,10 +2288,16 @@ def ventana():
             pass
         estado["hechas"] = set(); estado["actual"] = 0; estado["fallo"] = None; pintar_etapas()
         estado["t0"] = estado["t_et"] = time.monotonic(); estado["t1"] = None
-        b_inicio.config(state="disabled"); b_voces.config(state="disabled"); b_rep.config(state="disabled"); b_and.config(state="disabled"); b_cancel.config(state="normal")
+        ocupado(True)
         kw = dict(log=log, realesrgan=exe_hallado["ruta"], descargar=descargar.get(), rapido=rapido.get(), claro=(paleta.get() == "clara"),
                   progreso=prog, voice=vs, idioma_texto=IDIOMAS_TEXTO[texto.get()], reparar=bool(rep))
         threading.Thread(target=trabajo, args=((data.get(), s, etapas), kw), daemon=True).start()
+        return True
+    def ocupado(si):
+        """Mientras trabaja solo queda Cancelar: abrir el juego o borrar herramientas a medias lo estropearia."""
+        for b in (b_inicio, b_voces, b_rep, b_and, b_jugar, b_borrar):
+            b.config(state="disabled" if si else "normal")
+        b_cancel.config(state="normal" if si else "disabled")
     def abrir_carpeta(ruta):
         try:
             if sys.platform == "win32":
@@ -2294,8 +2308,15 @@ def ventana():
             pass
     def iniciar_android():
         from tkinter import messagebox
-        completo = messagebox.askyesnocancel("Launcher", t("and_q"))
+        listo = juego_listo()
+        if not listo and not detectar_juegos(data.get()):
+            etq.config(text=t("falta_data")); return
+        completo = messagebox.askyesnocancel("Launcher", t("and_q" if listo else "and_q2"))
         if completo is None:
+            return
+        if not listo:   # sin instalar: se instala y, al terminar bien, sigue solo con el telefono
+            if iniciar():
+                estado["despues"] = completo
             return
         lanzar("android", lambda s: crear_android(s, log, prog, completo))
     def iniciar_voces():
@@ -2308,9 +2329,7 @@ def ventana():
         estado["hechas"] = set(); estado["actual"] = 0; estado["fallo"] = None; pintar_etapas()
         estado["t0"] = estado["t_et"] = time.monotonic(); estado["t1"] = None
         barra["value"] = 0; etq.config(text="0 %")
-        for b in (b_inicio, b_voces, b_rep, b_and):
-            b.config(state="disabled")
-        b_cancel.config(state="normal")
+        ocupado(True)
         s = carpeta_salida()
         def hilo():
             try:

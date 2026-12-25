@@ -22,7 +22,7 @@ You need **your own copies** of the games.
 3. Run `Power of Chaos HD Launcher.exe`, choose the games folder and where to install, and press **INSTALL** (about an hour for all 3 games on an RTX 2060, more on slower cards; about 9 GB). HD steps can be unticked to play with the original graphics right away.
 4. Play with `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
 
-**Android:** once the games are installed, press **Create for Android** in the launcher and choose *Yes*. You get a single APK with your games inside, signed with a key made on your own PC. It is for you only: do not share it. Android 7 or newer, 64-bit.
+**Android:** press **Create for Android** in the launcher and choose *Yes*. If the games are not installed yet, it installs them first and then goes on by itself. You get a single APK with your games inside, signed with a key made on your own PC. It is for you only: do not share it. Android 7 or newer, 64-bit.
 
 **Updating:** close the game, open the new launcher, choose the same install folder and press **UPDATE**. It replaces the game and rebuilds only the images that changed; the old ones are deleted at the end and your saves are kept.
 
@@ -58,7 +58,7 @@ Necesitas **tus propias copias** de los juegos.
 3. Abre `Power of Chaos HD Launcher.exe`, elige la carpeta de los juegos y dónde instalar, y pulsa **INSTALAR** (cerca de una hora con los 3 juegos en una RTX 2060, más con tarjetas más lentas; unos 9 GB). Puedes desmarcar lo de HD para jugar al tiro con los gráficos originales.
 4. Juega con `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
 
-**Android:** con los juegos ya instalados, pulsa **Crear para Android** en el launcher y elige *Sí*. Sale un solo APK con tus juegos dentro, firmado con una llave creada en tu propio PC. Es solo para ti: no lo compartas. Android 7 o más nuevo, de 64 bits.
+**Android:** pulsa **Crear para Android** en el launcher y elige *Sí*. Si los juegos aún no están instalados, primero los instala y después sigue solo. Sale un solo APK con tus juegos dentro, firmado con una llave creada en tu propio PC. Es solo para ti: no lo compartas. Android 7 o más nuevo, de 64 bits.
 
 **Actualizar:** cierra el juego, abre el launcher nuevo, elige la misma carpeta de instalación y pulsa **ACTUALIZAR**. Cambia el juego y rehace solo las imágenes que cambiaron; las viejas se borran al terminar y tus partidas no se tocan.
 

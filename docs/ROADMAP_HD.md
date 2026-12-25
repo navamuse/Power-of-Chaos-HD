@@ -27,6 +27,9 @@
 - [ ] Crear para Android > SI: un APK con los juegos dentro (launcher.py apk_completo: assets/bundled_data.pck sin comprimir + firma v2 en Python con una llave por PC, PoC Data/llave_android.json). Verificado con apksigner; falta el telefono del usuario. La app 0.6.7 lee los juegos del propio APK si existe assets/bundled_data.completo.
 - [ ] Al publicar: APK_URL de launcher.py debe apuntar a la version nueva, y PowerOfChaosHD.apk tiene que estar en esa release (el launcher de GitHub lo baja de ahi).
 - [ ] Launcher: boton "Agregar voces" (PoC Data/voces, la misma carpeta que usa el juego; va tambien al APK) y launcher en ingles la primera vez. El idioma de textos se toma del juego instalado. Falta el usuario.
+- [ ] "Crear para Android" sin el juego instalado: instala y sigue solo con el APK. Mientras trabaja solo queda Cancelar (JUGAR y Borrar herramientas apagados). Falta el usuario.
+- [ ] 24-12, 23:00: en el PC del usuario "Agregar voces" funciono (Kaiba y Yugi en ingles) y la creacion del APK arranco; falta que confirme el final y el telefono.
+- [ ] Registro del launcher solo en espanol: traducirlo antes de publicar (preguntado).
 - [ ] Enviado autoload/lag_probe.gd: escribe PoC Data/diagnostico_fps.txt al caer. QUITARLO antes de publicar.
 - [ ] Abrir MAS OPCIONES tarda 0,7 s en su PC (80 ms aqui): revisar.
 

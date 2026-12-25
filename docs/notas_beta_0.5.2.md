@@ -4,7 +4,7 @@
 
 **New: Android version (test build)**
 - Play Yugi, Kaiba and Joey in HD on your phone (Android 7 or newer, 64-bit).
-- New **Create for Android** button in the launcher: it builds **one APK with your games inside**, from the games already installed on your PC. Install it and play.
+- New **Create for Android** button in the launcher: it builds **one APK with your games inside**, from your games. If they are not installed on your PC yet, it installs them first. Install the APK and play.
 - Touch controls, with on-screen pause and magnifier buttons in duels.
 - You can also get the app and the games (`.pck`) as separate files, to update the published app without losing your saves.
 - Both contain your games: they are for you only, do not share them.
@@ -33,6 +33,7 @@
 - Editions that are not supported yet are detected in seconds, before upscaling anything, and a small report file is created.
 
 **Launcher**
+- With less than 9 GB free, INSTALL did nothing: it now warns you and lets you go on.
 - It now opens in English the first time. Your saved language is kept.
 
 **Known limits on Android**
@@ -44,7 +45,7 @@ You need your own copies of the original games. No game files are included.
 
 **Nuevo: versión de Android (de prueba)**
 - Juega Yugi, Kaiba y Joey en HD en tu teléfono (Android 7 o más nuevo, de 64 bits).
-- Botón nuevo **Crear para Android** en el launcher: arma **un solo APK con tus juegos dentro**, con los que ya instalaste en tu PC. Lo instalas y juegas.
+- Botón nuevo **Crear para Android** en el launcher: arma **un solo APK con tus juegos dentro**, a partir de tus copias. Si aún no están instalados en el PC, primero los instala. Pasas el APK al teléfono y juegas.
 - Controles táctiles, con botones de pausa y lupa en los duelos.
 - También puedes sacar la app y los juegos (`.pck`) por separado, para actualizar la app publicada sin perder tus partidas.
 - Los dos llevan tus juegos: son solo para ti, no los compartas.
@@ -73,6 +74,7 @@ You need your own copies of the original games. No game files are included.
 - Las ediciones que aún no son compatibles se detectan en segundos, antes de escalar nada, y se crea un pequeño archivo de diagnóstico.
 
 **Launcher**
+- Con menos de 9 GB libres, INSTALAR no hacía nada: ahora avisa y deja seguir.
 - Ahora abre en inglés la primera vez. Si ya habías elegido un idioma, se conserva.
 
 **Límites conocidos en Android**
