@@ -1,0 +1,50 @@
+name: Linux package
+
+# Builds the Linux launcher and its AppImage the same way as the release and opens the window. Publishes nothing.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["tools/launcher/armar_appimage.sh", "tools/launcher/construir_exe.py", ".github/workflows/linux.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Export the game and assemble the package
+        run: |
+          set -euo pipefail
+          B="https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable"
+          curl -fsSL -o g.zip "${B}_linux.x86_64.zip" && unzip -q g.zip -d "$RUNNER_TEMP/godot"
+          curl -fsSL -o t.tpz "${B}_export_templates.tpz"
+          D="$HOME/.local/share/godot/export_templates/4.7.stable"; mkdir -p "$D"
+          unzip -q -j t.tpz 'templates/linux_*x86_64*' templates/version.txt -d "$D"
+          rm g.zip t.tpz
+          G="$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64"; chmod +x "$G"
+          "$G" --headless --path . --import || true
+          python3 tools/empaquetar.py --godot "$G" --linux
+      - name: Build the launcher and the AppImage
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          set -euo pipefail
+          python tools/launcher/construir_exe.py
+          bash tools/launcher/armar_appimage.sh "dist/Power of Chaos HD (exe)" "$RUNNER_TEMP/PoC.AppImage"
+      - name: Open the AppImage window
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb xdotool libfuse2 >/dev/null
+          Xvfb :9 -screen 0 1100x900x24 & sleep 2
+          export DISPLAY=:9 XDG_CONFIG_HOME="$RUNNER_TEMP/cfg"
+          "$RUNNER_TEMP/PoC.AppImage" & sleep 20
+          xdotool search --name "Power of Chaos" getwindowname
+          mount | grep "PoC.AppImage.*(ro"
+          ls -la "$XDG_CONFIG_HOME/power-of-chaos-hd"
+          test ! -e "$XDG_CONFIG_HOME/power-of-chaos-hd/launcher_error.txt"

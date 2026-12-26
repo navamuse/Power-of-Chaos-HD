@@ -20,7 +20,7 @@ Built on [Shinigamy19's Power of Chaos port](https://github.com/Shinigamy19/powe
 
 ### How to play
 You need **your own copies** of the games.
-1. Download the Windows zip or the Linux tar.gz from [Releases](https://github.com/navamuse/Power-of-Chaos-HD/releases).
+1. Download the Windows zip, or for Linux the tar.gz or the AppImage (from 0.5.3), from [Releases](https://github.com/navamuse/Power-of-Chaos-HD/releases).
 2. Put your games in one folder (each in its own subfolder, with its exe, `Data.dat` and `Voice.dat`).
 3. Run `Power of Chaos HD Launcher.exe`, choose the games folder and where to install, and press **INSTALL** (about an hour for all 3 games on an RTX 2060, more on slower cards; about 9 GB). HD steps can be unticked to play with the original graphics right away.
 4. Play with `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).
@@ -61,7 +61,7 @@ Hecho sobre el [port de Power of Chaos de Shinigamy19](https://github.com/Shinig
 
 ### Cómo jugar
 Necesitas **tus propias copias** de los juegos.
-1. Descarga el zip de Windows o el tar.gz de Linux desde [Releases](https://github.com/navamuse/Power-of-Chaos-HD/releases).
+1. Descarga el zip de Windows, o para Linux el tar.gz o el AppImage (desde la 0.5.3), desde [Releases](https://github.com/navamuse/Power-of-Chaos-HD/releases).
 2. Pon tus juegos en una carpeta (cada uno en su subcarpeta, con su exe, `Data.dat` y `Voice.dat`).
 3. Abre `Power of Chaos HD Launcher.exe`, elige la carpeta de los juegos y dónde instalar, y pulsa **INSTALAR** (cerca de una hora con los 3 juegos en una RTX 2060, más con tarjetas más lentas; unos 9 GB). Puedes desmarcar lo de HD para jugar al tiro con los gráficos originales.
 4. Juega con `Power of Chaos HD.exe` (Linux: `Power of Chaos HD.x86_64`).

@@ -48,6 +48,11 @@ if FROZEN and len(sys.argv) > 2 and sys.argv[1] == "--run-script":
     runpy.run_path(_sc, run_name="__main__")
     sys.exit(0)
 PYCMD = [sys.executable, "--run-script"] if FROZEN else [sys.executable]
+# Dentro de un AppImage la carpeta del launcher es de solo lectura y temporal: los ajustes van a la carpeta de
+# configuracion del usuario, y "al lado del launcher" es donde esta el archivo .AppImage.
+_APPIMAGE = os.environ.get("APPIMAGE", "") if FROZEN and os.environ.get("APPDIR") and AQUI.startswith(os.environ["APPDIR"]) else ""
+AFUERA = os.path.dirname(os.path.abspath(_APPIMAGE)) if _APPIMAGE else os.path.dirname(AQUI)
+AJUSTES = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config"), "power-of-chaos-hd") if _APPIMAGE else AQUI
 MAGIA = b"KCEJYUGI"
 
 
@@ -419,7 +424,7 @@ def buscar_realesrgan(extra=(), profundidad=5, parar=None):
     if w and re_valido(w):
         return w
     home = os.path.expanduser("~")
-    raices = list(extra) + [AQUI, os.path.dirname(AQUI), escritorio(), os.path.join(home, "Downloads"),
+    raices = list(extra) + [AQUI, AFUERA, escritorio(), os.path.join(home, "Downloads"),
                             os.path.join(home, "Documents"), os.path.join(home, "Descargas"), home]
     if sys.platform == "win32":
         import string
@@ -1997,7 +2002,11 @@ def ventana():
                      arrowcolor=C["o"], bordercolor=C["line"], lightcolor=C["line"], darkcolor=C["line"])
     estilo.map("V.TCombobox", fieldbackground=[("readonly", C["campo"])], foreground=[("readonly", C["t"])],
                selectbackground=[("readonly", C["campo"])], selectforeground=[("readonly", C["t"])])
-    cfg = os.path.join(AQUI, "launcher_ventana.json")
+    try:
+        os.makedirs(AJUSTES, exist_ok=True)
+    except OSError:
+        pass
+    cfg = os.path.join(AJUSTES, "launcher_ventana.json")
     try:
         ult = json.load(open(cfg, encoding="utf-8"))
     except Exception:
@@ -2017,7 +2026,7 @@ def ventana():
         data.set(os.path.dirname(os.path.dirname(data.get())))
     if not data.get():   # lo habitual: el launcher esta junto a los juegos
         casa = os.path.normcase(os.path.expanduser("~"))
-        for d in (os.path.dirname(AQUI), os.path.dirname(os.path.dirname(AQUI))):
+        for d in (AFUERA, os.path.dirname(AFUERA)):
             if os.path.normcase(d) == casa or len(d) <= 3:   # nunca recorrer toda la carpeta del usuario ni un disco
                 continue
             if detectar_juegos(d):
@@ -2602,7 +2611,7 @@ if __name__ == "__main__":
             import traceback
             txt = traceback.format_exc()
             try:
-                open(os.path.join(AQUI, "launcher_error.txt"), "w", encoding="utf-8").write(oculta(txt))
+                open(os.path.join(AJUSTES, "launcher_error.txt"), "w", encoding="utf-8").write(oculta(txt))
             except Exception:
                 pass
             try:

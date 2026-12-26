@@ -3,6 +3,7 @@ name: Build release
 # Builds the packages people download, only from this repository's code:
 #   - Power.of.Chaos.HD.<version>.zip            Windows launcher (.exe) + game
 #   - Power.of.Chaos.HD.<version>.Linux.tar.gz   Linux launcher + game
+#   - Power.of.Chaos.HD.<version>.x86_64.AppImage  the same Linux launcher + game in one file
 # Manual only. The files end up in a DRAFT release (not public); publishing it is a separate manual step.
 # No data from the original games is involved: tools/empaquetar.py stops if any is found.
 
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag of the draft release (e.g. v0.5.2-beta)"
+        description: "Tag of the draft release (e.g. v0.5.3-beta)"
         required: true
 
 permissions:
@@ -122,12 +123,22 @@ jobs:
               assert found
           PY
           python smoke.py
+          if [ "${{ matrix.os }}" = linux ]; then
+            bash "Power of Chaos HD/armar_appimage.sh" "Power of Chaos HD (exe)" "$PWD/Power.of.Chaos.HD.x86_64.AppImage"
+          fi
           mv "${{ matrix.out }}" "${{ matrix.name }}"
           sha256sum "${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
           path: ${{ matrix.name }}
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'linux'
+        with:
+          name: Power.of.Chaos.HD.x86_64.AppImage
+          path: Power.of.Chaos.HD.x86_64.AppImage
           compression-level: 0
           if-no-files-found: error
 
@@ -153,10 +164,11 @@ jobs:
           [ -n "$V" ] || { echo "The tag needs a version, e.g. v0.5.1-beta"; exit 1; }
           mv out/Power.of.Chaos.HD.zip "out/Power.of.Chaos.HD.$V.zip"
           mv out/Power.of.Chaos.HD.Linux.tar.gz "out/Power.of.Chaos.HD.$V.Linux.tar.gz"
+          mv out/Power.of.Chaos.HD.x86_64.AppImage "out/Power.of.Chaos.HD.$V.x86_64.AppImage"
           ls -la out && (cd out && sha256sum *)
           if gh release view "$TAG" >/dev/null 2>&1; then
             [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = "true" ] || { echo "$TAG is already public"; exit 1; }
             gh release delete "$TAG" --yes
           fi
           gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" \
-            --title "Power of Chaos HD beta ${TAG//[!0-9.]/}" --notes-file docs/notas_beta_0.5.2.md
+            --title "Power of Chaos HD beta ${TAG//[!0-9.]/}" --notes-file docs/notas_beta_0.5.3.md
